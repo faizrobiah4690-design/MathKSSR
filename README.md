@@ -28,3 +28,12 @@ npx tsc --noEmit
 npm run build
 npx vitest run
 ```
+
+## Cloudflare Pages Deployment (`https://kiracerdas.pages.dev`)
+
+- **Project name:** `kiracerdas`
+- **Production branch:** `main`
+- **Build command:** `npm run build`
+- **Build output directory:** `dist`
+- **Environment variable:** `NODE_VERSION=22`
+
