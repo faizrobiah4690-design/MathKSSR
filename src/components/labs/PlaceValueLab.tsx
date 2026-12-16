@@ -291,6 +291,7 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
   };
 
   const checkChallenge = () => {
+    if (feedback === 'correct') return;
     if (challenge.kind === 'build') {
       if (value === challenge.targetValue) {
         setFeedback('correct');

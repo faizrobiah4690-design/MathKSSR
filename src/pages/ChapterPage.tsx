@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BrollPlayer } from '../components/BrollPlayer';
+import { ChapterVisualGuide, TipVisualBadge } from '../components/ChapterVisualGuide';
 import { LazimTable, MathExpr } from '../components/MathExpr';
 import { InteractiveLabHost } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
@@ -282,6 +283,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const [highestTpHit, setHighestTpHit] = useState<TpLevel>(1);
   const [quizFinished, setQuizFinished] = useState(false);
   const [lastXpEarned, setLastXpEarned] = useState(0);
+  const [showVisualGuide, setShowVisualGuide] = useState(false);
 
   useEffect(() => {
     setActiveTab('notes');
@@ -292,6 +294,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
     setHighestTpHit(1);
     setQuizFinished(false);
     setLastXpEarned(0);
+    setShowVisualGuide(false);
   }, [chapterId]);
 
   if (!chapter) {
@@ -328,6 +331,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   };
 
   const handleNextOrFinish = () => {
+    if (quizFinished) return;
     if (qIdx + 1 < chapter.quiz.length) {
       setQIdx((i) => i + 1);
       setSelectedOpt(null);
@@ -592,6 +596,20 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
       {/* TAB 2: Worked Steps */}
       {activeTab === 'examples' && (
         <div className="space-y-5">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowVisualGuide((v) => !v)}
+              aria-expanded={showVisualGuide}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-3.5 py-2 text-xs font-bold text-[var(--brand-strong)] hover:bg-[var(--bg-surface)] transition-colors"
+            >
+              {showVisualGuide ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {showVisualGuide ? t.tips.visualGuideHideBtn : t.tips.visualGuideBtn}
+            </button>
+          </div>
+          {showVisualGuide && (
+            <ChapterVisualGuide strandId={chapter.strandId} year={chapter.year} lang={lang} compact />
+          )}
           {chapter.workedExamples.length === 0 ? (
             <p className="text-sm text-[var(--text-secondary)]">{t.examples.noExamples}</p>
           ) : (
@@ -622,6 +640,9 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
               ))}
             </div>
           </div>
+
+          {/* Strand Visual Concept Map */}
+          <ChapterVisualGuide strandId={chapter.strandId} year={chapter.year} lang={lang} />
 
           <div className="grid gap-4 md:grid-cols-3">
             {chapter.tips.map((tip) => {
@@ -670,7 +691,10 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                       <MathExpr expr={pickText(tip.content, lang)} />
                     </p>
                   </div>
-                  {tip.example && <MathExpr expr={tip.example} block size="sm" />}
+                  <div className="space-y-2.5">
+                    <TipVisualBadge kind={tip.kind} strandId={chapter.strandId} lang={lang} />
+                    {tip.example && <MathExpr expr={tip.example} block size="sm" />}
+                  </div>
                 </article>
               );
             })}
@@ -689,7 +713,20 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
               <HelpCircle className="h-4 w-4 text-[var(--brand-primary)]" />
               {t.quiz.unlimitedNotice}
             </span>
+            <button
+              type="button"
+              onClick={() => setShowVisualGuide((v) => !v)}
+              aria-expanded={showVisualGuide}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-bold text-[var(--brand-strong)] hover:bg-[var(--bg-surface)] transition-colors"
+            >
+              {showVisualGuide ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {showVisualGuide ? t.tips.visualGuideHideBtn : t.tips.visualGuideBtn}
+            </button>
           </div>
+
+          {showVisualGuide && (
+            <ChapterVisualGuide strandId={chapter.strandId} year={chapter.year} lang={lang} compact />
+          )}
 
           {quizFinished ? (
             <section className="mx-auto max-w-2xl rounded-2xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] p-6 text-center space-y-4">

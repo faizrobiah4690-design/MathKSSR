@@ -15,17 +15,19 @@ const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
 export function LabsPage({ initialLabId }: { initialLabId?: string }) {
   const { lang, selectedYear, t } = useApp();
 
-  const resolvedInitialLab: LabId =
-    initialLabId && initialLabId in LAB_META
-      ? (initialLabId as LabId)
-      : 'place-value';
+  const isValidLab = (id?: string): id is LabId =>
+    Boolean(id && Object.prototype.hasOwnProperty.call(LAB_META, id));
+
+  const resolvedInitialLab: LabId = isValidLab(initialLabId)
+    ? initialLabId
+    : 'place-value';
 
   const [activeLabId, setActiveLabId] = useState<LabId>(resolvedInitialLab);
   const [presetYear, setPresetYear] = useState<YearLevel>(selectedYear);
 
   useEffect(() => {
-    if (initialLabId && initialLabId in LAB_META) {
-      setActiveLabId(initialLabId as LabId);
+    if (isValidLab(initialLabId)) {
+      setActiveLabId(initialLabId);
     }
   }, [initialLabId]);
 

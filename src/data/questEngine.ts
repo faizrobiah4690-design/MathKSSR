@@ -217,7 +217,7 @@ function genW0S2(rng: () => number, idx: number): QuestQuestion {
       bm: `Lengkapkan urutan menaik ini: ${start}, ${start + 1}, [ ? ], ${start + 3}`,
       en: `Complete this counting-up sequence: ${start}, ${start + 1}, [ ? ], ${start + 3}`,
     },
-    { kind: 'number-line', min: start - 1, max: start + 5, start: start + 1, jump: 1, showJump: true },
+    { kind: 'number-line', min: start - 1, max: start + 5, start: start + 1, jump: 1, showJump: true, maskValue: missing },
     numOptions(rng, missing, [-2, -1, 1, 2], 1),
     {
       bm: 'Urutan menaik bermaksud setiap langkah bertambah 1 (+1).',
@@ -704,7 +704,7 @@ function genW3S4(rng: () => number, idx: number): QuestQuestion {
     rng,
     `w3-s4-${idx}`,
     { bm: `Berapakah jumlah jisim ${kg} kg ${g} g dalam gram (g)?`, en: `What is ${kg} kg ${g} g in grams (g)?` },
-    { kind: 'base-ten', value: kg, secondValue: g },
+    { kind: 'number-line', min: 0, max: 5000, start: kg * 1000, jump: g, showJump: true },
     numOptions(rng, totalG, [-500, -100, 500, 1000], 500, 'g', 'g'),
     { bm: '1 kg bersamaan 1 000 g (darab 1 000).', en: '1 kg equals 1 000 g (multiply by 1 000).' },
     { bm: `${kg} × 1 000 g = ${kg * 1000} g, kemudian + ${g} g.`, en: `${kg} × 1 000 g = ${kg * 1000} g, then + ${g} g.` },
@@ -716,10 +716,10 @@ function genW3S4(rng: () => number, idx: number): QuestQuestion {
 // WORLD 4 — Year 4 Citadel
 // =========================================================================
 function genW4S1(rng: () => number, idx: number): QuestQuestion {
-  const a = randInt(rng, 4, 15);
-  const b = randInt(rng, 2, 6);
-  const c = randInt(rng, 3, 9);
   const useBrackets = idx % 2 === 1;
+  const a = useBrackets ? randInt(rng, 2, 6) : randInt(rng, 4, 15);
+  const b = useBrackets ? randInt(rng, 2, 4) : randInt(rng, 2, 6);
+  const c = randInt(rng, 3, 9);
   const ans = useBrackets ? (a + b) * c : a + b * c;
   const trap = useBrackets ? a + b * c : (a + b) * c;
   return buildQuestion(
@@ -729,7 +729,7 @@ function genW4S1(rng: () => number, idx: number): QuestQuestion {
       bm: useBrackets ? `Selesaikan mengikut KUDABATAK: (${a} + ${b}) × ${c}` : `Selesaikan mengikut KUDABATAK: ${a} + ${b} × ${c}`,
       en: useBrackets ? `Solve using BODMAS: (${a} + ${b}) × ${c}` : `Solve using BODMAS: ${a} + ${b} × ${c}`,
     },
-    { kind: 'array-groups', rows: useBrackets ? Math.min(10, a + b) : b, cols: c, mode: 'multiply' },
+    { kind: 'array-groups', rows: useBrackets ? a + b : b, cols: c, mode: 'multiply' },
     buildUniqueOptions(
       rng,
       { bm: `${ans}`, en: `${ans}` },
@@ -777,7 +777,7 @@ function genW4S2(rng: () => number, idx: number): QuestQuestion {
       bm: `Tambahkan dua pecahan ini: frac(${p.n1},${p.d1}) + frac(${p.n2},${p.d2})`,
       en: `Add these two fractions: frac(${p.n1},${p.d1}) + frac(${p.n2},${p.d2})`,
     },
-    { kind: 'fraction-visual', mode: 'bar', num: p.n1 * factor + p.n2, den: p.d2 },
+    { kind: 'fraction-visual', mode: 'bar', num: p.n1, den: p.d1, num2: p.n2, den2: p.d2 },
     buildUniqueOptions(
       rng,
       { bm: `frac(${p.ansN},${p.ansD})`, en: `frac(${p.ansN},${p.ansD})` },
@@ -880,7 +880,15 @@ function genW5S1(rng: () => number, idx: number): QuestQuestion {
     rng,
     `w5-s1-${idx}`,
     { bm: 'Manakah antara berikut ialah NOMBOR PERDANA?', en: 'Which of the following is a PRIME NUMBER?' },
-    { kind: 'array-groups', rows: 1, cols: Math.min(11, ans), mode: 'multiply' },
+    {
+      kind: 'number-line',
+      min: 0,
+      max: 40,
+      start: 0,
+      jump: 0,
+      showJump: false,
+      markers: [ans, ...compSet].sort((a, b) => a - b),
+    },
     buildUniqueOptions(
       rng,
       { bm: `${ans}`, en: `${ans}` },
@@ -997,6 +1005,19 @@ function genW6S1(rng: () => number, idx: number): QuestQuestion {
   );
 }
 
+function buildRmNotes(amount: number): number[] {
+  const denoms = [100, 50, 20, 10, 5, 1];
+  const notes: number[] = [];
+  let rem = Math.max(0, Math.round(amount));
+  for (const d of denoms) {
+    while (rem >= d) {
+      notes.push(d);
+      rem -= d;
+    }
+  }
+  return notes;
+}
+
 function genW6S2(rng: () => number, idx: number): QuestQuestion {
   const cases = [
     { price: 80, disc: 20 },
@@ -1015,7 +1036,7 @@ function genW6S2(rng: () => number, idx: number): QuestQuestion {
       bm: `Harga asal sebuah beg ialah RM${c.price}. Diskaun diberikan ialah ${c.disc}%. Berapakah harga baharu selepas diskaun?`,
       en: `A bag originally costs RM${c.price}. A ${c.disc}% discount is given. What is the new price after discount?`,
     },
-    { kind: 'money-clock', mode: 'money', notes: [50, 20, 10], coins: [] },
+    { kind: 'money-clock', mode: 'money', notes: buildRmNotes(c.price), coins: [] },
     rmOptions(rng, finalPrice, [off - finalPrice, -10, 10, 15]),
     { bm: `Kira nilai diskaun (${c.disc}% × RM${c.price}) dahulu, kemudian tolak daripada RM${c.price}.`, en: `Find the discount amount (${c.disc}% × RM${c.price}) first, then subtract from RM${c.price}.` },
     { bm: `Diskaun = RM${off}. Harga baharu = RM${c.price} - RM${off} = RM${finalPrice}.`, en: `Discount = RM${off}. New price = RM${c.price} - RM${off} = RM${finalPrice}.` },
@@ -1071,8 +1092,22 @@ function genW6S3(rng: () => number, idx: number): QuestQuestion {
       ansEn: 'Equally likely',
       idx: 2 as const,
     },
+    {
+      bm: 'Memilih bola biru daripada beg yang mempunyai 9 bola biru dan 1 bola merah.',
+      en: 'Picking a blue ball from a bag with 9 blue balls and 1 red ball.',
+      ansBm: 'Besar kemungkinan',
+      ansEn: 'Likely',
+      idx: 3 as const,
+    },
+    {
+      bm: 'Hari Selasa datang selepas hari Isnin.',
+      en: 'Tuesday comes right after Monday.',
+      ansBm: 'Pasti',
+      ansEn: 'Certain',
+      idx: 4 as const,
+    },
   ];
-  const pc = probCases[idx % probCases.length]!;
+  const pc = probCases[Math.floor(idx / 2) % probCases.length]!;
   return buildQuestion(
     rng,
     `w6-s3-${idx}`,

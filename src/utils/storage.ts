@@ -48,27 +48,37 @@ function isValidYear(value: unknown): value is YearLevel {
   return typeof value === 'number' && [1, 2, 3, 4, 5, 6].includes(value);
 }
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isSafeKey(key: string): boolean {
+  return !UNSAFE_KEYS.has(key);
+}
+
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
 function isValidWorldId(value: unknown): value is WorldId {
   return typeof value === 'number' && [0, 1, 2, 3, 4, 5, 6].includes(value);
 }
 
 function sanitizeQuestProgress(raw: unknown): QuestProgress {
-  if (!raw || typeof raw !== 'object') {
+  if (!isPlainObject(raw)) {
     return { ...DEFAULT_QUEST_PROGRESS };
   }
   const obj = raw as Partial<QuestProgress>;
   const stageStars: Record<string, 1 | 2 | 3> = {};
-  if (obj.stageStars && typeof obj.stageStars === 'object') {
+  if (isPlainObject(obj.stageStars)) {
     for (const [key, val] of Object.entries(obj.stageStars)) {
-      if (val === 1 || val === 2 || val === 3) {
+      if (isSafeKey(key) && (val === 1 || val === 2 || val === 3)) {
         stageStars[key] = val;
       }
     }
   }
   const stageBestAccuracy: Record<string, number> = {};
-  if (obj.stageBestAccuracy && typeof obj.stageBestAccuracy === 'object') {
+  if (isPlainObject(obj.stageBestAccuracy)) {
     for (const [key, val] of Object.entries(obj.stageBestAccuracy)) {
-      if (typeof val === 'number' && Number.isFinite(val)) {
+      if (isSafeKey(key) && typeof val === 'number' && Number.isFinite(val)) {
         stageBestAccuracy[key] = Math.max(0, Math.min(100, Math.round(val)));
       }
     }
@@ -219,17 +229,68 @@ export function readProgress(): StudentProgress {
       masteredFlashcards: Array.isArray(parsed.masteredFlashcards)
         ? parsed.masteredFlashcards.filter((id): id is string => typeof id === 'string')
         : [],
-      quizScores:
-        parsed.quizScores && typeof parsed.quizScores === 'object'
-          ? (parsed.quizScores as Record<string, QuizScoreRecord>)
-          : {},
+      quizScores: (() => {
+        const clean: Record<string, QuizScoreRecord> = {};
+        if (!isPlainObject(parsed.quizScores)) return clean;
+        for (const [key, entry] of Object.entries(parsed.quizScores)) {
+          if (!isSafeKey(key) || !isPlainObject(entry)) continue;
+          const totalQuestions =
+            typeof entry.totalQuestions === 'number' && Number.isFinite(entry.totalQuestions)
+              ? Math.max(1, Math.round(entry.totalQuestions))
+              : 1;
+          const bestScore =
+            typeof entry.bestScore === 'number' && Number.isFinite(entry.bestScore)
+              ? Math.max(0, Math.min(totalQuestions, Math.round(entry.bestScore)))
+              : 0;
+          const lastScore =
+            typeof entry.lastScore === 'number' && Number.isFinite(entry.lastScore)
+              ? Math.max(0, Math.min(totalQuestions, Math.round(entry.lastScore)))
+              : 0;
+          const highestTp =
+            typeof entry.highestTp === 'number' && [1, 2, 3, 4, 5, 6].includes(entry.highestTp)
+              ? (entry.highestTp as TpLevel)
+              : 1;
+          const attempts =
+            typeof entry.attempts === 'number' && Number.isFinite(entry.attempts)
+              ? Math.max(0, Math.round(entry.attempts))
+              : 1;
+          clean[key] = {
+            chapterId: typeof entry.chapterId === 'string' ? entry.chapterId : key,
+            bestScore,
+            totalQuestions,
+            lastScore,
+            highestTp,
+            attempts,
+            updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : '',
+          };
+        }
+        return clean;
+      })(),
       xp: typeof parsed.xp === 'number' && Number.isFinite(parsed.xp) ? Math.max(0, parsed.xp) : 0,
       streakDays:
         typeof parsed.streakDays === 'number' && Number.isFinite(parsed.streakDays)
           ? Math.max(0, parsed.streakDays)
           : 0,
       lastActiveDate: typeof parsed.lastActiveDate === 'string' ? parsed.lastActiveDate : null,
-      uasaResults: Array.isArray(parsed.uasaResults) ? parsed.uasaResults : [],
+      uasaResults: Array.isArray(parsed.uasaResults)
+        ? parsed.uasaResults.filter((item): item is UasaResultRecord => {
+            if (!isPlainObject(item)) return false;
+            return (
+              typeof item.paperId === 'string' &&
+              isValidYear(item.year) &&
+              typeof item.score === 'number' &&
+              Number.isFinite(item.score) &&
+              typeof item.totalMarks === 'number' &&
+              Number.isFinite(item.totalMarks) &&
+              item.totalMarks >= 1 &&
+              typeof item.percentage === 'number' &&
+              Number.isFinite(item.percentage) &&
+              typeof item.grade === 'string' &&
+              ['A', 'B', 'C', 'D', 'E'].includes(item.grade) &&
+              typeof item.completedAt === 'string'
+            );
+          })
+        : [],
       quest: sanitizeQuestProgress(parsed.quest),
     };
   } catch {

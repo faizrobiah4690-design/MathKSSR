@@ -115,6 +115,9 @@ export interface UiStrings {
     kbatStep1: string;
     kbatStep2: string;
     kbatStep3: string;
+    visualGuideBtn: string;
+    visualGuideHideBtn: string;
+    visualMapTitle: string;
   };
   flashcards: {
     tapToFlip: string;
@@ -317,6 +320,16 @@ export interface UiStrings {
     fillNextRowBtn: string;
     tapSliceHint: string;
     warmupTryPrompt: string;
+    warmupTryFingers: string;
+    warmupTryJump: string;
+    warmupTryCandidates: string;
+    warmupTryTenFrame: string;
+    warmupTryBaseTen: string;
+    warmupTryArray: string;
+    warmupTryFraction: string;
+    warmupTryMoneyClock: string;
+    warmupTryGeometry: string;
+    warmupTryData: string;
   };
   media: {
     playVideo: string;
@@ -468,6 +481,9 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       kbatStep1: '1. Garis Data Penting',
       kbatStep2: '2. Bulat Soalan Utama',
       kbatStep3: '3. Pilih Operasi & Semak',
+      visualGuideBtn: 'Bantuan Visual Konsep',
+      visualGuideHideBtn: 'Tutup Bantuan Visual',
+      visualMapTitle: 'Peta Konsep Visual Bidang Ini',
     },
     flashcards: {
       tapToFlip: 'Ketik kad atau tekan Space/Enter untuk membalikkan',
@@ -672,6 +688,16 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       fillNextRowBtn: 'Isi Baris Seterusnya',
       tapSliceHint: 'Ketik bahagian berlorek satu demi satu:',
       warmupTryPrompt: 'Cuba tekan jari di bawah satu demi satu untuk melihat caranya!',
+      warmupTryFingers: 'Cuba tekan jari di bawah satu demi satu untuk melihat caranya!',
+      warmupTryJump: 'Tekan butang lompat untuk lihat penukaran unit!',
+      warmupTryCandidates: 'Ketik nombor calon atau uji bahagi (÷2, ÷3, ÷5) di bawah!',
+      warmupTryTenFrame: 'Ketik titik atau petak kosong untuk mengira bersama!',
+      warmupTryBaseTen: 'Tekan butang tukar blok untuk lihat kumpul semula!',
+      warmupTryArray: 'Ketik baris demi baris pada grid untuk bilang lompat!',
+      warmupTryFraction: 'Ketik bahagian berlorek untuk mengira pecahan!',
+      warmupTryMoneyClock: 'Ketik wang kertas RM atau butang minit untuk mengira!',
+      warmupTryGeometry: 'Tekan butang sisi / baris untuk ukur bentuk ini!',
+      warmupTryData: 'Ketik palang atau titik skala untuk meneroka data!',
     },
     media: {
       playVideo: 'Mainkan Klip',
@@ -893,6 +919,9 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       kbatStep1: '1. Underline Key Data',
       kbatStep2: '2. Circle Target Question',
       kbatStep3: '3. Choose Operations & Check',
+      visualGuideBtn: 'Visual Concept Guide',
+      visualGuideHideBtn: 'Hide Visual Guide',
+      visualMapTitle: 'Strand Visual Concept Map',
     },
     flashcards: {
       tapToFlip: 'Click card or press Space/Enter to flip',
@@ -1097,6 +1126,16 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       fillNextRowBtn: 'Fill Next Row',
       tapSliceHint: 'Tap shaded parts one by one:',
       warmupTryPrompt: 'Try tapping each finger below one by one to see how it works!',
+      warmupTryFingers: 'Try tapping each finger below one by one to see how it works!',
+      warmupTryJump: 'Tap the jump button to see the unit conversion!',
+      warmupTryCandidates: 'Tap a candidate number or test divisibility (÷2, ÷3, ÷5) below!',
+      warmupTryTenFrame: 'Tap dots or empty slots to count along!',
+      warmupTryBaseTen: 'Tap the trade button to see regrouping live!',
+      warmupTryArray: 'Tap row by row on the grid to skip-count!',
+      warmupTryFraction: 'Tap the shaded parts to count the fraction!',
+      warmupTryMoneyClock: 'Tap each RM note or minute step to count!',
+      warmupTryGeometry: 'Tap the side / row button to measure this shape!',
+      warmupTryData: 'Tap bars or scale points to explore the data!',
     },
     media: {
       playVideo: 'Play Clip',

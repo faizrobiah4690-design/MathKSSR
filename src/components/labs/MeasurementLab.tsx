@@ -246,7 +246,13 @@ export function MeasurementLab({ lang, initialPreset }: MeasurementLabProps) {
         </h3>
         <button
           type="button"
-          onClick={() => setChallengeOpen((o) => !o)}
+          onClick={() => {
+            const nextOpen = !challengeOpen;
+            setChallengeOpen(nextOpen);
+            if (nextOpen && domain !== challenge.domain) {
+              switchDomain(challenge.domain);
+            }
+          }}
           aria-pressed={challengeOpen}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
             challengeOpen
@@ -325,7 +331,7 @@ export function MeasurementLab({ lang, initialPreset }: MeasurementLabProps) {
             <button
               type="button"
               onClick={() => {
-                if (selectedOpt === null) return;
+                if (selectedOpt === null || feedback === 'correct') return;
                 if (challenge.options[selectedOpt]?.isCorrect) {
                   setFeedback('correct');
                   setScore((s) => s + 1);

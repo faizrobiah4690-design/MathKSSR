@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { pickText } from '../../i18n/ui';
-import type { QuestQuestion, QuestStage } from '../../types/math';
+import { pickText, type UiStrings } from '../../i18n/ui';
+import type { QuestQuestion, QuestStage, QuestVisualSpec } from '../../types/math';
 import { MathExpr } from '../MathExpr';
 import { CikguKiraMascot } from './CikguKiraMascot';
 import { GameVisualBoard } from './GameVisualBoard';
@@ -11,6 +11,32 @@ interface StageWarmupCardProps {
   stage: QuestStage;
   sampleQuestion: QuestQuestion;
   onStart: () => void;
+}
+
+function getWarmupTryPrompt(visual: QuestVisualSpec, t: UiStrings): string {
+  switch (visual.kind) {
+    case 'number-line':
+      if (visual.markers && visual.markers.length > 0) {
+        return t.quest.warmupTryCandidates;
+      }
+      return Math.abs(visual.jump) <= 10
+        ? t.quest.warmupTryFingers
+        : t.quest.warmupTryJump;
+    case 'ten-frame':
+      return t.quest.warmupTryTenFrame;
+    case 'base-ten':
+      return t.quest.warmupTryBaseTen;
+    case 'array-groups':
+      return t.quest.warmupTryArray;
+    case 'fraction-visual':
+      return t.quest.warmupTryFraction;
+    case 'money-clock':
+      return t.quest.warmupTryMoneyClock;
+    case 'geometry-grid':
+      return t.quest.warmupTryGeometry;
+    case 'data-bars':
+      return t.quest.warmupTryData;
+  }
 }
 
 export function StageWarmupCard({ stage, sampleQuestion, onStart }: StageWarmupCardProps) {
@@ -68,7 +94,7 @@ export function StageWarmupCard({ stage, sampleQuestion, onStart }: StageWarmupC
               <MathExpr expr={pickText(sampleQuestion.prompt, lang)} />
             </span>
             <span className="rounded-md bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--accent-amber)]">
-              {t.quest.warmupTryPrompt}
+              {getWarmupTryPrompt(sampleQuestion.visual, t)}
             </span>
           </div>
           <div className="grid gap-1.5 text-xs text-[var(--text-primary)] sm:grid-cols-2">

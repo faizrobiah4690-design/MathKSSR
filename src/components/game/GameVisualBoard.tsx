@@ -287,6 +287,8 @@ function NumberLineBoard({
   start,
   jump,
   showJump,
+  markers,
+  maskValue,
   hintLevel,
   revealed,
   lang,
@@ -299,6 +301,8 @@ function NumberLineBoard({
   start: number;
   jump: number;
   showJump?: boolean;
+  markers?: number[];
+  maskValue?: number;
   hintLevel: 0 | 1 | 2;
   revealed?: boolean;
   lang: Lang;
@@ -313,10 +317,152 @@ function NumberLineBoard({
   const dir = jump >= 0 ? 1 : -1;
 
   const [hopsTaken, setHopsTaken] = useState<number>(0);
+  const [selectedCandidate, setSelectedCandidate] = useState<number | null>(null);
+  const [activeDivisor, setActiveDivisor] = useState<2 | 3 | 5 | null>(null);
 
   useEffect(() => {
     setHopsTaken(0);
+    setSelectedCandidate(null);
+    setActiveDivisor(null);
   }, [questionKey, start, jump]);
+
+  if (markers && markers.length > 0) {
+    const span = Math.max(1, max - min);
+    const xAt = (v: number) => 28 + ((v - min) / span) * 384;
+    const baseTicks = [0, 5, 10, 15, 20, 25, 30, 35, 40].filter((v) => v >= min && v <= max);
+
+    return (
+      <div className="space-y-3">
+        <svg
+          viewBox="0 0 440 108"
+          className="mx-auto w-full max-w-lg"
+          role="img"
+          aria-label={lang === 'bm' ? 'Garis nombor calon nombor perdana' : 'Candidate numbers on number line'}
+        >
+          <line x1="22" y1="68" x2="418" y2="68" stroke="var(--border-subtle)" strokeWidth="6" strokeLinecap="round" />
+          {baseTicks.map((v) => {
+            const x = xAt(v);
+            return (
+              <g key={`tick-${v}`}>
+                <line x1={x} y1="62" x2={x} y2="74" stroke="var(--text-secondary)" strokeWidth="1.5" />
+                <text x={x} y="92" textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text-secondary)">
+                  {v}
+                </text>
+              </g>
+            );
+          })}
+          {markers.map((m) => {
+            const x = xAt(m);
+            const isSelected = selectedCandidate === m;
+            const dividesByActive = activeDivisor ? m > activeDivisor && m % activeDivisor === 0 : false;
+            return (
+              <g
+                key={`marker-${m}`}
+                onClick={() => {
+                  playPopSound(soundEnabled);
+                  setSelectedCandidate(isSelected ? null : m);
+                }}
+                style={{ cursor: 'pointer' }}
+              >
+                <rect
+                  x={x - 14}
+                  y="14"
+                  width="28"
+                  height="22"
+                  rx="7"
+                  fill={
+                    dividesByActive
+                      ? 'var(--danger-soft)'
+                      : isSelected
+                        ? 'var(--accent-amber-soft)'
+                        : 'var(--brand-soft)'
+                  }
+                  stroke={
+                    dividesByActive
+                      ? 'var(--danger)'
+                      : isSelected
+                        ? 'var(--accent-amber)'
+                        : 'var(--brand-primary)'
+                  }
+                  strokeWidth="1.8"
+                />
+                <text
+                  x={x}
+                  y="29"
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontWeight="800"
+                  fill={
+                    dividesByActive
+                      ? 'var(--danger)'
+                      : isSelected
+                        ? 'var(--accent-amber)'
+                        : 'var(--brand-strong)'
+                  }
+                >
+                  {m}
+                </text>
+                <line
+                  x1={x}
+                  y1="36"
+                  x2={x}
+                  y2="68"
+                  stroke={dividesByActive ? 'var(--danger)' : isSelected ? 'var(--accent-amber)' : 'var(--brand-primary)'}
+                  strokeWidth="2"
+                  strokeDasharray="3 2"
+                />
+                <circle
+                  cx={x}
+                  cy="68"
+                  r="6"
+                  fill={dividesByActive ? 'var(--danger)' : isSelected ? 'var(--accent-amber)' : 'var(--brand-primary)'}
+                />
+              </g>
+            );
+          })}
+        </svg>
+
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span className="font-semibold text-[var(--text-secondary)]">
+            {lang === 'bm' ? 'Uji Bahagi:' : 'Test Divisor:'}
+          </span>
+          {([2, 3, 5] as const).map((div) => {
+            const active = activeDivisor === div;
+            return (
+              <button
+                key={div}
+                type="button"
+                onClick={() => {
+                  playPopSound(soundEnabled);
+                  setActiveDivisor(active ? null : div);
+                }}
+                aria-pressed={active}
+                className={`rounded-lg border px-2.5 py-1 font-bold tabular-nums transition-colors ${
+                  active
+                    ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                }`}
+              >
+                ÷ {div}
+              </button>
+            );
+          })}
+          {selectedCandidate !== null && (
+            <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 font-bold text-[var(--brand-strong)] tabular-nums">
+              {selectedCandidate}:{' '}
+              {[2, 3, 5]
+                .map((d) =>
+                  selectedCandidate > d && selectedCandidate % d === 0
+                    ? `÷${d}=${selectedCandidate / d}`
+                    : `÷${d}✗`
+                )
+                .join(' · ')}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const visibleHops = revealed ? totalSteps : Math.max(hopsTaken, hintLevel >= 2 ? totalSteps : 0);
   const currentPos = canStepOneByOne
@@ -327,19 +473,30 @@ function NumberLineBoard({
 
   const span = Math.max(1, max - min);
   const xAt = (v: number) => 28 + ((v - min) / span) * 384;
-  const stepTick = span > 30 ? Math.ceil(span / 8) : span > 12 ? 2 : 1;
+  const stepTick =
+    span >= 1000
+      ? 1000
+      : span >= 200
+        ? 100
+        : span > 30
+          ? Math.ceil(span / 8)
+          : span > 12
+            ? 2
+            : 1;
   const ticks: number[] = [];
   for (let v = min; v <= max; v += stepTick) {
     ticks.push(v);
   }
-  if (!ticks.includes(start)) ticks.push(start);
+  const addSafeTick = (target: number) => {
+    if (!ticks.includes(target)) ticks.push(target);
+  };
+  addSafeTick(start);
   if (canStepOneByOne) {
     for (let k = 1; k <= visibleHops; k += 1) {
-      const pos = start + dir * k;
-      if (!ticks.includes(pos)) ticks.push(pos);
+      addSafeTick(start + dir * k);
     }
-  } else if ((visibleHops > 0 || revealed) && !ticks.includes(start + jump)) {
-    ticks.push(start + jump);
+  } else if (visibleHops > 0 || revealed) {
+    addSafeTick(start + jump);
   }
   ticks.sort((a, b) => a - b);
 
@@ -381,6 +538,12 @@ function NumberLineBoard({
           const x = xAt(v);
           const isStart = v === start;
           const isCurrent = v === currentPos && visibleHops > 0;
+          const isMasked =
+            typeof maskValue === 'number' &&
+            v === maskValue &&
+            !revealed &&
+            hintLevel < 2 &&
+            visibleHops < totalSteps;
           return (
             <g key={v}>
               <line
@@ -397,10 +560,18 @@ function NumberLineBoard({
                 y="99"
                 textAnchor="middle"
                 fontSize="11.5"
-                fontWeight={isStart || isCurrent ? '800' : '600'}
-                fill={isCurrent ? 'var(--accent-amber)' : isStart ? 'var(--brand-strong)' : 'var(--text-secondary)'}
+                fontWeight={isStart || isCurrent || isMasked ? '800' : '600'}
+                fill={
+                  isMasked
+                    ? 'var(--accent-amber)'
+                    : isCurrent
+                      ? 'var(--accent-amber)'
+                      : isStart
+                        ? 'var(--brand-strong)'
+                        : 'var(--text-secondary)'
+                }
               >
-                {v}
+                {isMasked ? '?' : v}
               </text>
             </g>
           );
@@ -712,7 +883,7 @@ function ArrayGroupsBoard({
 
   const cell = 20;
   const gap = 5;
-  const w = safeCols * (cell + gap) + 48;
+  const w = remainder > 0 ? Math.max(safeCols * (cell + gap) + 48, 220) : safeCols * (cell + gap) + 48;
   const h = safeRows * (cell + gap) + (remainder > 0 ? 52 : 34);
 
   const handleRowClick = (r: number) => {
@@ -786,10 +957,16 @@ function ArrayGroupsBoard({
         {remainder > 0 && (
           <g transform={`translate(26, ${26 + safeRows * (cell + gap)})`}>
             <text x="0" y="12" fontSize="11" fontWeight="700" fill="var(--accent-amber)">
-              {lang === 'bm' ? `Baki: ${remainder}` : `Remainder: ${remainder}`}
+              {hintLevel >= 1 || selectedRows > 0
+                ? lang === 'bm'
+                  ? `Baki: ${remainder}`
+                  : `Remainder: ${remainder}`
+                : lang === 'bm'
+                  ? 'Baki: ?'
+                  : 'Remainder: ?'}
             </text>
             {Array.from({ length: remainder }).map((_, k) => (
-              <circle key={k} cx={78 + k * 18} cy="8" r="6.5" fill="var(--accent-amber)" />
+              <circle key={k} cx={96 + k * 18} cy="8" r="6.5" fill="var(--accent-amber)" />
             ))}
           </g>
         )}
@@ -814,9 +991,10 @@ function FractionVisualBoard({
   mode,
   num,
   den,
-  num2 = 1,
-  den2 = 2,
+  num2,
+  den2,
   hintLevel,
+  revealed,
   lang,
   questionKey,
   soundEnabled,
@@ -827,6 +1005,7 @@ function FractionVisualBoard({
   num2?: number;
   den2?: number;
   hintLevel: 0 | 1 | 2;
+  revealed?: boolean;
   lang: Lang;
   questionKey?: string;
   soundEnabled: boolean;
@@ -930,12 +1109,13 @@ function FractionVisualBoard({
 
   if (mode === 'area-mul') {
     const rows = Math.max(2, den);
-    const cols = Math.max(2, den2);
+    const cols = Math.max(2, den2 ?? 2);
+    const activeNum2 = num2 ?? 1;
     const cw = Math.min(34, Math.floor(170 / cols));
     const ch = Math.min(34, Math.floor(132 / rows));
     const ox = 110 - (cols * cw) / 2;
     const oy = 14;
-    const overlapCount = num * num2;
+    const overlapCount = num * activeNum2;
 
     return (
       <div className="space-y-1.5">
@@ -943,12 +1123,12 @@ function FractionVisualBoard({
           viewBox="0 0 220 176"
           className="mx-auto w-56"
           role="img"
-          aria-label={lang === 'bm' ? `Grid luas ${num}/${den} × ${num2}/${den2}` : `Area grid ${num}/${den} × ${num2}/${den2}`}
+          aria-label={lang === 'bm' ? `Grid luas ${num}/${den} × ${activeNum2}/${cols}` : `Area grid ${num}/${den} × ${activeNum2}/${cols}`}
         >
           {Array.from({ length: rows }).map((_, r) =>
             Array.from({ length: cols }).map((__, c) => {
               const inRow = r < num;
-              const inCol = c < num2;
+              const inCol = c < activeNum2;
               const both = inRow && inCol;
               const cellIdx = r * cols + c;
               const isTapped = tappedSlices.includes(cellIdx);
@@ -992,9 +1172,59 @@ function FractionVisualBoard({
           )}
           <text x="110" y={oy + rows * ch + 22} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-secondary)">
             {lang === 'bm'
-              ? `Bertindih: ${tappedSlices.length > 0 ? tappedSlices.length : overlapCount} daripada ${rows * cols}`
-              : `Overlap: ${tappedSlices.length > 0 ? tappedSlices.length : overlapCount} of ${rows * cols}`}
+              ? `Bertindih: ${tappedSlices.length > 0 ? tappedSlices.length : hintLevel >= 2 || revealed ? overlapCount : '?'} daripada ${rows * cols}`
+              : `Overlap: ${tappedSlices.length > 0 ? tappedSlices.length : hintLevel >= 2 || revealed ? overlapCount : '?'} of ${rows * cols}`}
           </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (typeof num2 === 'number' && typeof den2 === 'number') {
+    const barW = 240;
+    const partW1 = barW / Math.max(1, den);
+    const partW2 = barW / Math.max(1, den2);
+    return (
+      <div className="space-y-2">
+        <svg viewBox="0 0 320 112" className="mx-auto w-full max-w-sm" role="img" aria-label={`${num}/${den} + ${num2}/${den2}`}>
+          <text x="18" y="34" fontSize="11" fontWeight="800" fill="var(--brand-strong)">
+            {num}/{den}
+          </text>
+          {Array.from({ length: den }).map((_, i) => {
+            const shaded = i < num;
+            return (
+              <rect
+                key={`b1-${i}`}
+                x={58 + i * partW1}
+                y="14"
+                width={partW1 - 2}
+                height="30"
+                rx="5"
+                fill={shaded ? 'var(--brand-primary)' : 'var(--bg-surface)'}
+                stroke="var(--border-subtle)"
+                strokeWidth="1.6"
+              />
+            );
+          })}
+          <text x="18" y="80" fontSize="11" fontWeight="800" fill="var(--accent-amber)">
+            +{num2}/{den2}
+          </text>
+          {Array.from({ length: den2 }).map((_, i) => {
+            const shaded = i < num2;
+            return (
+              <rect
+                key={`b2-${i}`}
+                x={58 + i * partW2}
+                y="60"
+                width={partW2 - 2}
+                height="30"
+                rx="5"
+                fill={shaded ? 'var(--accent-amber)' : 'var(--bg-surface)'}
+                stroke="var(--border-subtle)"
+                strokeWidth="1.6"
+              />
+            );
+          })}
         </svg>
       </div>
     );
@@ -1386,9 +1616,11 @@ function DataBarsBoard({
   soundEnabled: boolean;
 }) {
   const [selectedBar, setSelectedBar] = useState<number | null>(null);
+  const [selectedPoint, setSelectedPoint] = useState<number | null>(null);
 
   useEffect(() => {
     setSelectedBar(null);
+    setSelectedPoint(null);
   }, [questionKey]);
 
   if (mode === 'probability') {
@@ -1396,21 +1628,64 @@ function DataBarsBoard({
       lang === 'bm'
         ? ['Mustahil', 'Kecil', 'Sama', 'Besar', 'Pasti']
         : ['Impossible', 'Unlikely', 'Equally', 'Likely', 'Certain'];
+    const chancePcts = ['0%', '~25%', '50%', '~75%', '100%'];
+    const activePoint = selectedPoint;
+
     return (
-      <svg viewBox="0 0 360 72" className="mx-auto w-full max-w-md" role="img" aria-label={labels[likelihoodIndex]}>
-        <line x1="28" y1="30" x2="332" y2="30" stroke="var(--border-subtle)" strokeWidth="4" strokeLinecap="round" />
-        {labels.map((lbl, idx) => {
-          const x = 28 + idx * 76;
-          return (
-            <g key={lbl}>
-              <circle cx={x} cy="30" r="8" fill={idx === 2 ? 'var(--brand-primary)' : 'var(--bg-surface)'} stroke="var(--border-subtle)" strokeWidth="2" />
-              <text x={x} y="54" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-secondary)">
-                {lbl}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+      <div className="space-y-2">
+        <svg viewBox="0 0 360 72" className="mx-auto w-full max-w-md" role="img" aria-label={labels[likelihoodIndex]}>
+          <line x1="28" y1="30" x2="332" y2="30" stroke="var(--border-subtle)" strokeWidth="4" strokeLinecap="round" />
+          {labels.map((lbl, idx) => {
+            const x = 28 + idx * 76;
+            const isSelected = activePoint === idx;
+            return (
+              <g
+                key={lbl}
+                onClick={() => {
+                  playPopSound(soundEnabled);
+                  setSelectedPoint(isSelected ? null : idx);
+                }}
+                style={{ cursor: 'pointer' }}
+              >
+                {isSelected && (
+                  <circle cx={x} cy="30" r="14" fill="var(--accent-amber-soft)" />
+                )}
+                <circle
+                  cx={x}
+                  cy="30"
+                  r="8"
+                  fill={isSelected ? 'var(--accent-amber)' : 'var(--bg-surface)'}
+                  stroke={isSelected ? 'var(--accent-amber)' : 'var(--brand-primary)'}
+                  strokeWidth="2.2"
+                />
+                <text
+                  x={x}
+                  y="56"
+                  textAnchor="middle"
+                  fontSize="10"
+                  fontWeight={isSelected ? '800' : '700'}
+                  fill={isSelected ? 'var(--accent-amber)' : 'var(--text-secondary)'}
+                >
+                  {lbl}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        <div className="text-center text-xs">
+          {activePoint !== null ? (
+            <span className="quest-pop inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3 py-1 font-extrabold text-[var(--accent-amber)] tabular-nums">
+              {labels[activePoint]}: {chancePcts[activePoint]}
+            </span>
+          ) : (
+            <span className="font-semibold text-[var(--text-secondary)]">
+              {lang === 'bm'
+                ? 'Ketik mana-mana titik skala untuk lihat peratus peluang'
+                : 'Tap any scale point to preview its chance %'}
+            </span>
+          )}
+        </div>
+      </div>
     );
   }
 
@@ -1481,6 +1756,8 @@ export function GameVisualBoard({ spec, lang, hintLevel, revealed, questionKey, 
           start={spec.start}
           jump={spec.jump}
           showJump={spec.showJump}
+          markers={spec.markers}
+          maskValue={spec.maskValue}
           hintLevel={hintLevel}
           revealed={revealed}
           lang={lang}
@@ -1521,6 +1798,7 @@ export function GameVisualBoard({ spec, lang, hintLevel, revealed, questionKey, 
           num2={spec.num2}
           den2={spec.den2}
           hintLevel={hintLevel}
+          revealed={revealed}
           lang={lang}
           questionKey={questionKey}
           soundEnabled={soundEnabled}

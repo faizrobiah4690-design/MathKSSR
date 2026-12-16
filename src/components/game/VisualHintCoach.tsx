@@ -11,15 +11,48 @@ interface VisualHintCoachProps {
 function NumberLineFingerVisual({
   start,
   jump,
+  markers,
   hintLevel,
+  lang,
 }: {
   start: number;
   jump: number;
+  markers?: number[];
   lang: Lang;
   hintLevel: 1 | 2;
   hideNumberLineHands?: boolean;
 }) {
   const { t } = useApp();
+
+  if (markers && markers.length > 0) {
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs font-bold tabular-nums">
+        <span className="rounded-md bg-[var(--brand-soft)] px-2 py-1 text-[var(--brand-strong)]">
+          {lang === 'bm' ? 'Uji Pembahagi:' : 'Factor Check:'}
+        </span>
+        {markers.map((m) => {
+          const factor = [2, 3, 5].find((d) => m > d && m % d === 0);
+          const isPrime = !factor && m >= 2;
+          return (
+            <span
+              key={m}
+              className={`rounded-md px-2 py-1 ${
+                hintLevel >= 2 && isPrime
+                  ? 'border border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                  : hintLevel >= 2 && factor
+                    ? 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] line-through'
+                    : 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+              }`}
+            >
+              {m}
+              {hintLevel >= 2 ? (factor ? ` (÷${factor})` : ' ✓') : ''}
+            </span>
+          );
+        })}
+      </div>
+    );
+  }
+
   const absJump = Math.abs(jump);
   const stepsToDraw = Math.min(10, Math.max(1, absJump));
   const isAdd = jump >= 0;
@@ -245,6 +278,7 @@ export function VisualHintCoach({ spec, lang, hintLevel, hideNumberLineHands }: 
       <NumberLineFingerVisual
         start={spec.start}
         jump={spec.jump}
+        markers={spec.markers}
         lang={lang}
         hintLevel={hintLevel}
         hideNumberLineHands={hideNumberLineHands}
@@ -283,22 +317,38 @@ export function VisualHintCoach({ spec, lang, hintLevel, hideNumberLineHands }: 
     );
   }
   if (spec.kind === 'fraction-visual') {
+    if (spec.mode === 'area-mul') {
+      return (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+          <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+            {lang === 'bm' ? 'Atas (Pengangka)' : 'Top (Num)'}: {spec.num} × {spec.num2 ?? 1} = {spec.num * (spec.num2 ?? 1)}
+          </span>
+          <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+            {lang === 'bm' ? 'Bawah (Penyebut)' : 'Bottom (Den)'}: {spec.den} × {spec.den2 ?? 2} = {spec.den * (spec.den2 ?? 2)}
+          </span>
+        </div>
+      );
+    }
+    if (typeof spec.num2 === 'number' && typeof spec.den2 === 'number') {
+      const targetDen = Math.max(spec.den, spec.den2);
+      const factor = Math.max(1, Math.round(targetDen / Math.max(1, spec.den)));
+      return (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+          <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+            {spec.num}/{spec.den} = {spec.num * factor}/{targetDen}
+          </span>
+          <span className="text-[var(--text-secondary)]">+</span>
+          <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+            {spec.num2}/{spec.den2}
+          </span>
+        </div>
+      );
+    }
     return (
       <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
-        {spec.mode === 'area-mul' ? (
-          <>
-            <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
-              {lang === 'bm' ? 'Atas (Pengangka)' : 'Top (Num)'}: {spec.num} × {spec.num2 ?? 1} = {spec.num * (spec.num2 ?? 1)}
-            </span>
-            <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
-              {lang === 'bm' ? 'Bawah (Penyebut)' : 'Bottom (Den)'}: {spec.den} × {spec.den2 ?? 2} = {spec.den * (spec.den2 ?? 2)}
-            </span>
-          </>
-        ) : (
-          <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
-            {spec.num}/{spec.den} = {((spec.num / Math.max(1, spec.den)) * 100).toFixed(0)}% = {(spec.num / Math.max(1, spec.den)).toFixed(2)}
-          </span>
-        )}
+        <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+          {spec.num}/{spec.den} = {((spec.num / Math.max(1, spec.den)) * 100).toFixed(0)}% = {(spec.num / Math.max(1, spec.den)).toFixed(2)}
+        </span>
       </div>
     );
   }
@@ -366,5 +416,183 @@ export function VisualHintCoach({ spec, lang, hintLevel, hideNumberLineHands }: 
       </div>
     );
   }
+  if (spec.kind === 'data-bars') {
+    return (
+      <DataBarsHintVisual
+        mode={spec.mode}
+        values={spec.values}
+        highlightStat={spec.highlightStat}
+        likelihoodIndex={spec.likelihoodIndex}
+        lang={lang}
+      />
+    );
+  }
   return null;
+}
+
+function DataBarsHintVisual({
+  mode,
+  values = [],
+  highlightStat,
+  likelihoodIndex = 2,
+  lang,
+}: {
+  mode: 'bars' | 'probability';
+  values?: { label: string; value: number }[];
+  highlightStat?: 'mode' | 'median' | 'range' | 'mean';
+  likelihoodIndex?: 0 | 1 | 2 | 3 | 4;
+  lang: Lang;
+}) {
+  if (mode === 'probability') {
+    const steps = [
+      { idx: 0, pct: '0%', bm: 'Mustahil', en: 'Impossible' },
+      { idx: 1, pct: '~25%', bm: 'Kecil', en: 'Unlikely' },
+      { idx: 2, pct: '50%', bm: 'Sama', en: 'Equally' },
+      { idx: 3, pct: '~75%', bm: 'Besar', en: 'Likely' },
+      { idx: 4, pct: '100%', bm: 'Pasti', en: 'Certain' },
+    ] as const;
+    const fillPct = likelihoodIndex === 0 ? 6 : (likelihoodIndex / 4) * 100;
+    const activeStep = steps[likelihoodIndex] ?? steps[2];
+
+    return (
+      <div className="mt-2.5 space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-[var(--text-secondary)]">
+            {lang === 'bm' ? 'Termometer Kebolehjadian (5 Tahap)' : '5-Step Likelihood Thermometer'}
+          </span>
+          <span className="rounded-full border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-2.5 py-0.5 font-extrabold text-[var(--accent-amber)] shadow-sm">
+            {lang === 'bm' ? activeStep.bm : activeStep.en} ({activeStep.pct})
+          </span>
+        </div>
+
+        <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[var(--danger)] via-[var(--accent-amber)] to-[var(--brand-primary)] transition-all"
+            style={{ width: `${fillPct}%` }}
+          />
+        </div>
+
+        <div className="grid grid-cols-5 gap-1 text-center text-[11px] font-bold tabular-nums">
+          {steps.map((s) => {
+            const active = s.idx === likelihoodIndex;
+            return (
+              <div
+                key={s.idx}
+                className={`rounded-md px-1 py-1.5 transition-all ${
+                  active
+                    ? 'border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] ring-2 ring-[var(--accent-amber)]/30'
+                    : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                }`}
+              >
+                <div className="truncate">{lang === 'bm' ? s.bm : s.en}</div>
+                <div className="text-[10px] opacity-85">{s.pct}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  const nums = values.map((v) => v.value);
+  const sorted = [...nums].sort((a, b) => a - b);
+
+  if (highlightStat === 'mode') {
+    const counts = new Map<number, number>();
+    sorted.forEach((n) => counts.set(n, (counts.get(n) ?? 0) + 1));
+    let modeVal = sorted[0] ?? 0;
+    let bestCount = 0;
+    counts.forEach((c, val) => {
+      if (c > bestCount) {
+        bestCount = c;
+        modeVal = val;
+      }
+    });
+
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        <span className="rounded-md bg-[var(--brand-soft)] px-2 py-1 text-[var(--brand-strong)]">
+          {lang === 'bm' ? 'Susunan Data:' : 'Sorted Data:'}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {sorted.map((val, i) => {
+            const isMode = val === modeVal && bestCount > 1;
+            return (
+              <span
+                key={i}
+                className={
+                  isMode
+                    ? 'inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                    : 'inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md bg-[var(--bg-subtle)] px-2 text-[var(--text-secondary)]'
+                }
+              >
+                {val}
+              </span>
+            );
+          })}
+        </div>
+        <span className="ml-auto rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+          {lang === 'bm' ? `Mod = ${modeVal} (${bestCount}×)` : `Mode = ${modeVal} (${bestCount}×)`}
+        </span>
+      </div>
+    );
+  }
+
+  if (highlightStat === 'mean') {
+    const sum = sorted.reduce((acc, n) => acc + n, 0);
+    const count = Math.max(1, sorted.length);
+    const mean = Number((sum / count).toFixed(2));
+    return (
+      <div className="mt-2.5 space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {sorted.map((val, i) => (
+            <span key={i} className="inline-flex items-center gap-1">
+              <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[var(--text-primary)]">
+                {val}
+              </span>
+              {i < sorted.length - 1 && <span className="text-[var(--text-secondary)]">+</span>}
+            </span>
+          ))}
+          <span className="text-[var(--text-secondary)]">= {sum}</span>
+        </div>
+        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-md bg-[var(--brand-soft)] px-2.5 py-1.5 text-[var(--brand-strong)]">
+          <span>{lang === 'bm' ? 'Jumlah ÷ Bilangan' : 'Total ÷ Count'}:</span>
+          <span>
+            {sum} ÷ {count} = {mean} ({lang === 'bm' ? 'Min' : 'Mean'})
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (highlightStat === 'range') {
+    const minVal = sorted[0] ?? 0;
+    const maxVal = sorted[sorted.length - 1] ?? 0;
+    const range = maxVal - minVal;
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        <span className="rounded-md bg-[var(--bg-subtle)] px-2.5 py-1 text-[var(--text-secondary)]">
+          {lang === 'bm' ? 'Min' : 'Min'}: {minVal}
+        </span>
+        <span className="text-[var(--text-secondary)]">…</span>
+        <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+          {lang === 'bm' ? 'Maks' : 'Max'}: {maxVal}
+        </span>
+        <span className="text-[var(--text-secondary)]">→</span>
+        <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+          {maxVal} − {minVal} = {range} ({lang === 'bm' ? 'Julat' : 'Range'})
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+      {sorted.map((val, i) => (
+        <span key={i} className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[var(--text-primary)]">
+          {val}
+        </span>
+      ))}
+    </div>
+  );
 }

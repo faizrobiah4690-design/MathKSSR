@@ -79,7 +79,7 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
               />
             </div>
 
-            <GameVisualBoard spec={currentQ.visual} lang={lang} hintLevel={0} />
+            <GameVisualBoard spec={currentQ.visual} lang={lang} hintLevel={0} questionKey={currentQ.id} />
 
             <div className="space-y-1.5">
               <p className="text-base font-bold text-[var(--text-primary)]">

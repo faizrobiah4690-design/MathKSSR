@@ -2,6 +2,8 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GameVisualBoard } from '../src/components/game/GameVisualBoard';
+import { StageWarmupCard } from '../src/components/game/StageWarmupCard';
+import { VisualHintCoach } from '../src/components/game/VisualHintCoach';
 import { AppProvider } from '../src/context/AppContext';
 import {
   computeRecommendedWorld,
@@ -15,7 +17,7 @@ import {
 } from '../src/data/questWorlds';
 import { QuestPage } from '../src/pages/QuestPage';
 import type { QuestVisualSpec } from '../src/types/math';
-import { DEFAULT_QUEST_PROGRESS } from '../src/utils/storage';
+import { DEFAULT_QUEST_PROGRESS, readProgress } from '../src/utils/storage';
 
 afterEach(() => {
   cleanup();
@@ -205,5 +207,200 @@ describe('GameVisualBoard & QuestPage Interactive Flow', () => {
     expect(screen.getByText(/Jumlah Dikira: RM10/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /RM5/i }));
     expect(screen.getByText(/Jumlah Dikira: RM15/i)).toBeInTheDocument();
+  });
+});
+
+describe('Quest Regression Guards (Warm-Up, VisualHintCoach, Engine & Storage)', () => {
+  it('renders visual-kind-aware StageWarmupCard prompts across all 28 stages (w3-s2 uses grid skip-count, never fingers)', () => {
+    for (const lang of ['bm', 'en'] as const) {
+      for (const stage of ALL_QUEST_STAGES) {
+        window.localStorage.setItem('kiracerdas_state_v1', JSON.stringify({ lang }));
+        const sample = generateStageQuestions(stage.id, 101)[0]!;
+        const { container } = render(
+          <AppProvider>
+            <StageWarmupCard stage={stage} sampleQuestion={sample} onStart={() => {}} />
+          </AppProvider>
+        );
+        const text = (container.textContent ?? '').toLowerCase();
+        const allowsFingers =
+          sample.visual.kind === 'number-line' &&
+          !(sample.visual.markers && sample.visual.markers.length > 0) &&
+          Math.abs(sample.visual.jump) <= 10;
+
+        if (!allowsFingers) {
+          expect(text).not.toContain('tekan jari');
+          expect(text).not.toContain('tap each finger');
+        }
+
+        if (stage.id === 'w3-s2') {
+          if (lang === 'bm') {
+            expect(container.textContent).toContain('Ketik baris demi baris pada grid untuk bilang lompat!');
+          } else {
+            expect(container.textContent).toContain('Tap row by row on the grid to skip-count!');
+          }
+        }
+        cleanup();
+      }
+    }
+  });
+
+  it('renders non-null VisualHintCoach content for all 8 QuestVisualSpec kinds including data-bars bars & probability', () => {
+    const specsAllLevels: QuestVisualSpec[] = [
+      { kind: 'ten-frame', count: 7, highlightCount: 3, max: 10 },
+      { kind: 'number-line', min: 0, max: 5000, start: 2000, jump: 500, showJump: true },
+      { kind: 'number-line', min: 0, max: 30, start: 10, jump: 0, markers: [11, 12, 13], showJump: false },
+      { kind: 'base-ten', value: 34, secondValue: 18, operation: '+', showRegroup: true },
+      { kind: 'array-groups', rows: 4, cols: 5, mode: 'multiply' },
+      { kind: 'array-groups', rows: 3, cols: 4, mode: 'divide', remainder: 2 },
+      { kind: 'fraction-visual', mode: 'area-mul', num: 2, den: 3, num2: 3, den2: 4 },
+      { kind: 'money-clock', mode: 'money', notes: [50, 20, 10] },
+      { kind: 'geometry-grid', mode: 'rect', width: 5, height: 3, highlight: 'perimeter' },
+      {
+        kind: 'data-bars',
+        mode: 'bars',
+        highlightStat: 'mode',
+        values: [
+          { label: 'A', value: 4 },
+          { label: 'B', value: 7 },
+          { label: 'C', value: 7 },
+          { label: 'D', value: 9 },
+        ],
+      },
+      {
+        kind: 'data-bars',
+        mode: 'bars',
+        highlightStat: 'mean',
+        values: [
+          { label: 'A', value: 4 },
+          { label: 'B', value: 8 },
+          { label: 'C', value: 6 },
+        ],
+      },
+      {
+        kind: 'data-bars',
+        mode: 'bars',
+        highlightStat: 'range',
+        values: [
+          { label: 'A', value: 3 },
+          { label: 'B', value: 11 },
+        ],
+      },
+      { kind: 'data-bars', mode: 'probability', likelihoodIndex: 0 },
+      { kind: 'data-bars', mode: 'probability', likelihoodIndex: 2 },
+    ];
+
+    for (const lang of ['bm', 'en'] as const) {
+      for (const spec of specsAllLevels) {
+        for (const hintLevel of [1, 2] as const) {
+          const { container } = render(
+            <AppProvider>
+              <VisualHintCoach spec={spec} lang={lang} hintLevel={hintLevel} />
+            </AppProvider>
+          );
+          expect(container.firstChild).not.toBeNull();
+          expect(container.textContent?.trim().length).toBeGreaterThan(0);
+          cleanup();
+        }
+      }
+
+      // Small-jump number-line intentionally returns null at hintLevel=1 (hands are in GameVisualBoard) and non-null at hintLevel=2
+      const smallJumpSpec: QuestVisualSpec = {
+        kind: 'number-line',
+        min: 0,
+        max: 20,
+        start: 8,
+        jump: 5,
+        showJump: true,
+      };
+      const lvl1 = render(
+        <AppProvider>
+          <VisualHintCoach spec={smallJumpSpec} lang={lang} hintLevel={1} />
+        </AppProvider>
+      );
+      expect(lvl1.container.firstChild).toBeNull();
+      cleanup();
+
+      const lvl2 = render(
+        <AppProvider>
+          <VisualHintCoach spec={smallJumpSpec} lang={lang} hintLevel={2} />
+        </AppProvider>
+      );
+      expect(lvl2.container.firstChild).not.toBeNull();
+      expect(lvl2.container.textContent?.trim().length).toBeGreaterThan(0);
+      cleanup();
+    }
+  });
+
+  it('verifies genW6S2 notes sum, genW3S4 kg-to-g number-line, genW4S1 BODMAS rows, and genW6S3 probability coverage', () => {
+    const w6s2 = generateStageQuestions('w6-s2', 101);
+    for (const q of w6s2) {
+      const priceMatch = q.prompt.bm.match(/RM(\d+)/);
+      expect(priceMatch).not.toBeNull();
+      const expectedPrice = Number(priceMatch![1]);
+      expect(q.visual.kind).toBe('money-clock');
+      if (q.visual.kind === 'money-clock') {
+        expect(q.visual.mode).toBe('money');
+        const notesSum = (q.visual.notes ?? []).reduce((acc, n) => acc + n, 0);
+        expect(notesSum).toBe(expectedPrice);
+      }
+    }
+
+    const w3s4 = generateStageQuestions('w3-s4', 101);
+    const massQuestions = w3s4.filter((q) => q.prompt.bm.includes('kg'));
+    expect(massQuestions.length).toBeGreaterThan(0);
+    for (const q of massQuestions) {
+      expect(q.visual.kind).toBe('number-line');
+      if (q.visual.kind === 'number-line') {
+        expect(q.visual.max).toBe(5000);
+        expect(q.visual.jump).toBeGreaterThan(0);
+        expect(q.visual.start + q.visual.jump).toBeLessThanOrEqual(q.visual.max);
+      }
+    }
+
+    const w4s1 = generateStageQuestions('w4-s1', 101);
+    const bracketQuestions = w4s1.filter((q) => q.prompt.bm.includes('('));
+    expect(bracketQuestions.length).toBeGreaterThan(0);
+    for (const q of bracketQuestions) {
+      const m = q.prompt.bm.match(/\((\d+)\s*\+\s*(\d+)\)\s*×\s*(\d+)/);
+      expect(m).not.toBeNull();
+      const a = Number(m![1]);
+      const b = Number(m![2]);
+      const c = Number(m![3]);
+      expect(q.visual.kind).toBe('array-groups');
+      if (q.visual.kind === 'array-groups') {
+        expect(q.visual.rows).toBe(a + b);
+        expect(q.visual.cols).toBe(c);
+      }
+    }
+
+    const w6s3 = generateStageQuestions('w6-s3', 101);
+    const probQuestions = w6s3.filter(
+      (q) => q.visual.kind === 'data-bars' && q.visual.mode === 'probability'
+    );
+    const answersEn = probQuestions.map((q) => q.options[q.correctIndex]!.en);
+    expect(answersEn).toContain('Impossible');
+    expect(answersEn).toContain('Equally likely');
+  });
+
+  it('recovers gracefully from corrupted localStorage JSON (array quizScores, null uasaResults, __proto__ keys)', () => {
+    const corrupted =
+      '{"lang":"en","quizScores":["bad"],"uasaResults":[null,{"paperId":123},{"paperId":"uasa-y6","year":6,"score":40,"totalMarks":50,"percentage":80,"grade":"B","completedAt":"2026-01-01"}],"__proto__":{"polluted":true},"quest":{"stageStars":{"__proto__":3,"constructor":3,"w0-s1":2}}}';
+    window.localStorage.setItem('kiracerdas_state_v1', corrupted);
+
+    const recovered = readProgress();
+    expect(recovered.lang).toBe('en');
+    expect(Array.isArray(recovered.quizScores)).toBe(false);
+    expect(Object.keys(recovered.quizScores)).toHaveLength(0);
+    expect(recovered.uasaResults).toHaveLength(1);
+    expect(recovered.uasaResults[0]!.paperId).toBe('uasa-y6');
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(recovered.quest.stageStars, '__proto__')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(recovered.quest.stageStars, 'constructor')).toBe(false);
+    expect(recovered.quest.stageStars['w0-s1']).toBe(2);
+
+    window.localStorage.setItem('kiracerdas_state_v1', '{not valid json');
+    const fallback = readProgress();
+    expect(fallback.quizScores).toEqual({});
+    expect(fallback.uasaResults).toEqual([]);
   });
 });

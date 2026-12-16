@@ -537,9 +537,9 @@ export function CoordinatesRatioLab({ lang, initialPreset }: CoordinatesRatioLab
                 className="pointer-events-none"
               />
               <text
-                x={toSvgX(ptB.x)}
-                y={toSvgY(ptB.y) - 11}
-                textAnchor="middle"
+                x={ptB.x >= 9 ? toSvgX(ptB.x) - 10 : toSvgX(ptB.x)}
+                y={ptB.y >= 9 ? toSvgY(ptB.y) + 17 : toSvgY(ptB.y) - 11}
+                textAnchor={ptB.x >= 9 ? 'end' : 'middle'}
                 fontSize="10.5"
                 fontWeight="800"
                 fill="var(--accent-amber)"
@@ -559,9 +559,9 @@ export function CoordinatesRatioLab({ lang, initialPreset }: CoordinatesRatioLab
                 className="pointer-events-none"
               />
               <text
-                x={toSvgX(ptA.x)}
-                y={toSvgY(ptA.y) - 11}
-                textAnchor="middle"
+                x={ptA.x >= 9 ? toSvgX(ptA.x) - 10 : toSvgX(ptA.x)}
+                y={ptA.y >= 9 ? toSvgY(ptA.y) + 17 : toSvgY(ptA.y) - 11}
+                textAnchor={ptA.x >= 9 ? 'end' : 'middle'}
                 fontSize="10.5"
                 fontWeight="800"
                 fill="var(--brand-strong)"

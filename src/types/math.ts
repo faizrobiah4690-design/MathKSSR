@@ -244,6 +244,8 @@ export type QuestVisualSpec =
       start: number;
       jump: number;
       showJump?: boolean;
+      markers?: number[];
+      maskValue?: number;
     }
   | {
       kind: 'base-ten';

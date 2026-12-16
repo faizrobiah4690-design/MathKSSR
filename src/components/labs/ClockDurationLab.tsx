@@ -189,6 +189,7 @@ export function ClockDurationLab({ lang, initialPreset }: ClockDurationLabProps)
   const crossesMidnight = endMins < startMins;
 
   const verifyChallenge = () => {
+    if (feedback === 'correct') return;
     if (challenge.kind === 'set-clock') {
       if (totalMins === challenge.targetMins) {
         setFeedback('correct');
@@ -293,7 +294,17 @@ export function ClockDurationLab({ lang, initialPreset }: ClockDurationLabProps)
         </h3>
         <button
           type="button"
-          onClick={() => setChallengeOpen((o) => !o)}
+          onClick={() => {
+            const nextOpen = !challengeOpen;
+            setChallengeOpen(nextOpen);
+            if (nextOpen) {
+              if (challenge.kind === 'set-clock') {
+                setMode('clock');
+              } else {
+                setMode('duration');
+              }
+            }
+          }}
           aria-pressed={challengeOpen}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
             challengeOpen

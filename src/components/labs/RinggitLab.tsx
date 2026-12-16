@@ -711,7 +711,7 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
                   min={1}
                   max={10000}
                   value={origPrice}
-                  onChange={(e) => setOrigPrice(Math.max(0, Number(e.target.value)))}
+                  onChange={(e) => setOrigPrice(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-bold tabular-nums text-[var(--text-primary)]"
                 />
               </div>
@@ -776,7 +776,7 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
                   min={1}
                   max={10000}
                   value={costPrice}
-                  onChange={(e) => setCostPrice(Math.max(0, Number(e.target.value)))}
+                  onChange={(e) => setCostPrice(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-bold tabular-nums text-[var(--text-primary)]"
                 />
               </div>
@@ -790,7 +790,7 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
                   min={0}
                   max={10000}
                   value={sellPrice}
-                  onChange={(e) => setSellPrice(Math.max(0, Number(e.target.value)))}
+                  onChange={(e) => setSellPrice(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-bold tabular-nums text-[var(--text-primary)]"
                 />
               </div>

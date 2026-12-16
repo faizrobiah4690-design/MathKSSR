@@ -112,11 +112,25 @@ function buildFractionChallenge(seed: number): FractionChallenge {
     const g = gcd(prodN, prodD);
     const sn = prodN / g;
     const sd = prodD / g;
-    const options = [
-      { label: `${sn}/${sd}`, expr: `frac(${sn},${sd})`, isCorrect: true },
+    const correctLabel = `${sn}/${sd}`;
+    const rawDistractors = [
       { label: `${m.a + m.c}/${m.b + m.d}`, expr: `frac(${m.a + m.c},${m.b + m.d})`, isCorrect: false },
-      { label: `${sn}/${prodD}`, expr: `frac(${sn},${prodD})`, isCorrect: false },
+      {
+        label: g === 1 ? `${sn + 1}/${prodD}` : `${sn}/${prodD}`,
+        expr: g === 1 ? `frac(${sn + 1},${prodD})` : `frac(${sn},${prodD})`,
+        isCorrect: false,
+      },
       { label: `${m.a * m.d}/${m.b * m.c}`, expr: `frac(${m.a * m.d},${m.b * m.c})`, isCorrect: false },
+    ];
+    const seenLabels = new Set([correctLabel]);
+    const uniqueDistractors = rawDistractors.filter((d) => {
+      if (seenLabels.has(d.label)) return false;
+      seenLabels.add(d.label);
+      return true;
+    });
+    const options = [
+      { label: correctLabel, expr: `frac(${sn},${sd})`, isCorrect: true },
+      ...uniqueDistractors,
     ];
     return {
       id: seed,
@@ -273,6 +287,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
   };
 
   const verifyChallenge = () => {
+    if (feedback === 'correct') return;
     if (challenge.checkType === 'match-explore') {
       const targetN = challenge.targetNum ?? 1;
       const targetD = challenge.targetDen ?? 2;
@@ -925,9 +940,9 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                 <span className="text-sm font-bold text-[var(--brand-strong)]">{t.rowsLabel}</span>
                 <MathExpr expr={`frac(${multA},${multB})`} size="lg" />
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.numerator} (a)</span>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   {Array.from({ length: multB }).map((_, i) => {
                     const val = i + 1;
                     return (
@@ -948,9 +963,9 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                   })}
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.denominator} (b)</span>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   {[2, 3, 4, 5, 6].map((d) => (
                     <button
                       key={d}
@@ -979,9 +994,9 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                 <span className="text-sm font-bold text-[var(--accent-amber)]">{t.colsLabel}</span>
                 <MathExpr expr={`frac(${multC},${multD})`} size="lg" />
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.numerator} (c)</span>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   {Array.from({ length: multD }).map((_, i) => {
                     const val = i + 1;
                     return (
@@ -1002,9 +1017,9 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                   })}
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.denominator} (d)</span>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   {[2, 3, 4, 5, 6].map((d) => (
                     <button
                       key={d}

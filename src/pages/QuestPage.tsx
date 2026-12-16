@@ -186,6 +186,7 @@ function StageArena({ stage }: { stage: QuestStage }) {
   };
 
   const handleAdvance = useCallback(() => {
+    if (victoryResult) return;
     if (qIdx + 1 < questions.length) {
       setQIdx((i) => i + 1);
       setHintLevel(0);
@@ -202,16 +203,18 @@ function StageArena({ stage }: { stage: QuestStage }) {
       playStageVictory(soundEnabled);
       setVictoryResult(res);
     }
-  }, [firstTryCorrectCount, qIdx, questions.length, recordQuestStageResult, soundEnabled, stage.id, stage.xpReward, totalHintsUsed]);
+  }, [firstTryCorrectCount, qIdx, questions.length, recordQuestStageResult, soundEnabled, stage.id, stage.xpReward, totalHintsUsed, victoryResult]);
 
   // Keyboard shortcuts: 1-4 to pick options, Enter to advance
   useEffect(() => {
-    if (!warmupDone || victoryResult) return;
+    if (!warmupDone || victoryResult || !currentQ) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (!answeredCorrect && ['1', '2', '3', '4'].includes(e.key)) {
         const idx = Number(e.key) - 1;
-        handleSelectOption(idx);
+        if (idx < currentQ.options.length) {
+          handleSelectOption(idx);
+        }
       } else if (answeredCorrect && e.key === 'Enter') {
         e.preventDefault();
         handleAdvance();
@@ -219,7 +222,7 @@ function StageArena({ stage }: { stage: QuestStage }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [answeredCorrect, handleAdvance, handleSelectOption, victoryResult, warmupDone]);
+  }, [answeredCorrect, currentQ, handleAdvance, handleSelectOption, victoryResult, warmupDone]);
 
   const handleReplay = () => {
     setWarmupDone(true);
@@ -623,6 +626,21 @@ export function QuestPage({ stageId }: QuestPageProps) {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-6">
+      {stageId && !activeStage && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-3 text-xs font-bold text-[var(--danger)]"
+        >
+          <span>
+            {lang === 'bm'
+              ? `Tahap "${stageId}" tidak dijumpai. Pilih tahap daripada peta di bawah.`
+              : `Stage "${stageId}" was not found. Pick a stage from the map below.`}
+          </span>
+          <a href="#/quest" className="underline hover:opacity-80">
+            {t.quest.backToMap}
+          </a>
+        </div>
+      )}
       {/* Header */}
       <header className="flex flex-col gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-4 max-w-2xl">

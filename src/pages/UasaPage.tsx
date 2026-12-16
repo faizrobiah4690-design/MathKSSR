@@ -7,7 +7,7 @@ import {
   RotateCcw,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { useApp } from '../context/AppContext';
 import { UASA_MEDIA } from '../data/mediaAssets';
@@ -32,6 +32,7 @@ export function UasaPage() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [paused, setPaused] = useState(false);
   const [lastResult, setLastResult] = useState<UasaResultRecord | null>(null);
+  const submittedRef = useRef(false);
 
   const paper: UasaPaper = useMemo(
     () => UASA_PAPERS.find((p) => p.id === selectedPaperId) ?? UASA_PAPERS[0],
@@ -53,6 +54,7 @@ export function UasaPage() {
   }, [phase, paused]);
 
   const startPaper = (targetPaper: UasaPaper) => {
+    submittedRef.current = false;
     setSelectedPaperId(targetPaper.id);
     setAnswers({});
     setSecondsLeft(targetPaper.durationMinutes * 60);
@@ -61,7 +63,9 @@ export function UasaPage() {
     setPhase('active');
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = useCallback(() => {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
     let earnedMarks = 0;
     for (const q of paper.questions) {
       if (answers[q.id] === q.correctIndex) {
@@ -77,7 +81,13 @@ export function UasaPage() {
     setLastResult(result);
     setPhase('review');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, [answers, paper, recordUasaResult]);
+
+  useEffect(() => {
+    if (phase === 'active' && secondsLeft === 0) {
+      handleSubmit();
+    }
+  }, [phase, secondsLeft, handleSubmit]);
 
   const sectionAQuestions = paper.questions.filter((q) => q.section === 'A');
   const sectionBQuestions = paper.questions.filter((q) => q.section === 'B');

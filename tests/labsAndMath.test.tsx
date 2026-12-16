@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ChapterVisualGuide } from '../src/components/ChapterVisualGuide';
 import { LazimTable, MathExpr } from '../src/components/MathExpr';
 import {
   ClockDurationLab,
@@ -12,6 +13,10 @@ import {
   PlaceValueLab,
   RinggitLab,
 } from '../src/components/labs/LabRegistry';
+import { AppProvider } from '../src/context/AppContext';
+import { ChapterPage } from '../src/pages/ChapterPage';
+import { LabsPage } from '../src/pages/LabsPage';
+import type { StrandId } from '../src/types/math';
 
 afterEach(() => {
   cleanup();
@@ -121,5 +126,97 @@ describe('Interactive Math Labs (BM & EN smoke + interactions)', () => {
     expect(container.textContent).toContain('Area Grid');
     expect(container.textContent).not.toContain('frac(');
     expect(container.textContent).not.toContain('mixed(');
+  });
+
+  it('produces 4 unique options in FractionLab Area-Grid multiplication challenge (no duplicate 3/10)', () => {
+    const { container } = render(<FractionLab lang="en" initialPreset={6} />);
+    fireEvent.click(screen.getByRole('button', { name: /Mini Challenge/i }));
+
+    for (let step = 1; step <= 9; step += 1) {
+      fireEvent.click(screen.getByRole('button', { name: /Next Puzzle/i }));
+      const optionButtons = Array.from(container.querySelectorAll('button')).filter((btn) =>
+        btn.querySelector('[aria-label*="per"], span') && btn.closest('.grid.grid-cols-2')
+      );
+      if (optionButtons.length > 0) {
+        expect(optionButtons).toHaveLength(4);
+        const labels = optionButtons.map((btn) => {
+          const fracEl = btn.querySelector('[aria-label]');
+          return fracEl?.getAttribute('aria-label') ?? btn.textContent?.trim() ?? '';
+        });
+        expect(new Set(labels).size).toBe(4);
+      }
+    }
+  });
+
+  it('handles invalid numeric input in RinggitLab cleanly without NaN', () => {
+    const { container } = render(<RinggitLab lang="en" initialPreset={6} />);
+    fireEvent.click(screen.getByRole('button', { name: /Discount & Profit/i }));
+
+    const numberInputs = Array.from(container.querySelectorAll('input[type="number"]'));
+    expect(numberInputs.length).toBeGreaterThanOrEqual(3);
+    for (const input of numberInputs) {
+      fireEvent.change(input, { target: { value: 'abc' } });
+      expect(container.textContent).not.toContain('NaN');
+      fireEvent.change(input, { target: { value: '' } });
+      expect(container.textContent).not.toContain('NaN');
+    }
+  });
+
+  it('ignores prototype keys like #/labs/toString and constructor in LabsPage', () => {
+    for (const badId of ['toString', 'constructor', 'prototype']) {
+      render(
+        <AppProvider>
+          <LabsPage initialLabId={badId} />
+        </AppProvider>
+      );
+      // Falls back safely to default PlaceValueLab instead of rendering blank
+      expect(screen.getByRole('heading', { name: /Makmal Nilai Tempat/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Makmal Nilai Tempat/i })).toHaveAttribute('aria-pressed', 'true');
+      cleanup();
+    }
+  });
+});
+
+describe('ChapterVisualGuide & ChapterPage Tab 3 (Tip & KBAT)', () => {
+  const STRANDS: StrandId[] = [
+    'numbers',
+    'fractions',
+    'money',
+    'time',
+    'measurement',
+    'geometry',
+    'coordinates',
+    'data',
+  ];
+
+  it('renders ChapterVisualGuide SVG cleanly for all 8 StrandIds in BM and EN', () => {
+    for (const strandId of STRANDS) {
+      for (const lang of ['bm', 'en'] as const) {
+        const { container } = render(
+          <ChapterVisualGuide strandId={strandId} year={6} lang={lang} />
+        );
+        const svg = container.querySelector('svg[role="img"]');
+        expect(svg).not.toBeNull();
+        expect(svg?.getAttribute('aria-label')?.trim().length).toBeGreaterThan(0);
+        expect(container.textContent?.trim().length).toBeGreaterThan(10);
+        cleanup();
+      }
+    }
+  });
+
+  it('renders Strand Visual Concept Map and TipVisualBadge cues inside ChapterPage Tab 3 (Tip & KBAT)', () => {
+    const { container } = render(
+      <AppProvider>
+        <ChapterPage chapterId="y6-c2" />
+      </AppProvider>
+    );
+
+    const tipsTab = screen.getByRole('tab', { name: /Tip & KBAT/i });
+    fireEvent.click(tipsTab);
+
+    expect(container.querySelector('svg[role="img"]')).not.toBeNull();
+    expect(screen.getByText(/Peta Visual/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cara Betul/i)).toBeInTheDocument();
+    expect(screen.getByText(/Elak Silap Ini/i)).toBeInTheDocument();
   });
 });

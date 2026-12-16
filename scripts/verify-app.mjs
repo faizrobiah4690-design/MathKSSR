@@ -11,7 +11,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 
 const ARTIFACT_DIR =
   process.env.QA_ARTIFACT_DIR ||
-  'C:\\Users\\sklei\\.gemini\\antigravity\\brain\\add6793a-7f4e-44f2-a643-546416d7e472';
+  'C:\\Users\\sklei\\.gemini\\antigravity\\brain\\2b645e7d-b358-4b17-8e78-1e644e601a54';
 
 const PREVIEW_PORT = 4173;
 const BASE_URL = `http://127.0.0.1:${PREVIEW_PORT}/`;
@@ -21,6 +21,7 @@ const ROUTES = [
   '#/curriculum',
   '#/quest',
   '#/quest/w0-s1',
+  '#/quest/w3-s2',
   '#/chapter/y1-c1',
   '#/chapter/y6-c2',
   '#/labs',
@@ -377,11 +378,34 @@ async function main() {
     await page.waitForTimeout(150);
     await scrollAndCheckMediaAndOverflow(page, '#/chapter/y6-c2#examples', 'desktop-light-bm');
 
-    // Switch to Tips
+    // Switch to Tips & verify ChapterVisualGuide SVG + capture screenshot
     await page.locator('[role="tab"]', { hasText: /Tip & KBAT|Tips & HOTS/i }).click();
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
     const tipsText = await page.evaluate(() => document.body.innerText);
     assert(tipsText.includes('KBAT') || tipsText.includes('HOTS'), 'Tips & KBAT content did not render');
+    const guideSvgCount = await page.locator('main svg[role="img"]').count();
+    assert(guideSvgCount > 0, 'ChapterVisualGuide SVG did not render on #/chapter/y6-c2 Tab 3');
+    await scrollAndCheckMediaAndOverflow(page, '#/chapter/y6-c2#tips', 'desktop-light-bm');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shotTips = path.join(ARTIFACT_DIR, 'chapter-y6-tips-visual.png');
+    await page.screenshot({ path: shotTips, fullPage: false });
+    console.log(`Saved ${shotTips}`);
+
+    // Verify w3-s2 Warm-Up in Light BM (NO "tekan jari", grid skip-count prompt present) + capture screenshot
+    await navigateAndWait(page, '#/quest/w3-s2');
+    await scrollAndCheckMediaAndOverflow(page, '#/quest/w3-s2#warmup', 'desktop-light-bm');
+    const w3s2Text = await page.evaluate(() => document.body.innerText);
+    assert(!/tekan jari|tap each finger/i.test(w3s2Text), 'w3-s2 Warm-Up unexpectedly showed finger prompt');
+    assert(/baris demi baris|skip-count/i.test(w3s2Text), 'w3-s2 Warm-Up did not show grid skip-count prompt');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shotW3S2 = path.join(ARTIFACT_DIR, 'w3-s2-warmup.png');
+    await page.screenshot({ path: shotW3S2, fullPage: false });
+    console.log(`Saved ${shotW3S2}`);
+    await navigateAndWait(page, '#/chapter/y6-c2');
+    await page.locator('[role="tab"]', { hasText: /Tip & KBAT|Tips & HOTS/i }).click();
+    await page.waitForTimeout(150);
 
     // Switch to Flashcards & flip + master
     await page.locator('[role="tab"]', { hasText: /Kad Imbas|Flashcards/i }).click();
@@ -544,7 +568,7 @@ async function main() {
     assert(/Boss Shield|Perisai Boss/i.test(bossText), 'Boss Shield HUD did not render on w6-s4');
 
     // 8. Axe-core accessibility audit on key pages in BOTH Light and Dark modes
-    const axeRoutes = ['#/', '#/quest', '#/quest/w0-s1', '#/chapter/y6-c2', '#/labs', '#/uasa'];
+    const axeRoutes = ['#/', '#/quest', '#/quest/w0-s1', '#/quest/w3-s2', '#/chapter/y6-c2', '#/labs', '#/uasa'];
     const axeCounts = [];
     const axeBadAll = [];
     for (const themeMode of ['light', 'dark']) {
