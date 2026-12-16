@@ -1,0 +1,607 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import AxeBuilder from '@axe-core/playwright';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+
+const ARTIFACT_DIR =
+  process.env.QA_ARTIFACT_DIR ||
+  'C:\\Users\\sklei\\.gemini\\antigravity\\brain\\add6793a-7f4e-44f2-a643-546416d7e472';
+
+const PREVIEW_PORT = 4173;
+const BASE_URL = `http://127.0.0.1:${PREVIEW_PORT}/`;
+
+const ROUTES = [
+  '#/',
+  '#/curriculum',
+  '#/quest',
+  '#/quest/w0-s1',
+  '#/chapter/y1-c1',
+  '#/chapter/y6-c2',
+  '#/labs',
+  '#/uasa',
+  '#/vault',
+  '#/mastery',
+];
+
+function findBrowserExecutable() {
+  const localAppData = process.env.LOCALAPPDATA || '';
+  const candidates = [
+    path.join(localAppData, 'ms-playwright', 'chromium-1255', 'chrome-win64', 'chrome.exe'),
+    path.join(localAppData, 'ms-playwright', 'chromium-1255', 'chrome-win', 'chrome.exe'),
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  ];
+
+  // Also scan ms-playwright for any chromium-* directory
+  const msPlaywrightDir = path.join(localAppData, 'ms-playwright');
+  if (fs.existsSync(msPlaywrightDir)) {
+    for (const entry of fs.readdirSync(msPlaywrightDir)) {
+      if (entry.startsWith('chromium-')) {
+        candidates.unshift(
+          path.join(msPlaywrightDir, entry, 'chrome-win64', 'chrome.exe'),
+          path.join(msPlaywrightDir, entry, 'chrome-win', 'chrome.exe')
+        );
+      }
+    }
+  }
+
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) {
+      return p;
+    }
+  }
+  throw new Error('Could not find Chromium, Edge, or Chrome executable on host.');
+}
+
+async function waitForServer(url, timeoutMs = 25000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`Preview server did not respond at ${url} within ${timeoutMs}ms`);
+}
+
+function killProcessTree(proc) {
+  if (!proc || !proc.pid) return;
+  try {
+    if (process.platform === 'win32') {
+      execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], {
+        stdio: 'ignore',
+      });
+    } else {
+      proc.kill('SIGKILL');
+    }
+  } catch {
+    // ignore already exited
+  }
+}
+
+function assert(cond, message) {
+  if (!cond) {
+    throw new Error(`ASSERTION FAILED: ${message}`);
+  }
+}
+
+async function navigateAndWait(page, hashRoute) {
+  await page.evaluate((h) => {
+    window.location.hash = h;
+  }, hashRoute);
+  await page.waitForTimeout(350);
+  await page.waitForLoadState('networkidle').catch(() => {});
+}
+
+async function scrollAndCheckMediaAndOverflow(page, route, label) {
+  // Scroll down gradually to trigger lazy images
+  const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y <= docHeight; y += 500) {
+    await page.evaluate((pos) => window.scrollTo(0, pos), y);
+    await page.waitForTimeout(80);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(200);
+
+  // Check horizontal overflow
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  assert(
+    overflow.scrollWidth <= overflow.innerWidth,
+    `Horizontal overflow on ${route} (${label}): scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`
+  );
+
+  // Check visible images
+  const imgIssues = await page.evaluate(async () => {
+    const imgs = Array.from(document.querySelectorAll('img')).filter((img) => {
+      const rect = img.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    });
+    await Promise.all(
+      imgs.map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise((res) => {
+              img.addEventListener('load', res, { once: true });
+              img.addEventListener('error', res, { once: true });
+              setTimeout(res, 4000);
+            })
+      )
+    );
+    return imgs
+      .filter((img) => !img.complete || img.naturalWidth === 0)
+      .map((img) => ({ src: img.getAttribute('src'), complete: img.complete, naturalWidth: img.naturalWidth }));
+  });
+  assert(
+    imgIssues.length === 0,
+    `Broken visible <img> on ${route} (${label}): ${JSON.stringify(imgIssues)}`
+  );
+
+  // Check visible videos metadata loaded (error === null && readyState >= 1)
+  const vidIssues = await page.evaluate(async () => {
+    const videos = Array.from(document.querySelectorAll('video')).filter((v) => {
+      const rect = v.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    });
+    await Promise.all(
+      videos.map((v) =>
+        v.readyState >= 1 || v.error
+          ? Promise.resolve()
+          : new Promise((res) => {
+              v.addEventListener('loadedmetadata', res, { once: true });
+              v.addEventListener('error', res, { once: true });
+              setTimeout(res, 5000);
+            })
+      )
+    );
+    return videos
+      .filter((v) => v.error !== null || v.readyState < 1)
+      .map((v) => ({
+        src: v.getAttribute('src'),
+        error: v.error ? v.error.message || v.error.code : null,
+        readyState: v.readyState,
+      }));
+  });
+  assert(
+    vidIssues.length === 0,
+    `Broken visible <video> on ${route} (${label}): ${JSON.stringify(vidIssues)}`
+  );
+
+  // Check zero raw frac( or mixed( leaks in innerText
+  const rawLeak = await page.evaluate(() => {
+    const txt = document.body.innerText || '';
+    const fracMatch = txt.match(/frac\(/i);
+    const mixedMatch = txt.match(/mixed\(/i);
+    const lazimMatch = txt.match(/lazim\(/i);
+    if (fracMatch || mixedMatch || lazimMatch) {
+      const idx = (fracMatch || mixedMatch || lazimMatch).index ?? 0;
+      return txt.slice(Math.max(0, idx - 30), idx + 60);
+    }
+    return null;
+  });
+  assert(rawLeak === null, `Raw math token leak on ${route} (${label}): "${rawLeak}"`);
+}
+
+async function testVideoPlayPause(page, route) {
+  const playBtn = page.locator('button', { hasText: /Mainkan Klip|Play Clip/i }).first();
+  const count = await playBtn.count();
+  if (count === 0) return;
+
+  await playBtn.scrollIntoViewIfNeeded();
+  await playBtn.click();
+  await page.waitForTimeout(350);
+
+  const playingState = await page.evaluate(() => {
+    const videos = Array.from(document.querySelectorAll('video'));
+    return videos.some((v) => !v.paused && v.error === null);
+  });
+  assert(playingState, `Video did not play when Play button clicked on ${route}`);
+
+  const pauseBtn = page.locator('button', { hasText: /Jeda Klip|Pause Clip/i }).first();
+  if ((await pauseBtn.count()) > 0) {
+    await pauseBtn.click();
+    await page.waitForTimeout(200);
+    const allPaused = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('video')).every((v) => v.paused)
+    );
+    assert(allPaused, `Video did not pause when Pause button clicked on ${route}`);
+  }
+}
+
+async function collectAxeViolations(page, route, themeLabel) {
+  const results = await new AxeBuilder({ page }).analyze();
+  const bad = results.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious'
+  );
+  return {
+    total: results.violations.length,
+    bad: bad.map((v) => ({
+      route,
+      theme: themeLabel,
+      id: v.id,
+      impact: v.impact,
+      help: v.help,
+      nodes: v.nodes.map((n) => ({
+        target: n.target,
+        failureSummary: n.failureSummary,
+      })),
+    })),
+  };
+}
+
+async function setLanguage(page, langCode) {
+  const label = langCode === 'bm' ? 'BM' : 'EN';
+  const btn = page.locator('header [role="group"] button', { hasText: label }).first();
+  await btn.click();
+  await page.waitForTimeout(150);
+  const expectedHtmlLang = langCode === 'bm' ? 'ms' : 'en';
+  const actualHtmlLang = await page.evaluate(() => document.documentElement.lang);
+  assert(
+    actualHtmlLang === expectedHtmlLang,
+    `Expected <html lang="${expectedHtmlLang}">, got "${actualHtmlLang}"`
+  );
+}
+
+async function setTheme(page, targetTheme) {
+  const current = await page.evaluate(() => document.documentElement.getAttribute('data-theme') || 'light');
+  if (current !== targetTheme) {
+    const themeBtn = page.locator('header button[aria-label*="tema" i], header button[aria-label*="theme" i]').first();
+    await themeBtn.click();
+    await page.waitForTimeout(150);
+  }
+  const after = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  assert(after === targetTheme, `Expected data-theme="${targetTheme}", got "${after}"`);
+}
+
+async function main() {
+  fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
+
+  const executablePath = findBrowserExecutable();
+  console.log(`Using browser: ${executablePath}`);
+
+  const previewProc = spawn(
+    process.platform === 'win32' ? 'cmd.exe' : 'npx',
+    process.platform === 'win32'
+      ? ['/c', 'npx', 'vite', 'preview', '--port', String(PREVIEW_PORT), '--strictPort', '--host', '127.0.0.1']
+      : ['vite', 'preview', '--port', String(PREVIEW_PORT), '--strictPort', '--host', '127.0.0.1'],
+    {
+      cwd: ROOT_DIR,
+      stdio: 'pipe',
+      windowsHide: true,
+    }
+  );
+
+  let serverStderr = '';
+  previewProc.stderr?.on('data', (d) => {
+    serverStderr += d.toString();
+  });
+
+  let browser = null;
+  const consoleErrors = [];
+  const pageErrors = [];
+  const httpErrors = [];
+
+  try {
+    await waitForServer(BASE_URL);
+    console.log(`Preview server ready at ${BASE_URL}`);
+
+    browser = await chromium.launch({
+      executablePath,
+      headless: true,
+      args: ['--no-sandbox', '--disable-gpu'],
+    });
+
+    // Single sequential tab
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+    });
+    const page = await context.newPage();
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(`[${page.url()}] ${msg.text()}`);
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(`[${page.url()}] ${err.message}`);
+    });
+    page.on('response', (res) => {
+      if (res.status() >= 400) {
+        httpErrors.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: 'networkidle' });
+
+    // 1. Desktop Light BM across all routes + screenshot 1
+    await setTheme(page, 'light');
+    await setLanguage(page, 'bm');
+    const lightBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+    await navigateAndWait(page, '#/');
+    await scrollAndCheckMediaAndOverflow(page, '#/', 'desktop-light-bm');
+    await testVideoPlayPause(page, '#/');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shot1 = path.join(ARTIFACT_DIR, 'home-desktop-light-bm.png');
+    await page.screenshot({ path: shot1, fullPage: false });
+    console.log(`Saved ${shot1}`);
+
+    for (const r of ROUTES.slice(1)) {
+      await navigateAndWait(page, r);
+      await scrollAndCheckMediaAndOverflow(page, r, 'desktop-light-bm');
+    }
+
+    // 2. Screenshot 3: chapter-y6-desktop-light.png + Chapter E2E (y6-c2)
+    await navigateAndWait(page, '#/chapter/y6-c2');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const shot3 = path.join(ARTIFACT_DIR, 'chapter-y6-desktop-light.png');
+    await page.screenshot({ path: shot3, fullPage: false });
+    console.log(`Saved ${shot3}`);
+
+    // Test video play/pause inside BrollPlayer on chapter page
+    await testVideoPlayPause(page, '#/chapter/y6-c2');
+
+    // Mark chapter notes as read
+    const markReadBtn = page.locator('button', { hasText: /Tandakan Nota Selesai|Mark Notes Complete/i }).first();
+    if (await markReadBtn.isEnabled()) {
+      await markReadBtn.click();
+      await page.waitForTimeout(150);
+    }
+
+    // Switch to Worked Examples & reveal steps
+    await page.locator('[role="tab"]', { hasText: /Jalan Kira|Worked Steps/i }).click();
+    await page.waitForTimeout(150);
+    const revealAllBtn = page.locator('button', { hasText: /Tunjuk Semua Langkah|Show All Steps/i }).first();
+    if ((await revealAllBtn.count()) > 0) {
+      await revealAllBtn.click();
+    } else {
+      const revealNextBtn = page.locator('button', { hasText: /Tunjuk Langkah Seterusnya|Reveal Next Step/i }).first();
+      if ((await revealNextBtn.count()) > 0) await revealNextBtn.click();
+    }
+    await page.waitForTimeout(150);
+    await scrollAndCheckMediaAndOverflow(page, '#/chapter/y6-c2#examples', 'desktop-light-bm');
+
+    // Switch to Tips
+    await page.locator('[role="tab"]', { hasText: /Tip & KBAT|Tips & HOTS/i }).click();
+    await page.waitForTimeout(150);
+    const tipsText = await page.evaluate(() => document.body.innerText);
+    assert(tipsText.includes('KBAT') || tipsText.includes('HOTS'), 'Tips & KBAT content did not render');
+
+    // Switch to Flashcards & flip + master
+    await page.locator('[role="tab"]', { hasText: /Kad Imbas|Flashcards/i }).click();
+    await page.waitForTimeout(150);
+    const flipCard = page.locator('[role="button"][aria-pressed]').first();
+    await flipCard.click();
+    await page.waitForTimeout(150);
+    const pressedAfter = await flipCard.getAttribute('aria-pressed');
+    assert(pressedAfter === 'true', 'Flashcard did not flip on click');
+    const knowBtn = page.locator('button', { hasText: /Sudah Kuasai|Mark Mastered/i }).first();
+    if ((await knowBtn.count()) > 0) {
+      await knowBtn.click();
+      await page.waitForTimeout(150);
+    }
+
+    // Switch to Quiz & complete all questions
+    await page.locator('[role="tab"]', { hasText: /Latihan Topikal|Practice Quiz/i }).click();
+    await page.waitForTimeout(150);
+    for (let step = 0; step < 12; step++) {
+      const retryVisible = await page.locator('button', { hasText: /Cuba Lagi|Try Again/i }).count();
+      if (retryVisible > 0) break;
+
+      const optBtn = page.locator('main section button').filter({ has: page.locator('span', { hasText: /^[A-D]$/ }) }).first();
+      await optBtn.click();
+      await page.waitForTimeout(100);
+
+      const submitBtn = page.locator('button', { hasText: /Semak Jawapan|Check Answer/i });
+      await submitBtn.click();
+      await page.waitForTimeout(150);
+
+      const feedbackText = await page.evaluate(() => document.body.innerText);
+      assert(
+        /Mengapa jawapan ini betul|Why is this right/i.test(feedbackText),
+        'Quiz feedback explanation did not appear after checking answer'
+      );
+
+      const nextOrFinish = page.locator('button', {
+        hasText: /Soalan Seterusnya|Lihat Keputusan|Next Question|View Results/i,
+      });
+      await nextOrFinish.click();
+      await page.waitForTimeout(150);
+    }
+    const quizSummaryVisible = await page.locator('button', { hasText: /Cuba Lagi|Try Again/i }).count();
+    assert(quizSummaryVisible > 0, 'Quiz did not complete to score summary');
+
+    // 3. Language BM -> EN + Theme Light -> Dark verification + Screenshot 2
+    await navigateAndWait(page, '#/');
+    const bmHero = await page.locator('h1').first().innerText();
+    await setLanguage(page, 'en');
+    const enHero = await page.locator('h1').first().innerText();
+    assert(bmHero !== enHero, 'Hero H1 did not translate when switching BM -> EN');
+    assert(/Master KSSR Mathematics/i.test(enHero), `Unexpected EN hero text: ${enHero}`);
+
+    // Verify chapter title translates too (no mixed-language leak)
+    await navigateAndWait(page, '#/chapter/y6-c2');
+    const enChapHeading = await page.locator('h1').first().innerText();
+    assert(!/Bahagian|Nombor Bulat|Pecahan Tahun/i.test(enChapHeading), `Possible BM leak in EN chapter heading: ${enChapHeading}`);
+
+    await navigateAndWait(page, '#/');
+    await setTheme(page, 'dark');
+    const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    assert(lightBg !== darkBg, `Body background did not change between Light (${lightBg}) and Dark (${darkBg})`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shot2 = path.join(ARTIFACT_DIR, 'home-desktop-dark-en.png');
+    await page.screenshot({ path: shot2, fullPage: false });
+    console.log(`Saved ${shot2}`);
+
+    // 4. Labs E2E + Screenshot 4 (labs-fractions-desktop-dark.png)
+    await navigateAndWait(page, '#/labs');
+    const labBtns = page.locator('section[aria-label="Select Lab"] button, section[aria-label="Pilih Makmal"] button');
+    const labCount = await labBtns.count();
+    assert(labCount === 8, `Expected 8 lab selector buttons, got ${labCount}`);
+    for (let i = 0; i < labCount; i++) {
+      await labBtns.nth(i).click();
+      await page.waitForTimeout(120);
+      await scrollAndCheckMediaAndOverflow(page, `#/labs#${i}`, 'desktop-dark-en');
+    }
+    // Select FractionLab and test Area-Grid mode
+    await labBtns.nth(1).click();
+    await page.waitForTimeout(150);
+    const areaGridBtn = page.locator('button', { hasText: /Multiply|Area Grid|Grid Luas/i }).first();
+    await areaGridBtn.click();
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shot4 = path.join(ARTIFACT_DIR, 'labs-fractions-desktop-dark.png');
+    await page.screenshot({ path: shot4, fullPage: false });
+    console.log(`Saved ${shot4}`);
+
+    // 5. UASA E2E
+    await navigateAndWait(page, '#/uasa');
+    const startExamBtn = page.locator('button', { hasText: /Start Assessment|Mula Pentaksiran/i }).first();
+    await startExamBtn.click();
+    await page.waitForTimeout(200);
+    await scrollAndCheckMediaAndOverflow(page, '#/uasa#active', 'desktop-dark-en');
+    const firstUasaOpt = page.locator('main article button').first();
+    await firstUasaOpt.click();
+    await page.waitForTimeout(100);
+    await page.locator('button', { hasText: /Submit Paper|Hantar Kertas Jawapan/i }).click();
+    await page.waitForTimeout(250);
+    await scrollAndCheckMediaAndOverflow(page, '#/uasa#review', 'desktop-dark-en');
+    const reviewText = await page.evaluate(() => document.body.innerText);
+    assert(/Marking Scheme|Skema Pemarkahan/i.test(reviewText), 'UASA review marking scheme did not render');
+
+    // 6. Vault E2E (search glossary)
+    await navigateAndWait(page, '#/vault');
+    await page.locator('[role="tab"]', { hasText: /Glossary|Glosari/i }).click();
+    await page.waitForTimeout(150);
+    const searchInput = page.locator('input[type="search"]').first();
+    await searchInput.fill('fraction');
+    await page.waitForTimeout(150);
+    await scrollAndCheckMediaAndOverflow(page, '#/vault#glossary', 'desktop-dark-en');
+    const vaultText = await page.evaluate(() => document.body.innerText);
+    assert(/Fraction|Numerator/i.test(vaultText), 'Vault glossary search did not display expected matches');
+
+    // 7. Mastery E2E (verify localStorage progress reflected)
+    await navigateAndWait(page, '#/mastery');
+    await scrollAndCheckMediaAndOverflow(page, '#/mastery', 'desktop-dark-en');
+    const storedRaw = await page.evaluate(() => {
+      const keys = Object.keys(localStorage);
+      return keys.map((k) => ({ k, v: localStorage.getItem(k) }));
+    });
+    assert(storedRaw.length > 0, 'Expected localStorage progress keys to be populated');
+    const masteryText = await page.evaluate(() => document.body.innerText);
+    assert(!/Complete at least 1 chapter quiz/i.test(masteryText), 'Mastery page still shows zero quiz activity despite completing y6-c2 quiz');
+
+    // 7b. Quest E2E: map -> warmup -> wrong answer Hint 1 visual coach -> Unlock All -> Boss w6-s4
+    await navigateAndWait(page, '#/quest');
+    await scrollAndCheckMediaAndOverflow(page, '#/quest', 'desktop-dark-en');
+    await navigateAndWait(page, '#/quest/w0-s1');
+    await scrollAndCheckMediaAndOverflow(page, '#/quest/w0-s1#warmup', 'desktop-dark-en');
+    const startWarmupBtn = page.locator('button', { hasText: /Got It! Let's Play|Faham! Mula Main/i }).first();
+    if ((await startWarmupBtn.count()) > 0) {
+      await startWarmupBtn.click();
+      await page.waitForTimeout(150);
+    }
+    await scrollAndCheckMediaAndOverflow(page, '#/quest/w0-s1', 'desktop-dark-en');
+    const hintBtn = page.locator('button', { hasText: /Visual Hint|Bantuan Visual/i });
+    await hintBtn.click();
+    await page.waitForTimeout(150);
+    const questTextAfterHint = await page.evaluate(() => document.body.innerText);
+    assert(/Visual Clue|Petunjuk Visual/i.test(questTextAfterHint), 'Quest Hint 1 visual clue did not appear');
+    // Toggle Unlock All & open Grand Boss w6-s4
+    await navigateAndWait(page, '#/quest');
+    const unlockSwitch = page.locator('button[role="switch"]').first();
+    const isChecked = await unlockSwitch.getAttribute('aria-checked');
+    if (isChecked !== 'true') {
+      await unlockSwitch.click();
+      await page.waitForTimeout(150);
+    }
+    await navigateAndWait(page, '#/quest/w6-s4');
+    const bossWarmupBtn = page.locator('button', { hasText: /Got It! Let's Play|Faham! Mula Main/i }).first();
+    if ((await bossWarmupBtn.count()) > 0) {
+      await bossWarmupBtn.click();
+      await page.waitForTimeout(150);
+    }
+    await scrollAndCheckMediaAndOverflow(page, '#/quest/w6-s4', 'desktop-dark-en');
+    const bossText = await page.evaluate(() => document.body.innerText);
+    assert(/Boss Shield|Perisai Boss/i.test(bossText), 'Boss Shield HUD did not render on w6-s4');
+
+    // 8. Axe-core accessibility audit on key pages in BOTH Light and Dark modes
+    const axeRoutes = ['#/', '#/quest', '#/quest/w0-s1', '#/chapter/y6-c2', '#/labs', '#/uasa'];
+    const axeCounts = [];
+    const axeBadAll = [];
+    for (const themeMode of ['light', 'dark']) {
+      await setTheme(page, themeMode);
+      for (const ar of axeRoutes) {
+        await navigateAndWait(page, ar);
+        const { total, bad } = await collectAxeViolations(page, ar, themeMode);
+        axeBadAll.push(...bad);
+        axeCounts.push(`${ar}[${themeMode}]:${bad.length}-crit/ser(total=${total})`);
+      }
+    }
+    console.log('Axe audit summary:', axeCounts.join(', '));
+
+    // 9. Mobile 390x844 audit across ALL routes in Light BM + Screenshot 5
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setTheme(page, 'light');
+    await setLanguage(page, 'bm');
+    for (const r of ROUTES) {
+      await navigateAndWait(page, r);
+      await scrollAndCheckMediaAndOverflow(page, r, 'mobile-390-light-bm');
+    }
+    await navigateAndWait(page, '#/');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const shot5 = path.join(ARTIFACT_DIR, 'home-mobile-390.png');
+    await page.screenshot({ path: shot5, fullPage: false });
+    console.log(`Saved ${shot5}`);
+
+    if (axeBadAll.length > 0) {
+      throw new Error(
+        `Axe critical/serious violations found:\n${JSON.stringify(axeBadAll, null, 2)}`
+      );
+    }
+
+    // Final error gates
+    const errorSummary = [];
+    if (httpErrors.length > 0) errorSummary.push(`HTTP >=400 errors (${httpErrors.length}): ${httpErrors.join(' | ')}`);
+    if (consoleErrors.length > 0) errorSummary.push(`Console errors (${consoleErrors.length}): ${consoleErrors.join(' | ')}`);
+    if (pageErrors.length > 0) errorSummary.push(`Page errors (${pageErrors.length}): ${pageErrors.join(' | ')}`);
+    assert(errorSummary.length === 0, errorSummary.join('\n'));
+
+    console.log('ALL_CHECKS_PASSED');
+    console.log(`CONSOLE_ERRORS=0 PAGE_ERRORS=0 HTTP_ERRORS=0`);
+    console.log(`ROUTES_VERIFIED=${ROUTES.length} VIEWPORTS=1280x800,390x844 THEMES=light,dark LANGS=bm,en`);
+  } finally {
+    if (browser) {
+      await browser.close().catch(() => {});
+    }
+    killProcessTree(previewProc);
+    if (serverStderr.trim()) {
+      // Only log if non-empty and not just normal shutdown
+      console.log('Preview stderr:', serverStderr.trim().slice(0, 400));
+    }
+  }
+}
+
+main().catch((err) => {
+  console.error('VERIFY_FAILED:', err);
+  process.exit(1);
+});

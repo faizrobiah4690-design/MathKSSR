@@ -1,0 +1,43 @@
+# Dependencies & virtual environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+target/
+
+# Build outputs & caches
+dist/
+build/
+.next/
+.nuxt/
+.svelte-kit/
+.turbo/
+.cache/
+coverage/
+.git/
+
+# Lockfiles, minified bundles & source maps
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+uv.lock
+*.min.js
+*.min.css
+*.map
+*.log
+*.tmp
+
+# Heavy binary & media assets
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.pdf
+*.zip
+*.7z

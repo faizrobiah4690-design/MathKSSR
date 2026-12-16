@@ -1,0 +1,370 @@
+import { useApp } from '../../context/AppContext';
+import type { Lang, QuestVisualSpec } from '../../types/math';
+
+interface VisualHintCoachProps {
+  spec: QuestVisualSpec;
+  lang: Lang;
+  hintLevel: 1 | 2;
+  hideNumberLineHands?: boolean;
+}
+
+function NumberLineFingerVisual({
+  start,
+  jump,
+  hintLevel,
+}: {
+  start: number;
+  jump: number;
+  lang: Lang;
+  hintLevel: 1 | 2;
+  hideNumberLineHands?: boolean;
+}) {
+  const { t } = useApp();
+  const absJump = Math.abs(jump);
+  const stepsToDraw = Math.min(10, Math.max(1, absJump));
+  const isAdd = jump >= 0;
+
+  // At hintLevel 1 for small jumps, GameVisualBoard above already reveals the synced InteractiveFingerHands
+  if (absJump <= 10 && hintLevel < 2) {
+    return null;
+  }
+
+  const end = start + jump;
+  const chips =
+    absJump <= 10
+      ? Array.from({ length: stepsToDraw }, (_, i) => (isAdd ? start + i + 1 : start - i - 1))
+      : null;
+
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs font-bold tabular-nums">
+      <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+        {t.quest.keepInHeadLabel}: {start}
+      </span>
+      {chips ? (
+        chips.map((val, i) => (
+          <span key={i} className="inline-flex items-center gap-1">
+            <span className="text-[var(--text-secondary)]">→</span>
+            <span className="rounded bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[var(--accent-amber)]">
+              {val}
+            </span>
+          </span>
+        ))
+      ) : (
+        <>
+          <span className="text-[var(--accent-amber)]">
+            {isAdd ? `+ ${absJump}` : `- ${absJump}`}
+          </span>
+          <span className="text-[var(--text-secondary)]">→</span>
+          <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+            {hintLevel >= 2 ? end : '?'}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TenFrameHintVisual({
+  count,
+  highlightCount,
+  compareCount,
+  lang,
+}: {
+  count: number;
+  highlightCount?: number;
+  compareCount?: number;
+  lang: Lang;
+}) {
+  if (typeof compareCount === 'number') {
+    const diff = Math.abs(compareCount - count);
+    const maxV = Math.max(count, compareCount, 1);
+    return (
+      <div className="mt-2.5 space-y-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        <div className="flex items-center gap-2">
+          <span className="w-8 text-[var(--brand-strong)]">{count}</span>
+          <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+            <div className="h-full rounded-full bg-[var(--brand-primary)]" style={{ width: `${(count / maxV) * 100}%` }} />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-8 text-[var(--accent-amber)]">{compareCount}</span>
+          <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+            <div className="h-full rounded-full bg-[var(--accent-amber)]" style={{ width: `${(compareCount / maxV) * 100}%` }} />
+          </div>
+        </div>
+        <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+          {lang === 'bm' ? `Beza panjang bar = ${diff}` : `Bar length difference = ${diff}`}
+        </div>
+      </div>
+    );
+  }
+
+  if (typeof highlightCount === 'number') {
+    return (
+      <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        <div
+          className="rounded-md bg-[var(--brand-primary)] px-2.5 py-1.5 text-[var(--bg-surface)]"
+          style={{ flex: count }}
+        >
+          {count}
+        </div>
+        <span className="text-[var(--text-secondary)]">+</span>
+        <div
+          className="rounded-md border border-dashed border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-2.5 py-1.5 text-center text-[var(--accent-amber)]"
+          style={{ flex: highlightCount }}
+        >
+          {highlightCount} {lang === 'bm' ? 'kosong' : 'empty'}
+        </div>
+        <span className="text-[var(--text-secondary)]">= 10</span>
+      </div>
+    );
+  }
+
+  const topRow = Math.min(5, count);
+  const bottomRow = Math.max(0, count - 5);
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+      <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+        {lang === 'bm' ? `Baris atas: ${topRow}` : `Top row: ${topRow}`}
+      </span>
+      <span className="text-[var(--text-secondary)]">+</span>
+      <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+        {lang === 'bm' ? `Baris bawah: ${bottomRow}` : `Bottom row: ${bottomRow}`}
+      </span>
+    </div>
+  );
+}
+
+function BaseTenHintVisual({
+  value,
+  secondValue,
+  operation,
+  showRegroup,
+}: {
+  value: number;
+  secondValue?: number;
+  operation?: '+' | '-';
+  showRegroup?: boolean;
+}) {
+  const { t } = useApp();
+  const t1 = Math.floor(value / 10);
+  const o1 = value % 10;
+  const t2 = typeof secondValue === 'number' ? Math.floor(secondValue / 10) : 0;
+  const o2 = typeof secondValue === 'number' ? secondValue % 10 : 0;
+
+  return (
+    <div className="mt-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+      <div className="grid max-w-xs grid-cols-3 gap-1.5 text-center text-xs font-bold tabular-nums">
+        <div />
+        <div className="rounded bg-[var(--brand-soft)] py-1 text-[var(--brand-strong)]">
+          {t.quest.placeValueTens}
+        </div>
+        <div className="rounded bg-[var(--accent-amber-soft)] py-1 text-[var(--accent-amber)]">
+          {t.quest.placeValueOnes}
+        </div>
+
+        <div className="py-1 text-right pr-2 text-[var(--text-secondary)]">1</div>
+        <div className="rounded border border-[var(--border-subtle)] py-1 text-[var(--text-primary)]">{t1}</div>
+        <div className="rounded border border-[var(--border-subtle)] py-1 text-[var(--text-primary)]">{o1}</div>
+
+        {typeof secondValue === 'number' && (
+          <>
+            <div className="py-1 text-right pr-2 font-extrabold text-[var(--brand-strong)]">
+              {operation ?? '+'}
+            </div>
+            <div className="rounded border border-[var(--border-subtle)] py-1 text-[var(--text-primary)]">{t2}</div>
+            <div className="rounded border border-[var(--border-subtle)] py-1 text-[var(--text-primary)]">{o2}</div>
+          </>
+        )}
+      </div>
+      {showRegroup && (
+        <div className="mt-2 inline-block rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-amber)]">
+          {t.quest.regroupArrowLabel}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ArrayHintVisual({
+  rows,
+  cols,
+  mode,
+  remainder = 0,
+  lang,
+}: {
+  rows: number;
+  cols: number;
+  mode: 'multiply' | 'divide';
+  remainder?: number;
+  lang: Lang;
+}) {
+  if (mode === 'divide') {
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        {Array.from({ length: Math.min(6, rows) }).map((_, i) => (
+          <span
+            key={i}
+            className="rounded-md bg-[var(--brand-soft)] px-2 py-1 text-[var(--brand-strong)]"
+          >
+            [{cols}]
+          </span>
+        ))}
+        {remainder > 0 && (
+          <span className="rounded-md bg-[var(--accent-amber-soft)] px-2 py-1 text-[var(--accent-amber)]">
+            +{remainder} {lang === 'bm' ? 'baki' : 'rem'}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  const splitA = rows >= 6 ? 5 : Math.max(1, Math.floor(rows / 2));
+  const splitB = Math.max(0, rows - splitA);
+
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+      <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+        {splitA} × {cols} = {splitA * cols}
+      </span>
+      {splitB > 0 && (
+        <>
+          <span className="text-[var(--text-secondary)]">+</span>
+          <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+            {splitB} × {cols} = {splitB * cols}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function VisualHintCoach({ spec, lang, hintLevel, hideNumberLineHands }: VisualHintCoachProps) {
+  if (spec.kind === 'number-line') {
+    return (
+      <NumberLineFingerVisual
+        start={spec.start}
+        jump={spec.jump}
+        lang={lang}
+        hintLevel={hintLevel}
+        hideNumberLineHands={hideNumberLineHands}
+      />
+    );
+  }
+  if (spec.kind === 'ten-frame') {
+    return (
+      <TenFrameHintVisual
+        count={spec.count}
+        highlightCount={spec.highlightCount}
+        compareCount={spec.compareCount}
+        lang={lang}
+      />
+    );
+  }
+  if (spec.kind === 'base-ten') {
+    return (
+      <BaseTenHintVisual
+        value={spec.value}
+        secondValue={spec.secondValue}
+        operation={spec.operation}
+        showRegroup={spec.showRegroup}
+      />
+    );
+  }
+  if (spec.kind === 'array-groups') {
+    return (
+      <ArrayHintVisual
+        rows={spec.rows}
+        cols={spec.cols}
+        mode={spec.mode}
+        remainder={spec.remainder}
+        lang={lang}
+      />
+    );
+  }
+  if (spec.kind === 'fraction-visual') {
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        {spec.mode === 'area-mul' ? (
+          <>
+            <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+              {lang === 'bm' ? 'Atas (Pengangka)' : 'Top (Num)'}: {spec.num} × {spec.num2 ?? 1} = {spec.num * (spec.num2 ?? 1)}
+            </span>
+            <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+              {lang === 'bm' ? 'Bawah (Penyebut)' : 'Bottom (Den)'}: {spec.den} × {spec.den2 ?? 2} = {spec.den * (spec.den2 ?? 2)}
+            </span>
+          </>
+        ) : (
+          <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+            {spec.num}/{spec.den} = {((spec.num / Math.max(1, spec.den)) * 100).toFixed(0)}% = {(spec.num / Math.max(1, spec.den)).toFixed(2)}
+          </span>
+        )}
+      </div>
+    );
+  }
+  if (spec.kind === 'money-clock') {
+    if (spec.mode === 'money' && spec.notes) {
+      let running = 0;
+      return (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+          {spec.notes.map((n, i) => {
+            running += n;
+            return (
+              <span key={i} className="inline-flex items-center gap-1">
+                <span className="rounded bg-[var(--brand-soft)] px-2 py-0.5 text-[var(--brand-strong)]">
+                  +RM{n} ({`RM${running}`})
+                </span>
+                {i < spec.notes!.length - 1 && <span className="text-[var(--text-secondary)]">→</span>}
+              </span>
+            );
+          })}
+        </div>
+      );
+    }
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        <span className="rounded bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+          {lang === 'bm' ? '1 nombor jam = 5 minit' : '1 clock number = 5 mins'}
+        </span>
+        {spec.is24h && (
+          <span className="rounded bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+            p.m. = +12h
+          </span>
+        )}
+      </div>
+    );
+  }
+  if (spec.kind === 'geometry-grid') {
+    if (spec.mode === 'circle') {
+      const r = spec.radius ?? 7;
+      return (
+        <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+          <span className="rounded bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+            r = {r} cm
+          </span>
+          <span>+</span>
+          <span className="rounded bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+            r = {r} cm
+          </span>
+          <span>= d ({r * 2} cm)</span>
+        </div>
+      );
+    }
+    const w = spec.width ?? 5;
+    const h = spec.height ?? 4;
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
+        {spec.highlight === 'perimeter' ? (
+          <span className="rounded bg-[var(--accent-amber-soft)] px-2.5 py-1 text-[var(--accent-amber)]">
+            {w} + {h} + {w} + {h} = {2 * (w + h)} cm
+          </span>
+        ) : (
+          <span className="rounded bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-strong)]">
+            {w} × {h} = {w * h} cm²
+          </span>
+        )}
+      </div>
+    );
+  }
+  return null;
+}

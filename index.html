@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="KiraCerdas KSSR — Platform pembelajaran interaktif Matematik Sekolah Rendah (Tahun 1–6) selaras DSKP KSSR Semakan & UASA."
+    />
+    <title>KiraCerdas KSSR — Matematik Tahun 1–6</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%23087246'/%3E%3Cpath d='M9 11.5H15M12 8.5V14.5M9.5 18.5L14.5 23.5M14.5 18.5L9.5 23.5M18 20H23M18 23H23' stroke='%23FAF8F3' stroke-width='2.3' stroke-linecap='round'/%3E%3Cpath d='M18 11.5H23' stroke='%23FEF3DC' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('kiracerdas_theme');
+          if (!theme) {
+            var raw = localStorage.getItem('kiracerdas_state_v1');
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (parsed && (parsed.theme === 'dark' || parsed.theme === 'light')) {
+                theme = parsed.theme;
+              }
+            }
+          }
+          if (theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
