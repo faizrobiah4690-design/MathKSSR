@@ -577,40 +577,40 @@ export function CongkakGame({
     const isSeven = board.holesPerSide === 7;
 
     return (
-      <button
-        key={`${player}-${idx}`}
-        type="button"
-        disabled={!isPlayable}
-        onClick={() => executeMove(idx, player)}
-        aria-label={ariaLabel}
-        className={`group relative flex min-w-0 flex-col items-center justify-center rounded-2xl border-2 p-1 transition-transform sm:rounded-full sm:p-2 ${
-          isSeven ? 'min-h-[58px] sm:min-h-[78px]' : 'min-h-[68px] sm:min-h-[88px]'
-        } ${
-          isHighlighted
-            ? 'scale-105 border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-[var(--shadow-md)]'
-            : isCaptureTarget
-              ? 'scale-105 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] shadow-[var(--shadow-md)]'
-              : isPlayable
-                ? 'cursor-pointer border-[var(--accent-amber)] bg-[var(--bg-surface)] hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] active:scale-95'
-                : 'cursor-default border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-85'
-        }`}
-      >
-        <SeedCluster count={count} compact={isSeven} />
-        <span
-          aria-hidden="true"
-          className={`mt-0.5 font-display text-xs font-extrabold tabular-nums sm:text-sm ${
-            count > 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] opacity-60'
+      <div key={`${player}-${idx}`} className="relative min-w-0">
+        <button
+          type="button"
+          disabled={!isPlayable}
+          onClick={() => executeMove(idx, player)}
+          aria-label={ariaLabel}
+          className={`group relative flex w-full min-w-0 flex-col items-center justify-center rounded-2xl border-2 p-1 transition-transform sm:rounded-full sm:p-2 ${
+            isSeven ? 'min-h-[58px] sm:min-h-[78px]' : 'min-h-[68px] sm:min-h-[88px]'
+          } ${
+            isHighlighted
+              ? 'scale-105 border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-[var(--shadow-md)]'
+              : isCaptureTarget
+                ? 'scale-105 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] shadow-[var(--shadow-md)]'
+                : isPlayable
+                  ? 'cursor-pointer border-[var(--accent-amber)] bg-[var(--bg-surface)] hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] active:scale-95'
+                  : 'cursor-default border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-85'
           }`}
         >
-          {count}
-        </span>
+          <SeedCluster count={count} compact={isSeven} />
+          <span
+            className={`mt-0.5 font-display text-xs font-extrabold tabular-nums sm:text-sm ${
+              count > 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] opacity-60'
+            }`}
+          >
+            {count}
+          </span>
+        </button>
         <span
           aria-hidden="true"
-          className="absolute -top-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1 text-[9px] font-bold tabular-nums text-[var(--text-secondary)]"
+          className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1 text-[9px] font-bold tabular-nums text-[var(--text-secondary)]"
         >
           {idx + 1}
         </span>
-      </button>
+      </div>
     );
   };
 

@@ -217,124 +217,128 @@ export function InteractiveWorldMap({
             }, ${statusText})`;
 
             return (
-              <g
-                key={world.id}
-                role="button"
-                tabIndex={0}
-                aria-label={ariaLabel}
-                aria-pressed={isActive}
-                onClick={() => onSelectWorld(world.id)}
-                onKeyDown={(e) => handleKeyDown(e, world.id)}
-                className="cursor-pointer outline-none"
-                style={{ transformOrigin: `${coord.x}px ${coord.y}px` }}
-              >
-                {/* Island base shadow plate */}
-                <ellipse
-                  cx={coord.x}
-                  cy={coord.y + 24}
-                  rx="36"
-                  ry="12"
-                  fill={isActive ? 'var(--brand-soft)' : 'var(--border-subtle)'}
-                  opacity={isActive ? 0.95 : 0.6}
-                />
+              <g key={world.id}>
+                <g
+                  role="button"
+                  tabIndex={0}
+                  aria-label={ariaLabel}
+                  aria-pressed={isActive}
+                  onClick={() => onSelectWorld(world.id)}
+                  onKeyDown={(e) => handleKeyDown(e, world.id)}
+                  className="cursor-pointer outline-none"
+                  style={{ transformOrigin: `${coord.x}px ${coord.y}px` }}
+                >
+                  {/* Island base shadow plate */}
+                  <ellipse
+                    cx={coord.x}
+                    cy={coord.y + 24}
+                    rx="36"
+                    ry="12"
+                    fill={isActive ? 'var(--brand-soft)' : 'var(--border-subtle)'}
+                    opacity={isActive ? 0.95 : 0.6}
+                  />
 
-                {/* Active pulse ring */}
-                {isActive && (
+                  {/* Active pulse ring */}
+                  {isActive && (
+                    <circle
+                      cx={coord.x}
+                      cy={coord.y}
+                      r="35"
+                      fill="none"
+                      stroke="var(--accent-amber)"
+                      strokeWidth="3"
+                      strokeDasharray="6 4"
+                      className="quest-pulse-ring"
+                    />
+                  )}
+
+                  {/* Main node circle */}
                   <circle
                     cx={coord.x}
                     cy={coord.y}
-                    r="35"
-                    fill="none"
-                    stroke="var(--accent-amber)"
-                    strokeWidth="3"
-                    strokeDasharray="6 4"
-                    className="quest-pulse-ring"
+                    r={isCastle ? 29 : 26}
+                    fill={fillColor}
+                    stroke={strokeColor}
+                    strokeWidth={isActive ? 4 : 3}
                   />
-                )}
 
-                {/* Main node circle */}
-                <circle
-                  cx={coord.x}
-                  cy={coord.y}
-                  r={isCastle ? 29 : 26}
-                  fill={fillColor}
-                  stroke={strokeColor}
-                  strokeWidth={isActive ? 4 : 3}
-                />
+                  {/* Node center icon content (non-text glyphs only) */}
+                  {!unlocked ? (
+                    <LockGlyph x={coord.x} y={coord.y} />
+                  ) : isCastle ? (
+                    <CastleGlyph
+                      x={coord.x}
+                      y={coord.y}
+                      color={isActive ? 'var(--bg-surface)' : 'var(--accent-amber)'}
+                    />
+                  ) : null}
 
-                {/* Node center content */}
-                {!unlocked ? (
-                  <LockGlyph x={coord.x} y={coord.y} />
-                ) : isCastle ? (
-                  <CastleGlyph
-                    x={coord.x}
-                    y={coord.y}
-                    color={isActive ? 'var(--bg-surface)' : 'var(--accent-amber)'}
+                  {/* Mini stars chip below node */}
+                  <rect
+                    x={coord.x - 28}
+                    y={coord.y + 30}
+                    width="56"
+                    height="20"
+                    rx="10"
+                    fill="var(--bg-surface)"
+                    stroke={cleared ? 'var(--accent-amber)' : 'var(--border-subtle)'}
+                    strokeWidth="1.5"
                   />
-                ) : (
+                  <StarGlyph cx={coord.x - 16} cy={coord.y + 40} filled={starsEarned >= 1} />
+
+                  {/* Recommended marker dot */}
+                  {questProgress.recommendedWorld === world.id && !isActive && (
+                    <circle
+                      cx={coord.x + 20}
+                      cy={coord.y - 20}
+                      r="6"
+                      fill="var(--accent-amber)"
+                      stroke="var(--bg-surface)"
+                      strokeWidth="2"
+                    />
+                  )}
+                </g>
+
+                {/* Visual labels outside role="button" to satisfy WCAG 2.5.3 label-content-name-mismatch */}
+                <g aria-hidden="true" style={{ pointerEvents: 'none' }}>
+                  {unlocked && !isCastle && (
+                    <text
+                      x={coord.x}
+                      y={coord.y + 6}
+                      textAnchor="middle"
+                      fontSize="16"
+                      fontWeight="800"
+                      fill={isActive ? 'var(--bg-surface)' : 'var(--text-primary)'}
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      {world.id}
+                    </text>
+                  )}
+
                   <text
-                    aria-hidden="true"
-                    x={coord.x}
-                    y={coord.y + 6}
+                    x={coord.x + 6}
+                    y={coord.y + 44}
                     textAnchor="middle"
-                    fontSize="16"
-                    fontWeight="800"
-                    fill={isActive ? 'var(--bg-surface)' : 'var(--text-primary)'}
-                    style={{ fontFamily: 'var(--font-display)' }}
+                    fontSize="10.5"
+                    fontWeight="700"
+                    fill="var(--text-primary)"
+                    className="tabular-nums"
                   >
-                    {world.id}
+                    {starsEarned}/{maxStars}
                   </text>
-                )}
 
-                {/* Mini stars chip below node */}
-                <rect
-                  x={coord.x - 28}
-                  y={coord.y + 30}
-                  width="56"
-                  height="20"
-                  rx="10"
-                  fill="var(--bg-surface)"
-                  stroke={cleared ? 'var(--accent-amber)' : 'var(--border-subtle)'}
-                  strokeWidth="1.5"
-                />
-                <StarGlyph cx={coord.x - 16} cy={coord.y + 40} filled={starsEarned >= 1} />
-                <text
-                  aria-hidden="true"
-                  x={coord.x + 6}
-                  y={coord.y + 44}
-                  textAnchor="middle"
-                  fontSize="10.5"
-                  fontWeight="700"
-                  fill="var(--text-primary)"
-                  className="tabular-nums"
-                >
-                  {starsEarned}/{maxStars}
-                </text>
-
-                {/* Short world pill label below stars */}
-                <text
-                  aria-hidden="true"
-                  x={coord.x}
-                  y={coord.y + 65}
-                  textAnchor="middle"
-                  fontSize="11.5"
-                  fontWeight="700"
-                  fill={isActive ? 'var(--brand-strong)' : 'var(--text-secondary)'}
-                >
-                  {shortLabel}
-                </text>
-
-                {/* Recommended marker dot */}
-                {questProgress.recommendedWorld === world.id && !isActive && (
-                  <circle
-                    cx={coord.x + 20}
-                    cy={coord.y - 20}
-                    r="6"
-                    fill="var(--accent-amber)"
-                    stroke="var(--bg-surface)"
-                    strokeWidth="2"
-                  />
-                )}
+                  {/* Short world pill label below stars */}
+                  <text
+                    x={coord.x}
+                    y={coord.y + 65}
+                    textAnchor="middle"
+                    fontSize="11.5"
+                    fontWeight="700"
+                    fill={isActive ? 'var(--brand-strong)' : 'var(--text-secondary)'}
+                  >
+                    {shortLabel}
+                  </text>
+                </g>
               </g>
             );
           })}

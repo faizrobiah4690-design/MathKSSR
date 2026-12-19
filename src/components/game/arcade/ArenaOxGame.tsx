@@ -405,70 +405,74 @@ export function ArenaOxGame({
         <div className="relative overflow-hidden rounded-2xl border-2 border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-[var(--shadow-sm)]">
           <div className="grid min-h-[196px] grid-cols-2 sm:min-h-[220px]">
             {/* Left Pad: O (BETUL / TRUE) */}
-            <button
-              type="button"
-              disabled={answered}
-              onClick={() => submitChoice('O')}
-              aria-label={lang === 'bm' ? 'Pilih O Betul (Kekunci A atau Kiri)' : 'Choose O True (A or Left key)'}
-              className={`group relative flex flex-col items-center justify-start gap-1 border-r-2 border-dashed border-[var(--border-subtle)] p-4 pt-5 transition-transform active:scale-[0.99] disabled:cursor-default ${
-                answered && currentQuestion.isTrue
-                  ? 'ring-4 ring-inset ring-[var(--brand-primary)]'
-                  : ''
-              }`}
-              style={{
-                backgroundColor:
-                  answered && position === 'O' && !currentQuestion.isTrue
-                    ? 'var(--danger-soft)'
-                    : 'var(--brand-soft)',
-              }}
-            >
-              <Circle
-                aria-hidden="true"
-                className="h-11 w-11 stroke-[3] text-[var(--brand-primary)] sm:h-14 sm:w-14"
-              />
-              <span className="font-display text-sm font-extrabold tracking-wide text-[var(--brand-strong)] sm:text-base">
-                {lang === 'bm' ? 'BETUL' : 'TRUE'}
-              </span>
+            <div className="relative flex">
+              <button
+                type="button"
+                disabled={answered}
+                onClick={() => submitChoice('O')}
+                aria-label={lang === 'bm' ? 'Pilih O Betul (Kekunci A atau Kiri)' : 'Choose O True (A or Left key)'}
+                className={`group relative flex w-full flex-col items-center justify-start gap-1 border-r-2 border-dashed border-[var(--border-subtle)] p-4 pt-5 transition-transform active:scale-[0.99] disabled:cursor-default ${
+                  answered && currentQuestion.isTrue
+                    ? 'ring-4 ring-inset ring-[var(--brand-primary)]'
+                    : ''
+                }`}
+                style={{
+                  backgroundColor:
+                    answered && position === 'O' && !currentQuestion.isTrue
+                      ? 'var(--danger-soft)'
+                      : 'var(--brand-soft)',
+                }}
+              >
+                <Circle
+                  aria-hidden="true"
+                  className="h-11 w-11 stroke-[3] text-[var(--brand-primary)] sm:h-14 sm:w-14"
+                />
+                <span className="font-display text-sm font-extrabold tracking-wide text-[var(--brand-strong)] sm:text-base">
+                  {lang === 'bm' ? 'BETUL' : 'TRUE'}
+                </span>
+              </button>
               <span
                 aria-hidden="true"
-                className="hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block"
+                className="pointer-events-none absolute top-[108px] left-1/2 hidden -translate-x-1/2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block"
               >
                 A / ←
               </span>
-            </button>
+            </div>
 
             {/* Right Pad: X (SALAH / FALSE) */}
-            <button
-              type="button"
-              disabled={answered}
-              onClick={() => submitChoice('X')}
-              aria-label={lang === 'bm' ? 'Pilih X Salah (Kekunci D atau Kanan)' : 'Choose X False (D or Right key)'}
-              className={`group relative flex flex-col items-center justify-start gap-1 p-4 pt-5 transition-transform active:scale-[0.99] disabled:cursor-default ${
-                answered && !currentQuestion.isTrue
-                  ? 'ring-4 ring-inset ring-[var(--accent-amber)]'
-                  : ''
-              }`}
-              style={{
-                backgroundColor:
-                  answered && position === 'X' && currentQuestion.isTrue
-                    ? 'var(--danger-soft)'
-                    : 'var(--accent-amber-soft)',
-              }}
-            >
-              <X
-                aria-hidden="true"
-                className="h-11 w-11 stroke-[3] text-[var(--accent-amber)] sm:h-14 sm:w-14"
-              />
-              <span className="font-display text-sm font-extrabold tracking-wide text-[var(--accent-amber)] sm:text-base">
-                {lang === 'bm' ? 'SALAH' : 'FALSE'}
-              </span>
+            <div className="relative flex">
+              <button
+                type="button"
+                disabled={answered}
+                onClick={() => submitChoice('X')}
+                aria-label={lang === 'bm' ? 'Pilih X Salah (Kekunci D atau Kanan)' : 'Choose X False (D or Right key)'}
+                className={`group relative flex w-full flex-col items-center justify-start gap-1 p-4 pt-5 transition-transform active:scale-[0.99] disabled:cursor-default ${
+                  answered && !currentQuestion.isTrue
+                    ? 'ring-4 ring-inset ring-[var(--accent-amber)]'
+                    : ''
+                }`}
+                style={{
+                  backgroundColor:
+                    answered && position === 'X' && currentQuestion.isTrue
+                      ? 'var(--danger-soft)'
+                      : 'var(--accent-amber-soft)',
+                }}
+              >
+                <X
+                  aria-hidden="true"
+                  className="h-11 w-11 stroke-[3] text-[var(--accent-amber)] sm:h-14 sm:w-14"
+                />
+                <span className="font-display text-sm font-extrabold tracking-wide text-[var(--accent-amber)] sm:text-base">
+                  {lang === 'bm' ? 'SALAH' : 'FALSE'}
+                </span>
+              </button>
               <span
                 aria-hidden="true"
-                className="hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block"
+                className="pointer-events-none absolute top-[108px] left-1/2 hidden -translate-x-1/2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block"
               >
                 D / →
               </span>
-            </button>
+            </div>
           </div>
 
           {/* Center floor marker + Moving Player Avatar Overlay */}
