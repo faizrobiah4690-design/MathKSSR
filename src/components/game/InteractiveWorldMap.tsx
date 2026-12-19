@@ -273,6 +273,7 @@ export function InteractiveWorldMap({
                   />
                 ) : (
                   <text
+                    aria-hidden="true"
                     x={coord.x}
                     y={coord.y + 6}
                     textAnchor="middle"
@@ -298,6 +299,7 @@ export function InteractiveWorldMap({
                 />
                 <StarGlyph cx={coord.x - 16} cy={coord.y + 40} filled={starsEarned >= 1} />
                 <text
+                  aria-hidden="true"
                   x={coord.x + 6}
                   y={coord.y + 44}
                   textAnchor="middle"
@@ -311,6 +313,7 @@ export function InteractiveWorldMap({
 
                 {/* Short world pill label below stars */}
                 <text
+                  aria-hidden="true"
                   x={coord.x}
                   y={coord.y + 65}
                   textAnchor="middle"

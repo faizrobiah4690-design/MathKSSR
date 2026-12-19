@@ -751,7 +751,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       fullscreenEnter: 'Skrin Penuh',
       fullscreenExit: 'Keluar Skrin Penuh',
       masteryArcadeStarsLabel: 'Bintang Arkade',
-      masteryArcadePlayedLabel: 'permainan dicuba',
+      masteryArcadePlayedLabel: 'Permainan Dicuba',
       openArcadeBtn: 'Buka Arkade',
       loadingGame: 'Memuatkan permainan...',
     },

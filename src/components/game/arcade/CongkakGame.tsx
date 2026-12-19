@@ -595,9 +595,9 @@ export function CongkakGame({
                 : 'cursor-default border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-85'
         }`}
       >
-        <span className="sr-only">{ariaLabel}</span>
         <SeedCluster count={count} compact={isSeven} />
         <span
+          aria-hidden="true"
           className={`mt-0.5 font-display text-xs font-extrabold tabular-nums sm:text-sm ${
             count > 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] opacity-60'
           }`}
@@ -684,7 +684,11 @@ export function CongkakGame({
           <button
             type="button"
             onClick={() => setSpeed((s) => (s === 'normal' ? 'fast' : 'normal'))}
-            aria-label={lang === 'bm' ? 'Tukar kelajuan tabur' : 'Toggle sowing speed'}
+            aria-label={
+              lang === 'bm'
+                ? `Kelajuan tabur: ${speed === 'fast' ? 'Laju' : 'Biasa'}`
+                : `Sowing speed: ${speed === 'fast' ? 'Fast' : 'Normal'}`
+            }
             className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
           >
             {speed === 'fast' ? (
@@ -706,7 +710,7 @@ export function CongkakGame({
           <button
             type="button"
             onClick={() => resetMatch()}
-            aria-label={lang === 'bm' ? 'Mula semula papan' : 'Restart board'}
+            aria-label={lang === 'bm' ? 'Ulang papan' : 'Reset board'}
             className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
           >
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />

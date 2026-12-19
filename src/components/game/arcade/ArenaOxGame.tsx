@@ -291,6 +291,7 @@ export function ArenaOxGame({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div
+              role="img"
               className={`inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 ${
                 heartHit ? 'quest-shield-hit' : ''
               }`}
@@ -428,7 +429,10 @@ export function ArenaOxGame({
               <span className="font-display text-sm font-extrabold tracking-wide text-[var(--brand-strong)] sm:text-base">
                 {lang === 'bm' ? 'BETUL' : 'TRUE'}
               </span>
-              <span className="hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block">
+              <span
+                aria-hidden="true"
+                className="hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block"
+              >
                 A / ←
               </span>
             </button>
@@ -458,7 +462,10 @@ export function ArenaOxGame({
               <span className="font-display text-sm font-extrabold tracking-wide text-[var(--accent-amber)] sm:text-base">
                 {lang === 'bm' ? 'SALAH' : 'FALSE'}
               </span>
-              <span className="hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block">
+              <span
+                aria-hidden="true"
+                className="hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block"
+              >
                 D / →
               </span>
             </button>
