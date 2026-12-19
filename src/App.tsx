@@ -45,10 +45,16 @@ function AppShell() {
       return <CurriculumPage />;
     }
     if (routePath === '/quest' || routePath.startsWith('/quest/')) {
-      const stageId = routePath.startsWith('/quest/')
-        ? routePath.slice('/quest/'.length).split('/')[0]
-        : undefined;
-      return <QuestPage stageId={stageId} />;
+      const rest = routePath.startsWith('/quest/')
+        ? routePath.slice('/quest/'.length).split('/').filter(Boolean)
+        : [];
+      if (rest.length === 0) {
+        return <QuestPage />;
+      }
+      if (rest[0] === 'arcade') {
+        return <QuestPage initialTab="arcade" arcadeGameId={rest[1]} />;
+      }
+      return <QuestPage stageId={rest[0]} />;
     }
     if (routePath.startsWith('/chapter/')) {
       const chapterId = routePath.slice('/chapter/'.length).split('/')[0];

@@ -314,9 +314,9 @@ export function ArcadeGameShell({
           </div>
         </section>
       ) : (
-        <main className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5">
           {children}
-        </main>
+        </div>
       )}
     </div>
   );

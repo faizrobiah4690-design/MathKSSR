@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import { ALL_CHAPTERS, CHAPTERS_BY_YEAR, KSSR_STRANDS } from '../data/curriculum';
 import { ALL_QUEST_STAGES, QUEST_WORLDS } from '../data/questWorlds';
 import type { TpLevel, YearLevel } from '../types/math';
@@ -32,6 +33,10 @@ export function MasteryPage() {
   const worldsCleared = QUEST_WORLDS.filter((w) =>
     w.stages.every((s) => (progress.quest.stageStars[s.id] ?? 0) >= 1)
   ).length;
+  const arcadeRecords = Object.values(progress.quest.arcadeRecords ?? {});
+  const arcadeStars = arcadeRecords.reduce((sum, rec) => sum + rec.bestStars, 0);
+  const arcadePlayed = arcadeRecords.filter((rec) => rec.plays > 0).length;
+  const maxArcadeStars = ARCADE_GAMES.length * 3;
 
   const badges = [
     {
@@ -191,13 +196,33 @@ export function MasteryPage() {
               {worldsCleared} / {QUEST_WORLDS.length} ({questCleared}/{ALL_QUEST_STAGES.length})
             </div>
           </div>
-          <a
-            href="#/quest"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)]"
-          >
-            {t.quest.openQuestBtn}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </a>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-center tabular-nums">
+            <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              {t.arcade.masteryArcadeStarsLabel}
+            </div>
+            <div className="flex items-center justify-center gap-1 font-display text-lg font-extrabold text-[var(--accent-amber)]">
+              <Star className="h-4 w-4 fill-current" />
+              {arcadeStars} / {maxArcadeStars}
+            </div>
+            <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              {arcadePlayed}/{ARCADE_GAMES.length} {t.arcade.masteryArcadePlayedLabel}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="#/quest"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)]"
+            >
+              {t.quest.openQuestBtn}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href="#/quest/arcade"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+            >
+              {t.arcade.openArcadeBtn}
+            </a>
+          </div>
         </div>
       </section>
 

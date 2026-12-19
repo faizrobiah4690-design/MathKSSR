@@ -94,6 +94,10 @@ export function HomePage() {
     progress.completedNotes.includes(ch.id)
   ).length;
   const questStars = Object.values(progress.quest.stageStars).reduce((sum, s) => sum + s, 0);
+  const arcadeStars = Object.values(progress.quest.arcadeRecords ?? {}).reduce(
+    (sum, rec) => sum + rec.bestStars,
+    0
+  );
 
   return (
     <div className="space-y-14 pb-8">
@@ -131,15 +135,28 @@ export function HomePage() {
 
       {/* Progressive Game Mode Callout for Struggling Learners */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex flex-col gap-5 rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-2xl space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[var(--brand-strong)]">
-              <Gamepad2 className="h-4 w-4" />
-              <span>{lang === 'bm' ? '7 Dunia · 28 Tahap' : '7 Worlds · 28 Stages'}</span>
+        <div className="flex flex-col gap-5 rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[var(--brand-strong)]">
+              <span className="inline-flex items-center gap-1.5">
+                <Gamepad2 className="h-4 w-4 shrink-0" />
+                <span>{lang === 'bm' ? '7 Dunia · 28 Tahap' : '7 Worlds · 28 Stages'}</span>
+              </span>
+              <span className="rounded-md bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--accent-amber)]">
+                {lang === 'bm'
+                  ? '9 Arkade Mini (Prasekolah, Congkak, Batu Seremban, Sudoku & Arena OX)'
+                  : '9 Mini Arcade Games (Preschool, Congkak, Batu Seremban, Sudoku & OX Arena)'}
+              </span>
               {questStars > 0 && (
                 <span className="inline-flex items-center gap-1 text-[var(--accent-amber)] tabular-nums">
                   <Star className="h-3.5 w-3.5 fill-current" />
                   {questStars} / 84
+                </span>
+              )}
+              {arcadeStars > 0 && (
+                <span className="inline-flex items-center gap-1 text-[var(--brand-strong)] tabular-nums">
+                  <Star className="h-3.5 w-3.5 fill-current" />
+                  {arcadeStars} / 27
                 </span>
               )}
             </div>
@@ -150,13 +167,21 @@ export function HomePage() {
               {t.home.questBannerSubtitle}
             </p>
           </div>
-          <a
-            href="#/quest"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
-          >
-            {t.home.questBannerCta}
-            <ArrowRight className="h-4 w-4" />
-          </a>
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <a
+              href="#/quest"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+            >
+              {t.home.questBannerCta}
+              <ArrowRight className="h-4 w-4" />
+            </a>
+            <a
+              href="#/quest/arcade"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-bold text-[var(--brand-strong)] hover:bg-[var(--bg-canvas)] transition-colors"
+            >
+              {t.arcade.spotlightCta}
+            </a>
+          </div>
         </div>
       </section>
 

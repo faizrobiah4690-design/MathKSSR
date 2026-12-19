@@ -331,6 +331,33 @@ export interface UiStrings {
     warmupTryGeometry: string;
     warmupTryData: string;
   };
+  arcade: {
+    worldsTab: string;
+    arcadeTab: string;
+    filters: {
+      all: string;
+      preschool: string;
+      tahap1: string;
+      tahap2: string;
+      heritage: string;
+    };
+    arcadeHeading: string;
+    arcadeSubtitle: string;
+    spotlightTitle: string;
+    spotlightSubtitle: string;
+    spotlightCta: string;
+    playGameBtn: string;
+    replayGameBtn: string;
+    bestScoreLabel: string;
+    playsLabel: string;
+    twoPlayerTag: string;
+    fullscreenEnter: string;
+    fullscreenExit: string;
+    masteryArcadeStarsLabel: string;
+    masteryArcadePlayedLabel: string;
+    openArcadeBtn: string;
+    loadingGame: string;
+  };
   media: {
     playVideo: string;
     pauseVideo: string;
@@ -698,6 +725,35 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       warmupTryMoneyClock: 'Ketik wang kertas RM atau butang minit untuk mengira!',
       warmupTryGeometry: 'Tekan butang sisi / baris untuk ukur bentuk ini!',
       warmupTryData: 'Ketik palang atau titik skala untuk meneroka data!',
+    },
+    arcade: {
+      worldsTab: 'Peta Kembara (7 Dunia · 28 Tahap)',
+      arcadeTab: 'Arkade Mini (9 Permainan Ikut Umur)',
+      filters: {
+        all: 'Semua',
+        preschool: 'Prasekolah 3-6',
+        tahap1: 'Tahap 1',
+        tahap2: 'Tahap 2',
+        heritage: 'Tradisional MY',
+      },
+      arcadeHeading: 'Arkade Mini Matematik (9 Permainan)',
+      arcadeSubtitle:
+        'Pilih permainan ikut umur daripada prasekolah hingga Tahap 2, termasuk permainan warisan Malaysia seperti Congkak dan Batu Seremban.',
+      spotlightTitle: 'Cuba 9 Permainan Arkade Mini Ikut Umur',
+      spotlightSubtitle:
+        'Kira Epal Prasekolah, Congkak, Batu Seremban, Sudoku Mini, Kilat Sifir, dan Arena Kuiz OX.',
+      spotlightCta: 'Buka Arkade Mini',
+      playGameBtn: 'Main',
+      replayGameBtn: 'Main Lagi',
+      bestScoreLabel: 'Skor Terbaik',
+      playsLabel: 'kali main',
+      twoPlayerTag: '2 Pemain',
+      fullscreenEnter: 'Skrin Penuh',
+      fullscreenExit: 'Keluar Skrin Penuh',
+      masteryArcadeStarsLabel: 'Bintang Arkade',
+      masteryArcadePlayedLabel: 'permainan dicuba',
+      openArcadeBtn: 'Buka Arkade',
+      loadingGame: 'Memuatkan permainan...',
     },
     media: {
       playVideo: 'Mainkan Klip',
@@ -1136,6 +1192,35 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       warmupTryMoneyClock: 'Tap each RM note or minute step to count!',
       warmupTryGeometry: 'Tap the side / row button to measure this shape!',
       warmupTryData: 'Tap bars or scale points to explore the data!',
+    },
+    arcade: {
+      worldsTab: 'Quest Map (7 Worlds · 28 Stages)',
+      arcadeTab: 'Mini Arcade (9 Age-Based Games)',
+      filters: {
+        all: 'All',
+        preschool: 'Preschool 3-6',
+        tahap1: 'Stage 1',
+        tahap2: 'Stage 2',
+        heritage: 'MY Heritage',
+      },
+      arcadeHeading: 'Math Mini Arcade (9 Games)',
+      arcadeSubtitle:
+        'Pick age-appropriate games from preschool to Stage 2, including Malaysian heritage classics Congkak and Batu Seremban.',
+      spotlightTitle: 'Try 9 Age-Based Mini Arcade Games',
+      spotlightSubtitle:
+        'Preschool Apple Counter, Congkak, Batu Seremban, Logic Sudoku, Mental Math Sprint, and OX Arena.',
+      spotlightCta: 'Open Mini Arcade',
+      playGameBtn: 'Play',
+      replayGameBtn: 'Play Again',
+      bestScoreLabel: 'Best Score',
+      playsLabel: 'plays',
+      twoPlayerTag: '2 Players',
+      fullscreenEnter: 'Fullscreen',
+      fullscreenExit: 'Exit Fullscreen',
+      masteryArcadeStarsLabel: 'Arcade Stars',
+      masteryArcadePlayedLabel: 'games played',
+      openArcadeBtn: 'Open Arcade',
+      loadingGame: 'Loading game...',
     },
     media: {
       playVideo: 'Play Clip',
