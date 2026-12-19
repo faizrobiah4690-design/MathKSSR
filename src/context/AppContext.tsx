@@ -1,6 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { UI_STRINGS, type UiStrings } from '../i18n/ui';
 import type {
+  ArcadeGameId,
+  ArcadeGameRecord,
+  AvatarId,
   Lang,
   QuizScoreRecord,
   StudentProgress,
@@ -62,6 +65,13 @@ interface AppContextValue {
   setQuestSoundEnabled: (enabled: boolean) => void;
   setQuestUnlockAll: (enabled: boolean) => void;
   setQuestPlacementResult: (recommendedWorld: WorldId) => void;
+  setQuestAvatar: (avatarId: AvatarId) => void;
+  recordArcadeResult: (params: {
+    gameId: ArcadeGameId;
+    score: number;
+    stars: 1 | 2 | 3;
+    xpReward: number;
+  }) => { xpEarned: number; isNewBest: boolean };
   getPbdForChapters: (chapterIds: string[]) => PbdSummary;
   resetAllProgress: () => void;
 }
@@ -289,6 +299,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const setQuestAvatar = useCallback((avatarId: AvatarId) => {
+    setProgress((prev) => ({
+      ...prev,
+      quest: { ...prev.quest, avatarId },
+    }));
+  }, []);
+
+  const recordArcadeResult = useCallback(
+    (params: {
+      gameId: ArcadeGameId;
+      score: number;
+      stars: 1 | 2 | 3;
+      xpReward: number;
+    }) => {
+      const safeScore = Number.isFinite(params.score) ? Math.max(0, Math.round(params.score)) : 0;
+      const safeStars: 1 | 2 | 3 = params.stars === 3 ? 3 : params.stars === 2 ? 2 : 1;
+      const safeXpReward = Number.isFinite(params.xpReward) ? Math.max(0, params.xpReward) : 0;
+      const xpEarned = Math.max(15, Math.round((safeXpReward * safeStars) / 3));
+      const existing = progress.quest.arcadeRecords[params.gameId];
+      const isNewBest = !existing || safeScore > existing.bestScore;
+      const nowIso = new Date().toISOString();
+
+      setProgress((prev) => {
+        const prevRec = prev.quest.arcadeRecords[params.gameId];
+        const nextRec: ArcadeGameRecord = {
+          bestScore: prevRec ? Math.max(prevRec.bestScore, safeScore) : safeScore,
+          bestStars: prevRec
+            ? (Math.max(prevRec.bestStars, safeStars) as 1 | 2 | 3)
+            : safeStars,
+          plays: (prevRec?.plays ?? 0) + 1,
+          lastPlayedAt: nowIso,
+        };
+        const streak = computeNextStreak(prev.streakDays, prev.lastActiveDate);
+        return {
+          ...prev,
+          xp: prev.xp + xpEarned,
+          streakDays: streak.streakDays,
+          lastActiveDate: streak.lastActiveDate,
+          quest: {
+            ...prev.quest,
+            arcadeRecords: {
+              ...prev.quest.arcadeRecords,
+              [params.gameId]: nextRec,
+            },
+          },
+        };
+      });
+
+      return { xpEarned, isNewBest };
+    },
+    [progress.quest.arcadeRecords]
+  );
+
   const pbdSummary = useMemo(
     () => computePbdBand(progress.quizScores),
     [progress.quizScores]
@@ -324,6 +387,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setQuestSoundEnabled,
       setQuestUnlockAll,
       setQuestPlacementResult,
+      setQuestAvatar,
+      recordArcadeResult,
       getPbdForChapters,
       resetAllProgress,
     }),
@@ -343,6 +408,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setQuestSoundEnabled,
       setQuestUnlockAll,
       setQuestPlacementResult,
+      setQuestAvatar,
+      recordArcadeResult,
       getPbdForChapters,
       resetAllProgress,
     ]

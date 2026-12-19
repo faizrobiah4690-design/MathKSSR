@@ -229,6 +229,49 @@ export interface UasaResultRecord {
 
 export type WorldId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
+export type AvatarId =
+  | 'kira-bot'
+  | 'kancil'
+  | 'harimau'
+  | 'enggang'
+  | 'penyu'
+  | 'angkasawan';
+
+export type ArcadeGameId =
+  | 'kira-epal'
+  | 'bayangan-corak'
+  | 'memori-math'
+  | 'labirin-nombor'
+  | 'congkak'
+  | 'batu-seremban'
+  | 'sudoku-mini'
+  | 'kilat-sifir'
+  | 'arena-ox';
+
+export type ArcadeAgeBand = 'preschool' | 'tahap1' | 'tahap2' | 'heritage';
+
+export type ArcadeDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface ArcadeGameRecord {
+  bestScore: number;
+  bestStars: 1 | 2 | 3;
+  plays: number;
+  lastPlayedAt: string;
+}
+
+export interface ArcadeGameMeta {
+  id: ArcadeGameId;
+  ageBand: ArcadeAgeBand;
+  ageRange: BilingualText;
+  title: BilingualText;
+  subtitle: BilingualText;
+  skillFocus: BilingualText;
+  inspirationNote: BilingualText;
+  xpBase: number;
+  supportsTwoPlayer?: boolean;
+  linkedLabId?: LabId;
+}
+
 export type QuestVisualSpec =
   | {
       kind: 'ten-frame';
@@ -341,6 +384,8 @@ export interface QuestProgress {
   unlockAllMode: boolean;
   recommendedWorld: WorldId | null;
   placementCompleted: boolean;
+  avatarId: AvatarId;
+  arcadeRecords: Record<string, ArcadeGameRecord>;
 }
 
 export interface StudentProgress {

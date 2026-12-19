@@ -1,4 +1,6 @@
 import type {
+  ArcadeGameRecord,
+  AvatarId,
   Lang,
   QuestProgress,
   QuizScoreRecord,
@@ -20,6 +22,8 @@ export const DEFAULT_QUEST_PROGRESS: QuestProgress = {
   unlockAllMode: false,
   recommendedWorld: null,
   placementCompleted: false,
+  avatarId: 'kira-bot',
+  arcadeRecords: {},
 };
 
 export const DEFAULT_PROGRESS: StudentProgress = {
@@ -33,7 +37,7 @@ export const DEFAULT_PROGRESS: StudentProgress = {
   streakDays: 0,
   lastActiveDate: null,
   uasaResults: [],
-  quest: { ...DEFAULT_QUEST_PROGRESS },
+  quest: { ...DEFAULT_QUEST_PROGRESS, stageStars: {}, stageBestAccuracy: {}, arcadeRecords: {} },
 };
 
 function isValidLang(value: unknown): value is Lang {
@@ -58,13 +62,31 @@ function isPlainObject(val: unknown): val is Record<string, unknown> {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
 }
 
+const VALID_AVATAR_IDS = new Set<string>([
+  'kira-bot',
+  'kancil',
+  'harimau',
+  'enggang',
+  'penyu',
+  'angkasawan',
+]);
+
+function isValidAvatarId(value: unknown): value is AvatarId {
+  return typeof value === 'string' && VALID_AVATAR_IDS.has(value);
+}
+
 function isValidWorldId(value: unknown): value is WorldId {
   return typeof value === 'number' && [0, 1, 2, 3, 4, 5, 6].includes(value);
 }
 
 function sanitizeQuestProgress(raw: unknown): QuestProgress {
   if (!isPlainObject(raw)) {
-    return { ...DEFAULT_QUEST_PROGRESS };
+    return {
+      ...DEFAULT_QUEST_PROGRESS,
+      stageStars: {},
+      stageBestAccuracy: {},
+      arcadeRecords: {},
+    };
   }
   const obj = raw as Partial<QuestProgress>;
   const stageStars: Record<string, 1 | 2 | 3> = {};
@@ -83,6 +105,30 @@ function sanitizeQuestProgress(raw: unknown): QuestProgress {
       }
     }
   }
+  const arcadeRecords: Record<string, ArcadeGameRecord> = {};
+  if (isPlainObject(obj.arcadeRecords)) {
+    for (const [key, entry] of Object.entries(obj.arcadeRecords)) {
+      if (!isSafeKey(key) || !isPlainObject(entry)) continue;
+      const bestScore =
+        typeof entry.bestScore === 'number' && Number.isFinite(entry.bestScore)
+          ? Math.max(0, entry.bestScore)
+          : 0;
+      const bestStars: 1 | 2 | 3 =
+        entry.bestStars === 3 ? 3 : entry.bestStars === 2 ? 2 : 1;
+      const plays =
+        typeof entry.plays === 'number' && Number.isFinite(entry.plays)
+          ? Math.max(0, Math.floor(entry.plays))
+          : 0;
+      const lastPlayedAt =
+        typeof entry.lastPlayedAt === 'string' ? entry.lastPlayedAt : '';
+      arcadeRecords[key] = {
+        bestScore,
+        bestStars,
+        plays,
+        lastPlayedAt,
+      };
+    }
+  }
   return {
     stageStars,
     stageBestAccuracy,
@@ -90,6 +136,8 @@ function sanitizeQuestProgress(raw: unknown): QuestProgress {
     unlockAllMode: typeof obj.unlockAllMode === 'boolean' ? obj.unlockAllMode : false,
     recommendedWorld: isValidWorldId(obj.recommendedWorld) ? obj.recommendedWorld : null,
     placementCompleted: typeof obj.placementCompleted === 'boolean' ? obj.placementCompleted : false,
+    avatarId: isValidAvatarId(obj.avatarId) ? obj.avatarId : 'kira-bot',
+    arcadeRecords,
   };
 }
 

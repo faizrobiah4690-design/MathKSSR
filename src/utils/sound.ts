@@ -111,3 +111,22 @@ export function playStageVictory(enabled: boolean): void {
   playTone(783.99, 0.15, 'triangle', 0.2, 0.08);
   playTone(1046.5, 0.35, 'triangle', 0.3, 0.09);
 }
+
+export function playSeedDrop(stepIndex: number, enabled: boolean): void {
+  if (!enabled) return;
+  const base = 392 + (Math.max(0, stepIndex) % 8) * 44;
+  playTone(base, 0.08, 'triangle', 0, 0.07);
+  playTone(base * 1.45, 0.05, 'sine', 0.015, 0.03);
+}
+
+export function playCardFlip(enabled: boolean): void {
+  if (!enabled) return;
+  playTone(510, 0.055, 'sine', 0, 0.045);
+  playTone(740, 0.06, 'triangle', 0.03, 0.035);
+}
+
+export function playAvatarStep(enabled: boolean): void {
+  if (!enabled) return;
+  playTone(460, 0.07, 'sine', 0, 0.05);
+  playTone(610, 0.09, 'triangle', 0.04, 0.055);
+}
