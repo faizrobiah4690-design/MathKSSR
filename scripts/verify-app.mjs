@@ -11,7 +11,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 
 const ARTIFACT_DIR =
   process.env.QA_ARTIFACT_DIR ||
-  'C:\\Users\\sklei\\.gemini\\antigravity\\brain\\2b645e7d-b358-4b17-8e78-1e644e601a54';
+  'D:\\AntigravityStorage\\scratch\\mathkssr-qa';
 
 const PREVIEW_PORT = 4173;
 const BASE_URL = `http://127.0.0.1:${PREVIEW_PORT}/`;
@@ -22,6 +22,12 @@ const ROUTES = [
   '#/quest',
   '#/quest/w0-s1',
   '#/quest/w3-s2',
+  '#/quest/arcade',
+  '#/quest/arcade/kira-epal',
+  '#/quest/arcade/congkak',
+  '#/quest/arcade/batu-seremban',
+  '#/quest/arcade/sudoku-mini',
+  '#/quest/arcade/arena-ox',
   '#/chapter/y1-c1',
   '#/chapter/y6-c2',
   '#/labs',
@@ -102,6 +108,12 @@ async function navigateAndWait(page, hashRoute) {
   }, hashRoute);
   await page.waitForTimeout(350);
   await page.waitForLoadState('networkidle').catch(() => {});
+  // Wait for any React.lazy Suspense spinner inside <main> to settle
+  const spinner = page.locator('main [role="status"] svg.animate-spin');
+  if ((await spinner.count()) > 0) {
+    await spinner.first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(150);
+  }
 }
 
 async function scrollAndCheckMediaAndOverflow(page, route, label) {
@@ -347,6 +359,57 @@ async function main() {
       await scrollAndCheckMediaAndOverflow(page, r, 'desktop-light-bm');
     }
 
+    // 1b. Arcade Hub & Quest Hub Light BM Screenshots + Arcade E2E (Desktop 1280x800 Light BM)
+    await navigateAndWait(page, '#/quest');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const shotQuestHub = path.join(ARTIFACT_DIR, 'quest-hub-map-desktop-light.png');
+    await page.screenshot({ path: shotQuestHub, fullPage: false });
+    console.log(`Saved ${shotQuestHub}`);
+
+    await navigateAndWait(page, '#/quest/arcade');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const arcadeCards = page.locator('#quest-panel-arcade article');
+    const initialCardCount = await arcadeCards.count();
+    assert(initialCardCount === 9, `Expected 9 arcade game cards on #/quest/arcade, got ${initialCardCount}`);
+    const shotArcadeHub = path.join(ARTIFACT_DIR, 'arcade-hub-desktop-light.png');
+    await page.screenshot({ path: shotArcadeHub, fullPage: false });
+    console.log(`Saved ${shotArcadeHub}`);
+
+    // Click an age filter tab and verify filtering works, then click All again
+    const filterGroup = page.locator('#quest-panel-arcade [role="group"]').first();
+    const heritageFilterBtn = filterGroup
+      .locator('button', { hasText: /Tradisional MY|MY Heritage/i })
+      .first();
+    await heritageFilterBtn.click();
+    await page.waitForTimeout(150);
+    const heritageCount = await arcadeCards.count();
+    assert(heritageCount === 2, `Expected 2 heritage arcade cards after filtering, got ${heritageCount}`);
+    const allFilterBtn = filterGroup.locator('button', { hasText: /Semua|All/i }).first();
+    await allFilterBtn.click();
+    await page.waitForTimeout(150);
+    const restoredCount = await arcadeCards.count();
+    assert(restoredCount === 9, `Expected 9 arcade cards after resetting filter to All, got ${restoredCount}`);
+
+    // Arena OX Desktop Light BM screenshot + E2E interaction
+    await navigateAndWait(page, '#/quest/arcade/arena-ox');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const shotArenaOx = path.join(ARTIFACT_DIR, 'arena-ox-desktop-light.png');
+    await page.screenshot({ path: shotArenaOx, fullPage: false });
+    console.log(`Saved ${shotArenaOx}`);
+
+    const oxPadBtn = page.locator('button[aria-label*="Pilih O" i], button[aria-label*="Choose O" i]').first();
+    assert((await oxPadBtn.count()) > 0, 'Arena OX O-pad button did not render');
+    await oxPadBtn.click();
+    await page.waitForTimeout(200);
+    const oxFeedbackText = await page.evaluate(() => document.body.innerText);
+    assert(
+      /Tepat sekali|Kurang tepat|Kombo Mahkota Emas|Spot on|Not quite|Golden Crown Combo/i.test(oxFeedbackText),
+      'Arena OX feedback did not render after clicking O zone'
+    );
+
     // 2. Screenshot 3: chapter-y6-desktop-light.png + Chapter E2E (y6-c2)
     await navigateAndWait(page, '#/chapter/y6-c2');
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -567,8 +630,40 @@ async function main() {
     const bossText = await page.evaluate(() => document.body.innerText);
     assert(/Boss Shield|Perisai Boss/i.test(bossText), 'Boss Shield HUD did not render on w6-s4');
 
+    // 7c. Congkak Desktop Dark EN screenshot + E2E interaction
+    await navigateAndWait(page, '#/quest/arcade/congkak');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    const shotCongkakDark = path.join(ARTIFACT_DIR, 'congkak-desktop-dark.png');
+    await page.screenshot({ path: shotCongkakDark, fullPage: false });
+    console.log(`Saved ${shotCongkakDark}`);
+
+    const congkakBefore = await page.evaluate(() => document.body.innerText);
+    const congkakHoleBtn = page
+      .locator('button[aria-label*="Player 1 Hole" i]:not([disabled]), button[aria-label*="Pemain 1 Lubang" i]:not([disabled])')
+      .first();
+    assert((await congkakHoleBtn.count()) > 0, 'Playable Congkak hole button did not render');
+    await congkakHoleBtn.click();
+    await page.waitForTimeout(450);
+    const congkakAfter = await page.evaluate(() => document.body.innerText);
+    assert(
+      congkakAfter !== congkakBefore,
+      'Congkak board/text did not update after clicking a playable hole'
+    );
+
     // 8. Axe-core accessibility audit on key pages in BOTH Light and Dark modes
-    const axeRoutes = ['#/', '#/quest', '#/quest/w0-s1', '#/quest/w3-s2', '#/chapter/y6-c2', '#/labs', '#/uasa'];
+    const axeRoutes = [
+      '#/',
+      '#/quest',
+      '#/quest/w0-s1',
+      '#/quest/w3-s2',
+      '#/quest/arcade',
+      '#/quest/arcade/congkak',
+      '#/quest/arcade/arena-ox',
+      '#/chapter/y6-c2',
+      '#/labs',
+      '#/uasa',
+    ];
     const axeCounts = [];
     const axeBadAll = [];
     for (const themeMode of ['light', 'dark']) {
@@ -596,6 +691,13 @@ async function main() {
     const shot5 = path.join(ARTIFACT_DIR, 'home-mobile-390.png');
     await page.screenshot({ path: shot5, fullPage: false });
     console.log(`Saved ${shot5}`);
+
+    await navigateAndWait(page, '#/quest/arcade');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const shotArcadeMobile = path.join(ARTIFACT_DIR, 'arcade-mobile-390.png');
+    await page.screenshot({ path: shotArcadeMobile, fullPage: false });
+    console.log(`Saved ${shotArcadeMobile}`);
 
     if (axeBadAll.length > 0) {
       throw new Error(
