@@ -1,14 +1,49 @@
-import { ArrowRight, BookOpen, CheckCircle2, Clock, Compass, Gamepad2, Pause, Play, Star, VolumeX } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Compass,
+  Gamepad2,
+  Info,
+  Pause,
+  Play,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  VolumeX,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
+import { PlacementModal } from '../components/game/PlacementModal';
 import { LAB_LIST } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
 import { CHAPTERS_BY_YEAR, KSSR_STRANDS } from '../data/curriculum';
 import { HERO_MEDIA, STRAND_MEDIA } from '../data/mediaAssets';
+import { getWorldById } from '../data/questWorlds';
 import { pickText } from '../i18n/ui';
-import type { StrandId, YearLevel } from '../types/math';
+import type { StrandId, WorldId, YearLevel } from '../types/math';
+import { getNextRecommendedAction } from '../utils/masteryEngine';
 
 const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
+
+const KSSR_ACRONYMS: { code: string; bm: string; en: string }[] = [
+  { code: 'KSSR', bm: 'Kurikulum Standard Sekolah Rendah (Tahun 1–6)', en: 'Primary School Standard Curriculum (Years 1–6)' },
+  { code: 'DSKP', bm: 'Dokumen Standard Kurikulum & Pentaksiran', en: 'Curriculum & Assessment Standard Document' },
+  { code: 'UASA', bm: 'Ujian Akhir Sesi Akademik (Tahun 4–6)', en: 'End-of-Academic-Session Test (Years 4–6)' },
+  { code: 'KBAT', bm: 'Kemahiran Berfikir Aras Tinggi (masalah multi-langkah)', en: 'Higher-Order Thinking Skills (multi-step problems)' },
+  { code: 'DLP', bm: 'Dual Language Programme (istilah BM & EN)', en: 'Dual Language Programme (BM & EN terms)' },
+  { code: 'PBD', bm: 'Pentaksiran Bilik Darjah (Tahap Penguasaan TP1–TP6)', en: 'Classroom-Based Assessment (Levels TP1–TP6)' },
+];
+
+function resolveActionHref(href: string): string {
+  if (href === '/diagnostik') return '#/quest';
+  if (href === '/misi-harian') return '#/quest/mission';
+  if (href.startsWith('/permainan/')) {
+    return `#/quest/play/${href.slice('/permainan/'.length)}`;
+  }
+  return href.startsWith('#') ? href : `#${href}`;
+}
 
 function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
   const { lang, t } = useApp();
@@ -52,7 +87,7 @@ function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
           <button
             type="button"
             onClick={togglePlay}
-            className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-surface)]/95 px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] shadow-sm hover:bg-[var(--brand-primary)] hover:text-[var(--bg-canvas)] transition-colors"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[var(--bg-surface)]/95 px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] shadow-sm hover:bg-[var(--brand-primary)] hover:text-[var(--bg-canvas)] transition-colors"
           >
             {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
             {playing ? t.media.pauseVideo : t.media.playVideo}
@@ -88,7 +123,10 @@ function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
 }
 
 export function HomePage() {
-  const { lang, selectedYear, setSelectedYear, progress, t } = useApp();
+  const { lang, selectedYear, setSelectedYear, completeOnboarding, progress, t } = useApp();
+  const isBm = lang === 'bm';
+  const [diagnosticOpen, setDiagnosticOpen] = useState(false);
+
   const yearChapters = CHAPTERS_BY_YEAR[selectedYear] ?? [];
   const completedCount = yearChapters.filter((ch) =>
     progress.completedNotes.includes(ch.id)
@@ -99,8 +137,21 @@ export function HomePage() {
     0
   );
 
+  const nextAction = getNextRecommendedAction(progress);
+  const nextActionHref = resolveActionHref(nextAction.href);
+
+  const handleStartWorld = (worldId: WorldId) => {
+    setDiagnosticOpen(false);
+    const firstStage = getWorldById(worldId).stages[0];
+    if (firstStage) {
+      window.location.hash = `#/quest/${firstStage.id}`;
+    } else {
+      window.location.hash = '#/quest';
+    }
+  };
+
   return (
-    <div className="space-y-14 pb-8">
+    <div className="space-y-12 pb-8">
       {/* Full-bleed Hero backed by HERO_MEDIA.imagePath */}
       <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
         <img
@@ -110,42 +161,154 @@ export function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/70 to-black/45"
+          className="absolute inset-0 bg-gradient-to-r from-black/88 via-black/74 to-black/48"
         />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
+        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
           <div className="max-w-2xl space-y-5">
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
               {t.home.heroTitle}
             </h1>
             <p className="text-base leading-relaxed text-white/90 sm:text-lg">
               {t.home.heroSubtitle}
             </p>
-            <div>
-              <a
-                href="#/curriculum"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-bold text-[var(--bg-canvas)] shadow-md hover:bg-[var(--brand-strong)] transition-colors"
+
+            {/* Primary & Secondary CTAs */}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setDiagnosticOpen(true)}
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-extrabold text-[var(--bg-canvas)] shadow-md hover:bg-[var(--brand-strong)] transition-colors"
               >
-                {t.home.startLearning}
-                <ArrowRight className="h-4 w-4" />
+                <Compass className="h-4 w-4 shrink-0" />
+                <span>{isBm ? 'Mula Diagnostic 5 Minit' : 'Start 5-Min Diagnostic'}</span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </button>
+
+              {nextAction.kind === 'diagnostic' ? (
+                <a
+                  href="#/quest/mission"
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isBm ? 'Seterusnya untuk awak: Misi 10 Minit' : 'Next for you: 10-Min Mission'}
+                  </span>
+                </a>
+              ) : (
+                <a
+                  href={nextActionHref}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isBm ? 'Seterusnya untuk awak:' : 'Next for you:'}{' '}
+                    {pickText(nextAction.ctaLabel, lang)}
+                  </span>
+                </a>
+              )}
+            </div>
+
+            {/* Trust line directly in hero */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 text-xs font-semibold text-white/85">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
+                <span>
+                  {isBm
+                    ? 'Percuma · Tanpa akaun · Kemajuan disimpan dalam pelayar'
+                    : 'Free · No account needed · Saved locally in your browser'}
+                </span>
+              </span>
+              <a
+                href="#/about"
+                className="underline decoration-white/60 underline-offset-2 hover:text-white"
+              >
+                {t.nav.about}
               </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Progressive Game Mode Callout for Struggling Learners */}
+      {/* First-Visit Non-Blocking Year Picker Strip */}
+      {!progress.onboardingCompleted && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="rounded-2xl border-2 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-5 space-y-4">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                  {isBm ? 'Pilih Tahun Anak untuk Mula' : "Pick Your Child's Year to Get Started"}
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
+                  {isBm
+                    ? 'Pilih Tahun 1–6 supaya paparan bab, permainan dan laporan mingguan terus sesuai dengan tahap anak anda.'
+                    : 'Choose Year 1–6 so chapters, games, and weekly reports match your child right away.'}
+                </p>
+              </div>
+              <span className="text-xs font-extrabold text-[var(--accent-amber)]">
+                {isBm ? 'Boleh ditukar bila-bila masa' : 'Change anytime'}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+              {YEARS.map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => completeOnboarding(yr)}
+                  className="flex min-h-[52px] flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-extrabold text-[var(--text-primary)] shadow-sm hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
+                >
+                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                    {t.controls.yearPrefix}
+                  </span>
+                  <span className="font-display text-lg leading-tight">{yr}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Compact KSSR Acronym Guide Strip */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--brand-strong)]">
+            <Info className="h-4 w-4 shrink-0" />
+            <span>
+              {isBm
+                ? 'Panduan Ringkas Istilah KSSR (Bahasa Mudah)'
+                : 'Plain-Language Guide to KSSR Terms'}
+            </span>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {KSSR_ACRONYMS.map((item) => (
+              <div
+                key={item.code}
+                className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+              >
+                <span className="shrink-0 rounded-md bg-[var(--brand-soft)] px-2 py-0.5 font-display font-extrabold text-[var(--brand-strong)]">
+                  {item.code}
+                </span>
+                <span className="leading-snug text-[var(--text-secondary)]">
+                  {isBm ? item.bm : item.en}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Progressive Game Mode Callout */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col gap-5 rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[var(--brand-strong)]">
               <span className="inline-flex items-center gap-1.5">
                 <Gamepad2 className="h-4 w-4 shrink-0" />
-                <span>{lang === 'bm' ? '7 Dunia · 28 Tahap' : '7 Worlds · 28 Stages'}</span>
+                <span>{isBm ? '7 Dunia · 28 Tahap · 42 Permainan Penguasaan' : '7 Worlds · 28 Stages · 42 Mastery Games'}</span>
               </span>
               <span className="rounded-md bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--accent-amber)]">
-                {lang === 'bm'
-                  ? '9 Arkade Mini (Prasekolah, Congkak, Batu Seremban, Sudoku & Arena OX)'
-                  : '9 Mini Arcade Games (Preschool, Congkak, Batu Seremban, Sudoku & OX Arena)'}
+                {isBm
+                  ? '9 Arkade Mini (Congkak, Batu Seremban, Sudoku & Arena OX)'
+                  : '9 Mini Arcade Games (Congkak, Batu Seremban, Sudoku & OX Arena)'}
               </span>
               {questStars > 0 && (
                 <span className="inline-flex items-center gap-1 text-[var(--accent-amber)] tabular-nums">
@@ -170,14 +333,20 @@ export function HomePage() {
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             <a
               href="#/quest"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
             >
               {t.home.questBannerCta}
               <ArrowRight className="h-4 w-4" />
             </a>
             <a
+              href="#/quest/mastery-games"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold text-[var(--brand-strong)] hover:bg-[var(--bg-canvas)] transition-colors"
+            >
+              {isBm ? '42 Permainan' : '42 Mastery Games'}
+            </a>
+            <a
               href="#/quest/arcade"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-bold text-[var(--brand-strong)] hover:bg-[var(--bg-canvas)] transition-colors"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
             >
               {t.arcade.spotlightCta}
             </a>
@@ -210,10 +379,7 @@ export function HomePage() {
         >
           {YEARS.map((yr) => {
             const active = yr === selectedYear;
-            const label =
-              yr <= 3
-                ? `${t.controls.yearPrefix} ${yr}`
-                : `${t.controls.yearPrefix} ${yr}`;
+            const label = `${t.controls.yearPrefix} ${yr}`;
             return (
               <button
                 key={yr}
@@ -221,7 +387,7 @@ export function HomePage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedYear(yr)}
-                className={`rounded-xl border px-4 py-2 text-sm font-bold transition-colors tabular-nums ${
+                className={`min-h-[44px] rounded-xl border px-4 py-2 text-sm font-bold transition-colors tabular-nums ${
                   active
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
@@ -272,7 +438,7 @@ export function HomePage() {
                 <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)] tabular-nums">
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5" />
-                    {ch.estimatedMinutes} {t.curriculum.minutesUnit}
+                    {isBm ? `Anggaran ~${ch.estimatedMinutes} ${t.curriculum.minutesUnit}` : `Est. ~${ch.estimatedMinutes} ${t.curriculum.minutesUnit}`}
                   </span>
                   <span className="font-semibold text-[var(--brand-strong)]">
                     {bestPct !== null ? `${bestPct}%` : t.home.openChapter}
@@ -297,7 +463,7 @@ export function HomePage() {
           </div>
           <a
             href="#/labs"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--brand-strong)] hover:underline"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--brand-strong)] hover:underline"
           >
             {t.home.viewAllLabs}
             <ArrowRight className="h-4 w-4" />
@@ -351,6 +517,13 @@ export function HomePage() {
           ))}
         </div>
       </section>
+
+      {diagnosticOpen && (
+        <PlacementModal
+          onClose={() => setDiagnosticOpen(false)}
+          onStartWorld={handleStartWorld}
+        />
+      )}
     </div>
   );
 }

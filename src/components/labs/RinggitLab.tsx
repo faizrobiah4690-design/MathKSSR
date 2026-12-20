@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
-import { CheckCircle2, HelpCircle, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, HelpCircle, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
+import { useOptionalApp } from '../../context/AppContext';
 import type { Lang } from '../../types/math';
 
 export interface RinggitLabProps {
@@ -116,6 +117,7 @@ function buildRinggitChallenge(seed: number): RinggitChallenge {
 }
 
 export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
+  const optionalApp = useOptionalApp();
   const [mode, setMode] = useState<RinggitMode>(() =>
     initialPreset === 6 ? 'discount' : initialPreset && initialPreset >= 3 ? 'change' : 'count',
   );
@@ -126,8 +128,14 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
     '20sen': 1,
   }));
 
-  // Change calculator state (in cents)
+  // Change calculator state (in cents) — Challenge-First!
   const [itemPriceRm, setItemPriceRm] = useState('13.65');
+  const [changeGuessRm, setChangeGuessRm] = useState('');
+  const [changeCheckFeedback, setChangeCheckFeedback] = useState<{
+    status: 'idle' | 'correct' | 'wrong' | 'short';
+    message: string;
+  }>({ status: 'idle', message: '' });
+  const [showChangeCalculator, setShowChangeCalculator] = useState(false);
 
   // Discount / Profit state
   const [origPrice, setOrigPrice] = useState(80);
@@ -145,6 +153,7 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
   const [score, setScore] = useState(0);
 
   const priceId = useId();
+  const changeGuessId = useId();
   const origId = useId();
   const discId = useId();
   const costId = useId();
@@ -161,18 +170,27 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
       setMode('change');
       setCounts({ rm50: 1 });
       setItemPriceRm('32.40');
+      setChangeGuessRm('');
+      setChangeCheckFeedback({ status: 'idle', message: '' });
+      setShowChangeCalculator(false);
     } else if (initialPreset === 6) {
       setMode('discount');
     }
   }, [initialPreset]);
 
   const totalCents = DENOMINATIONS.reduce((sum, d) => sum + (counts[d.id] ?? 0) * d.cents, 0);
-  const itemCents = Math.max(0, Math.round((Number(itemPriceRm) || 0) * 100));
+  const parsedItemRm = Number(itemPriceRm);
+  const itemCents = Number.isFinite(parsedItemRm) ? Math.max(0, Math.round(parsedItemRm * 100)) : 0;
   const changeCents = totalCents - itemCents;
+
+  const resetChangeAttempt = () => {
+    setChangeCheckFeedback({ status: 'idle', message: '' });
+  };
 
   const addDenom = (id: string) => {
     setCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
     setFeedback('idle');
+    resetChangeAttempt();
   };
 
   const removeDenom = (id: string) => {
@@ -186,34 +204,114 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
       return { ...prev, [id]: next };
     });
     setFeedback('idle');
+    resetChangeAttempt();
   };
 
   const clearWallet = () => {
     setCounts({});
     setFeedback('idle');
+    resetChangeAttempt();
   };
 
-  const discountAmt = (origPrice * discountPct) / 100;
-  const finalDiscounted = origPrice - discountAmt;
-  const profitDiff = sellPrice - costPrice;
-  const profitPct = costPrice > 0 ? (Math.abs(profitDiff) / costPrice) * 100 : 0;
+  const safeOrig = Number.isFinite(origPrice) ? Math.max(0, origPrice) : 0;
+  const safeDiscPct = Number.isFinite(discountPct) ? Math.max(0, Math.min(100, discountPct)) : 0;
+  const safeCost = Number.isFinite(costPrice) ? Math.max(0, costPrice) : 0;
+  const safeSell = Number.isFinite(sellPrice) ? Math.max(0, sellPrice) : 0;
+
+  const discountAmt = (safeOrig * safeDiscPct) / 100;
+  const finalDiscounted = safeOrig - discountAmt;
+  const profitDiff = safeSell - safeCost;
+  const profitPct = safeCost > 0 ? (Math.abs(profitDiff) / safeCost) * 100 : 0;
+
+  const verifyChangeGuess = () => {
+    if (changeCents < 0) {
+      setChangeCheckFeedback({
+        status: 'short',
+        message:
+          lang === 'bm'
+            ? `Bayaran kurang ${formatRM(Math.abs(changeCents))}. Tambah wang di dompet dahulu.`
+            : `Payment is short by ${formatRM(Math.abs(changeCents))}. Add more money to your wallet first.`,
+      });
+      return;
+    }
+
+    const parsedGuess = Number(changeGuessRm);
+    if (changeGuessRm.trim() === '' || !Number.isFinite(parsedGuess) || parsedGuess < 0) {
+      setChangeCheckFeedback({
+        status: 'wrong',
+        message:
+          lang === 'bm'
+            ? 'Sila masukkan nilai baki yang sah (contoh: 17.60).'
+            : 'Please enter a valid change amount (e.g. 17.60).',
+      });
+      return;
+    }
+
+    const guessCents = Math.round(parsedGuess * 100);
+    const diff = guessCents - changeCents;
+    const isExact = diff === 0;
+
+    optionalApp?.recordSkillAttempt({
+      skillId: 'money_change',
+      questionId: `ringgit-change-${totalCents}-${itemCents}`,
+      correct: isExact,
+      hintLevel: showChangeCalculator ? 1 : 0,
+      usedVisualStrategy: true,
+      errorType: isExact ? undefined : 'careless_calc',
+    });
+
+    if (isExact) {
+      setShowChangeCalculator(true);
+      setChangeCheckFeedback({
+        status: 'correct',
+        message:
+          lang === 'bm'
+            ? `Tepat sekali! Baki wang ialah ${formatRM(changeCents)}.`
+            : `Spot on! The change due is ${formatRM(changeCents)}.`,
+      });
+      return;
+    }
+
+    const absDiff = Math.abs(diff);
+    const hasSenError = absDiff % 100 !== 0;
+    const msg =
+      diff > 0
+        ? lang === 'bm'
+          ? `Terlebih ${formatRM(absDiff)} — cuba semak ${hasSenError ? 'nilai sen' : 'kiraan ringgit'}!`
+          : `Over by ${formatRM(absDiff)} — check your ${hasSenError ? 'sen' : 'ringgit'} calculation!`
+        : lang === 'bm'
+          ? `Kurang ${formatRM(absDiff)} — cuba semak ${hasSenError ? 'nilai sen' : 'kiraan ringgit'}!`
+          : `Short by ${formatRM(absDiff)} — check your ${hasSenError ? 'sen' : 'ringgit'} calculation!`;
+
+    setChangeCheckFeedback({ status: 'wrong', message: msg });
+  };
 
   const verifyChallenge = () => {
     if (challenge.kind === 'pay-exact') {
-      if (totalCents === challenge.targetCents) {
-        setFeedback('correct');
-        setScore((s) => s + 1);
-      } else {
-        setFeedback('wrong');
-      }
+      const ok = totalCents === challenge.targetCents;
+      setFeedback(ok ? 'correct' : 'wrong');
+      if (ok) setScore((s) => s + 1);
+      optionalApp?.recordSkillAttempt({
+        skillId: 'money_change',
+        questionId: `ringgit-pay-${challenge.targetCents}`,
+        correct: ok,
+        hintLevel: showHint ? 1 : 0,
+        usedVisualStrategy: true,
+        errorType: ok ? undefined : 'careless_calc',
+      });
     } else {
       if (selectedOpt === null) return;
-      if (selectedOpt === challenge.targetCents) {
-        setFeedback('correct');
-        setScore((s) => s + 1);
-      } else {
-        setFeedback('wrong');
-      }
+      const ok = selectedOpt === challenge.targetCents;
+      setFeedback(ok ? 'correct' : 'wrong');
+      if (ok) setScore((s) => s + 1);
+      optionalApp?.recordSkillAttempt({
+        skillId: 'money_change',
+        questionId: `ringgit-mc-${challenge.id}-${challenge.targetCents}`,
+        correct: ok,
+        hintLevel: showHint ? 1 : 0,
+        isWordProblem: true,
+        errorType: ok ? undefined : 'careless_calc',
+      });
     }
   };
 
@@ -617,7 +715,7 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
             </div>
           </div>
 
-          {/* Change Calculator Extension */}
+          {/* Change Calculator Extension — Challenge-First ("Cuba Kira Baki") */}
           {mode === 'change' && (
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -631,7 +729,12 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
                     min={0}
                     step={0.05}
                     value={itemPriceRm}
-                    onChange={(e) => setItemPriceRm(e.target.value)}
+                    onChange={(e) => {
+                      setItemPriceRm(e.target.value);
+                      setChangeGuessRm('');
+                      setChangeCheckFeedback({ status: 'idle', message: '' });
+                      setShowChangeCalculator(false);
+                    }}
                     className="w-28 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-bold tabular-nums text-[var(--text-primary)]"
                   />
                 </div>
@@ -640,8 +743,13 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
                     <button
                       key={p}
                       type="button"
-                      onClick={() => setItemPriceRm(p)}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] tabular-nums"
+                      onClick={() => {
+                        setItemPriceRm(p);
+                        setChangeGuessRm('');
+                        setChangeCheckFeedback({ status: 'idle', message: '' });
+                        setShowChangeCalculator(false);
+                      }}
+                      className="min-h-[44px] px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] tabular-nums"
                     >
                       RM {p}
                     </button>
@@ -649,44 +757,132 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div
-                  className={`rounded-xl border p-3 ${
-                    changeCents >= 0
-                      ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
-                      : 'border-[var(--danger)] bg-[var(--danger-soft)]'
-                  }`}
-                >
-                  <div className="text-xs font-semibold text-[var(--text-secondary)]">
-                    {changeCents >= 0 ? t.changeDue : t.shortBy}
-                  </div>
-                  <div
-                    className={`text-2xl font-display font-extrabold tabular-nums mt-0.5 ${
-                      changeCents >= 0 ? 'text-[var(--brand-strong)]' : 'text-[var(--danger)]'
-                    }`}
-                  >
-                    {formatRM(Math.abs(changeCents))}
-                  </div>
+              {/* Student Attempt Workspace */}
+              <div className="rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display text-sm font-bold text-[var(--brand-strong)]">
+                    {lang === 'bm' ? 'Cuba Kira Baki' : 'Try Calculating the Change'}
+                  </span>
+                  <span className="text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
+                    {formatRM(totalCents)} − {formatRM(itemCents)} = ?
+                  </span>
                 </div>
 
-                {changeCents > 0 && (
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
-                    <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                      {t.changeBreakdown}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {greedyBreakdown(changeCents).map((b) => (
-                        <span
-                          key={b.label}
-                          className="px-2 py-0.5 rounded-md text-xs font-bold tabular-nums bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
-                        >
-                          {b.count} × {b.label}
-                        </span>
-                      ))}
-                    </div>
+                <div className="flex flex-wrap items-end gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor={changeGuessId}
+                      className="text-xs sm:text-sm font-semibold text-[var(--text-primary)]"
+                    >
+                      {lang === 'bm' ? 'Baki yang kamu kira: RM' : 'Your calculated change: RM'}
+                    </label>
+                    <input
+                      id={changeGuessId}
+                      type="number"
+                      min={0}
+                      step={0.05}
+                      value={changeGuessRm}
+                      placeholder="0.00"
+                      onChange={(e) => {
+                        setChangeGuessRm(e.target.value);
+                        if (changeCheckFeedback.status !== 'idle') {
+                          setChangeCheckFeedback({ status: 'idle', message: '' });
+                        }
+                      }}
+                      className="w-28 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm font-bold tabular-nums text-[var(--text-primary)]"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={verifyChangeGuess}
+                    className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs sm:text-sm font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)] transition-colors"
+                  >
+                    {lang === 'bm' ? 'Semak Baki Saya' : 'Check My Change'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowChangeCalculator((prev) => !prev)}
+                    aria-expanded={showChangeCalculator}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                  >
+                    {showChangeCalculator ? (
+                      <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    {showChangeCalculator
+                      ? lang === 'bm'
+                        ? 'Sembunyi Jawapan'
+                        : 'Hide Calculator Mode'
+                      : lang === 'bm'
+                        ? 'Tunjuk Jawapan & Pecahan Optimum'
+                        : 'Show Calculator Mode'}
+                  </button>
+                </div>
+
+                {/* Live Change Check Feedback */}
+                {changeCheckFeedback.status !== 'idle' && (
+                  <div
+                    aria-live="polite"
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs sm:text-sm font-semibold ${
+                      changeCheckFeedback.status === 'correct'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                        : 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]'
+                    }`}
+                  >
+                    {changeCheckFeedback.status === 'correct' ? (
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{changeCheckFeedback.message}</span>
                   </div>
                 )}
               </div>
+
+              {/* Exact Answer & Optimal Greedy Breakdown (revealed only after correct attempt or explicit opt-in) */}
+              {showChangeCalculator && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div
+                    className={`rounded-xl border p-3 ${
+                      changeCents >= 0
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                        : 'border-[var(--danger)] bg-[var(--danger-soft)]'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {changeCents >= 0 ? t.changeDue : t.shortBy}
+                    </div>
+                    <div
+                      className={`text-2xl font-display font-extrabold tabular-nums mt-0.5 ${
+                        changeCents >= 0 ? 'text-[var(--brand-strong)]' : 'text-[var(--danger)]'
+                      }`}
+                    >
+                      {formatRM(Math.abs(changeCents))}
+                    </div>
+                  </div>
+
+                  {changeCents > 0 && (
+                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+                      <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                        {t.changeBreakdown}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {greedyBreakdown(changeCents).map((b) => (
+                          <span
+                            key={b.label}
+                            className="px-2 py-0.5 rounded-md text-xs font-bold tabular-nums bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+                          >
+                            {b.count} × {b.label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

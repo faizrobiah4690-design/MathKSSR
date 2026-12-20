@@ -358,7 +358,7 @@ describe('Quest Regression Guards (Warm-Up, VisualHintCoach, Engine & Storage)',
     }
 
     const w4s1 = generateStageQuestions('w4-s1', 101);
-    const bracketQuestions = w4s1.filter((q) => q.prompt.bm.includes('('));
+    const bracketQuestions = w4s1.filter((q) => /\(\d+\s*\+\s*\d+\)\s*×\s*\d+/.test(q.prompt.bm));
     expect(bracketQuestions.length).toBeGreaterThan(0);
     for (const q of bracketQuestions) {
       const m = q.prompt.bm.match(/\((\d+)\s*\+\s*(\d+)\)\s*×\s*(\d+)/);

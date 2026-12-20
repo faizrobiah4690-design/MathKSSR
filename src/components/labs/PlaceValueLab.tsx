@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { CheckCircle2, HelpCircle, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
+import { useOptionalApp } from '../../context/AppContext';
 import type { Lang } from '../../types/math';
 
 export interface PlaceValueLabProps {
@@ -7,8 +8,10 @@ export interface PlaceValueLabProps {
   initialPreset?: number;
 }
 
+type RangeMode = 5 | 7;
+
 interface PlaceCol {
-  key: 'tenThousands' | 'thousands' | 'hundreds' | 'tens' | 'ones';
+  key: 'millions' | 'hundredThousands' | 'tenThousands' | 'thousands' | 'hundreds' | 'tens' | 'ones';
   step: number;
   bm: string;
   en: string;
@@ -18,6 +21,24 @@ interface PlaceCol {
 }
 
 const PLACE_COLS: PlaceCol[] = [
+  {
+    key: 'millions',
+    step: 1000000,
+    bm: 'Juta',
+    en: 'Millions',
+    shortBm: 'J',
+    shortEn: 'M',
+    color: '#0B6E75',
+  },
+  {
+    key: 'hundredThousands',
+    step: 100000,
+    bm: 'Ratus Ribu',
+    en: 'Hundred Thousands',
+    shortBm: 'RR',
+    shortEn: 'HTh',
+    color: '#B83280',
+  },
   {
     key: 'tenThousands',
     step: 10000,
@@ -70,8 +91,8 @@ const YEAR_PRESETS: { year: number; value: number }[] = [
   { year: 2, value: 358 },
   { year: 3, value: 4265 },
   { year: 4, value: 25480 },
-  { year: 5, value: 68309 },
-  { year: 6, value: 94715 },
+  { year: 5, value: 680309 },
+  { year: 6, value: 1250480 },
 ];
 
 function getPresetValue(preset?: number): number {
@@ -79,15 +100,29 @@ function getPresetValue(preset?: number): number {
   return found ? found.value : 4265;
 }
 
-function clampValue(val: number): number {
+function getDefaultMaxCols(preset?: number): RangeMode {
+  return preset === 5 || preset === 6 ? 7 : 5;
+}
+
+function getMaxForCols(maxCols: RangeMode): number {
+  return maxCols === 7 ? 10000000 : 99999;
+}
+
+function clampValue(val: number, max = 99999): number {
   if (!Number.isFinite(val)) return 0;
-  return Math.max(0, Math.min(99999, Math.trunc(val)));
+  return Math.max(0, Math.min(max, Math.trunc(val)));
+}
+
+function getDigitForCol(value: number, col: PlaceCol): number {
+  if (col.key === 'millions') {
+    return Math.floor(value / col.step);
+  }
+  return Math.floor(value / col.step) % 10;
 }
 
 function formatSpacedNumber(num: number): string {
-  const s = String(num);
-  if (s.length <= 4) return s;
-  return `${s.slice(0, s.length - 3)} ${s.slice(s.length - 3)}`;
+  const safe = Math.trunc(num);
+  return String(safe).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 function underThousandToWordsBm(n: number): string {
@@ -146,16 +181,21 @@ function underThousandToWordsEn(n: number): string {
 
 function numberToWords(num: number, lang: Lang): string {
   if (num === 0) return lang === 'bm' ? 'sifar' : 'zero';
-  const thousands = Math.floor(num / 1000);
+  const millions = Math.floor(num / 1000000);
+  const thousands = Math.floor((num % 1000000) / 1000);
   const rest = num % 1000;
+
   if (lang === 'bm') {
     const parts: string[] = [];
-    if (thousands === 1) parts.push('seribu');
+    if (millions > 0) parts.push(`${underThousandToWordsBm(millions)} juta`);
+    if (thousands === 1) parts.push(millions > 0 ? 'satu ribu' : 'seribu');
     else if (thousands > 1) parts.push(`${underThousandToWordsBm(thousands)} ribu`);
     if (rest > 0) parts.push(underThousandToWordsBm(rest));
     return parts.join(' ');
   }
+
   const parts: string[] = [];
+  if (millions > 0) parts.push(`${underThousandToWordsEn(millions)} million`);
   if (thousands > 0) parts.push(`${underThousandToWordsEn(thousands)} thousand`);
   if (rest > 0) parts.push(underThousandToWordsEn(rest));
   return parts.join(' ');
@@ -165,7 +205,8 @@ interface ChallengeItem {
   id: number;
   kind: 'build' | 'digit-value';
   targetValue: number;
-  highlightColIndex?: number;
+  sampleValue?: number;
+  highlightColKey?: PlaceCol['key'];
   promptBm: string;
   promptEn: string;
   options?: number[];
@@ -173,24 +214,23 @@ interface ChallengeItem {
   hintEn: string;
 }
 
-function generateChallenge(seed: number): ChallengeItem {
+function generateChallenge(seed: number, maxCols: RangeMode): ChallengeItem {
+  const activeCols = maxCols === 7 ? PLACE_COLS : PLACE_COLS.slice(2);
   const mode = seed % 2 === 0 ? 'build' : 'digit-value';
+
   if (mode === 'build') {
-    const pool = [342, 1205, 4087, 13540, 26094, 58310, 7428, 906];
+    const pool =
+      maxCols === 7
+        ? [1250480, 680309, 3045210, 408725, 2500915, 742806, 906340, 1005040]
+        : [342, 1205, 4087, 13540, 26094, 58310, 7428, 906];
     const target = pool[seed % pool.length];
-    const digits = [
-      Math.floor(target / 10000) % 10,
-      Math.floor(target / 1000) % 10,
-      Math.floor(target / 100) % 10,
-      Math.floor(target / 10) % 10,
-      target % 10,
-    ];
     const bmParts: string[] = [];
     const enParts: string[] = [];
-    PLACE_COLS.forEach((col, i) => {
-      if (digits[i] > 0) {
-        bmParts.push(`${digits[i]} ${col.bm.toLowerCase()}`);
-        enParts.push(`${digits[i]} ${col.en.toLowerCase()}`);
+    activeCols.forEach((col) => {
+      const digit = getDigitForCol(target, col);
+      if (digit > 0) {
+        bmParts.push(`${digit} ${col.bm.toLowerCase()}`);
+        enParts.push(`${digit} ${col.en.toLowerCase()}`);
       }
     });
     return {
@@ -204,26 +244,30 @@ function generateChallenge(seed: number): ChallengeItem {
     };
   }
 
-  const samples = [
-    { val: 24685, col: 1 }, // 4000
-    { val: 63914, col: 0 }, // 60000
-    { val: 8532, col: 2 }, // 500
-    { val: 47093, col: 3 }, // 90
-    { val: 19457, col: 4 }, // 7
-  ];
+  const samples: { val: number; colKey: PlaceCol['key'] }[] =
+    maxCols === 7
+      ? [
+          { val: 1250480, colKey: 'millions' },
+          { val: 680309, colKey: 'hundredThousands' },
+          { val: 2456810, colKey: 'tenThousands' },
+          { val: 3147093, colKey: 'thousands' },
+          { val: 519457, colKey: 'hundreds' },
+        ]
+      : [
+          { val: 24685, colKey: 'thousands' },
+          { val: 63914, colKey: 'tenThousands' },
+          { val: 8532, colKey: 'hundreds' },
+          { val: 47093, colKey: 'tens' },
+          { val: 19457, colKey: 'ones' },
+        ];
   const pick = samples[seed % samples.length];
-  const digit = Math.floor(pick.val / PLACE_COLS[pick.col].step) % 10;
-  const correct = digit * PLACE_COLS[pick.col].step;
-  const distractors = Array.from(
-    new Set([
-      digit,
-      digit * 10,
-      digit * 100,
-      digit * 1000,
-      digit * 10000,
-    ]),
-  )
+  const col = PLACE_COLS.find((c) => c.key === pick.colKey) ?? PLACE_COLS[PLACE_COLS.length - 1];
+  const digit = getDigitForCol(pick.val, col);
+  const correct = digit * col.step;
+  const candidateFactors = maxCols === 7 ? [1, 10, 100, 1000, 10000, 100000, 1000000] : [1, 10, 100, 1000, 10000];
+  const distractors = Array.from(new Set(candidateFactors.map((f) => digit * f)))
     .filter((v) => v !== correct && v > 0)
+    .sort((a, b) => Math.abs(a - correct) - Math.abs(b - correct))
     .slice(0, 3);
   const options = [correct, ...distractors].sort((a, b) => a - b);
 
@@ -231,21 +275,28 @@ function generateChallenge(seed: number): ChallengeItem {
     id: seed,
     kind: 'digit-value',
     targetValue: correct,
-    highlightColIndex: pick.col,
+    sampleValue: pick.val,
+    highlightColKey: col.key,
     options,
     promptBm: `Apakah nilai digit bagi digit ${digit} yang bertanda dalam nombor ${formatSpacedNumber(pick.val)}?`,
     promptEn: `What is the digit value of the highlighted digit ${digit} in ${formatSpacedNumber(pick.val)}?`,
-    hintBm: `Digit ${digit} berada pada nilai tempat ${PLACE_COLS[pick.col].bm} (× ${formatSpacedNumber(PLACE_COLS[pick.col].step)}).`,
-    hintEn: `Digit ${digit} is in the ${PLACE_COLS[pick.col].en} place (× ${formatSpacedNumber(PLACE_COLS[pick.col].step)}).`,
+    hintBm: `Digit ${digit} berada pada nilai tempat ${col.bm} (× ${formatSpacedNumber(col.step)}).`,
+    hintEn: `Digit ${digit} is in the ${col.en} place (× ${formatSpacedNumber(col.step)}).`,
   };
 }
 
 export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
-  const [value, setValue] = useState<number>(() => getPresetValue(initialPreset));
+  const optionalApp = useOptionalApp();
+  const [maxCols, setMaxCols] = useState<RangeMode>(() => getDefaultMaxCols(initialPreset));
+  const [value, setValue] = useState<number>(() =>
+    clampValue(getPresetValue(initialPreset), getMaxForCols(getDefaultMaxCols(initialPreset)))
+  );
   const [expandedType, setExpandedType] = useState<'digit' | 'place'>('digit');
   const [mode, setMode] = useState<'explore' | 'challenge'>('explore');
   const [challengeSeed, setChallengeSeed] = useState(0);
-  const [challenge, setChallenge] = useState<ChallengeItem>(() => generateChallenge(0));
+  const [challenge, setChallenge] = useState<ChallengeItem>(() =>
+    generateChallenge(0, getDefaultMaxCols(initialPreset))
+  );
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [showHint, setShowHint] = useState(false);
@@ -255,36 +306,54 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
 
   useEffect(() => {
     if (initialPreset !== undefined) {
-      setValue(getPresetValue(initialPreset));
+      const nextCols = getDefaultMaxCols(initialPreset);
+      setMaxCols(nextCols);
+      setValue(clampValue(getPresetValue(initialPreset), getMaxForCols(nextCols)));
+      setChallenge(generateChallenge(0, nextCols));
+      setChallengeSeed(0);
+      setSelectedOption(null);
+      setFeedback('idle');
     }
   }, [initialPreset]);
 
-  const digits = PLACE_COLS.map((col) => Math.floor(value / col.step) % 10);
+  const activeCols = maxCols === 7 ? PLACE_COLS : PLACE_COLS.slice(2);
+  const maxValue = getMaxForCols(maxCols);
+  const digits = activeCols.map((col) => getDigitForCol(value, col));
+
+  const switchRangeMode = (nextCols: RangeMode) => {
+    const nextMax = getMaxForCols(nextCols);
+    setMaxCols(nextCols);
+    setValue((prev) => clampValue(prev, nextMax));
+    setChallenge(generateChallenge(challengeSeed, nextCols));
+    setSelectedOption(null);
+    setFeedback('idle');
+  };
 
   const adjustBy = (delta: number) => {
-    setValue((prev) => clampValue(prev + delta));
+    setValue((prev) => clampValue(prev + delta, maxValue));
     setFeedback('idle');
   };
 
   const handleSetDigit = (colIndex: number, nextDigit: number) => {
+    const col = activeCols[colIndex];
+    if (!col) return;
     const clampedDigit = Math.max(0, Math.min(9, nextDigit));
     const currentDigit = digits[colIndex];
-    const diff = (clampedDigit - currentDigit) * PLACE_COLS[colIndex].step;
-    setValue((prev) => clampValue(prev + diff));
+    const diff = (clampedDigit - currentDigit) * col.step;
+    setValue((prev) => clampValue(prev + diff, maxValue));
     setFeedback('idle');
   };
 
   const startNextChallenge = () => {
     const nextSeed = challengeSeed + 1;
-    const next = generateChallenge(nextSeed);
+    const next = generateChallenge(nextSeed, maxCols);
     setChallengeSeed(nextSeed);
     setChallenge(next);
     setSelectedOption(null);
     setFeedback('idle');
     setShowHint(false);
-    if (next.kind === 'digit-value') {
-      const valMatch = [24685, 63914, 8532, 47093, 19457][nextSeed % 5];
-      setValue(valMatch);
+    if (next.kind === 'digit-value' && next.sampleValue !== undefined) {
+      setValue(clampValue(next.sampleValue, maxValue));
     } else {
       setValue(0);
     }
@@ -292,23 +361,50 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
 
   const checkChallenge = () => {
     if (feedback === 'correct') return;
+    const skillId = maxCols === 7 ? 'place_value_10m' : 'place_value_100k';
     if (challenge.kind === 'build') {
-      if (value === challenge.targetValue) {
-        setFeedback('correct');
-        setScore((s) => s + 1);
-      } else {
-        setFeedback('wrong');
-      }
+      const ok = value === challenge.targetValue;
+      setFeedback(ok ? 'correct' : 'wrong');
+      if (ok) setScore((s) => s + 1);
+      optionalApp?.recordSkillAttempt({
+        skillId,
+        questionId: `pv-lab-build-${challenge.targetValue}`,
+        correct: ok,
+        hintLevel: showHint ? 1 : 0,
+        usedVisualStrategy: true,
+        errorType: ok ? undefined : 'place_value',
+      });
     } else {
       if (selectedOption === null) return;
-      if (selectedOption === challenge.targetValue) {
-        setFeedback('correct');
-        setScore((s) => s + 1);
-      } else {
-        setFeedback('wrong');
-      }
+      const ok = selectedOption === challenge.targetValue;
+      setFeedback(ok ? 'correct' : 'wrong');
+      if (ok) setScore((s) => s + 1);
+      optionalApp?.recordSkillAttempt({
+        skillId,
+        questionId: `pv-lab-digit-${challenge.sampleValue ?? challenge.targetValue}-${challenge.highlightColKey ?? 'col'}`,
+        correct: ok,
+        hintLevel: showHint ? 1 : 0,
+        usedVisualStrategy: true,
+        errorType: ok ? undefined : 'place_value',
+      });
     }
   };
+
+  // Digit-by-digit guided scaffold for wrong challenge attempts
+  const digitMismatchTips: string[] =
+    feedback === 'wrong' && challenge.kind === 'build'
+      ? activeCols
+          .map((col, idx) => {
+            const yours = digits[idx];
+            const target = getDigitForCol(challenge.targetValue, col);
+            if (yours === target) return null;
+            const colName = lang === 'bm' ? col.bm : col.en;
+            return lang === 'bm'
+              ? `Semak lajur ${colName}: kamu letak ${yours}, sasaran ialah ${target}.`
+              : `Check the ${colName} column: you have ${yours}, target is ${target}.`;
+          })
+          .filter((msg): msg is string => msg !== null)
+      : [];
 
   const t =
     lang === 'bm'
@@ -318,7 +414,7 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
           challengeTab: 'Cabaran Mini',
           presets: 'Praset Tahun:',
           yearLabel: 'Tahun',
-          numberInputLabel: 'Nombor Semasa (0 – 99 999)',
+          numberInputLabel: `Nombor Semasa (0 – ${formatSpacedNumber(maxValue)})`,
           inWords: 'Dalam Perkataan',
           expandedTitle: 'Cerakinan Nombor',
           byDigitValue: 'Nilai Digit',
@@ -340,7 +436,7 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
           challengeTab: 'Mini Challenge',
           presets: 'Year Presets:',
           yearLabel: 'Year',
-          numberInputLabel: 'Current Number (0 – 99 999)',
+          numberInputLabel: `Current Number (0 – ${formatSpacedNumber(maxValue)})`,
           inWords: 'In Words',
           expandedTitle: 'Number Partitioning (Expanded Form)',
           byDigitValue: 'Digit Value',
@@ -357,15 +453,21 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
           decrease: 'Decrease',
         };
 
-  const digitExpanded = PLACE_COLS.map((col, idx) => {
-    const val = digits[idx] * col.step;
-    return formatSpacedNumber(val);
-  }).join(' + ');
+  const digitExpanded = activeCols
+    .map((col, idx) => {
+      const val = digits[idx] * col.step;
+      return formatSpacedNumber(val);
+    })
+    .join(' + ');
 
-  const placeExpanded = PLACE_COLS.map((col, idx) => {
-    const label = lang === 'bm' ? col.bm.toLowerCase() : col.en.toLowerCase();
-    return `${digits[idx]} ${label}`;
-  }).join(' + ');
+  const placeExpanded = activeCols
+    .map((col, idx) => {
+      const label = lang === 'bm' ? col.bm.toLowerCase() : col.en.toLowerCase();
+      return `${digits[idx]} ${label}`;
+    })
+    .join(' + ');
+
+  const svgWidth = activeCols.length * 120;
 
   return (
     <section
@@ -394,8 +496,8 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
             type="button"
             onClick={() => {
               setMode('challenge');
-              if (challenge.kind === 'digit-value') {
-                setValue(24685);
+              if (challenge.kind === 'digit-value' && challenge.sampleValue !== undefined) {
+                setValue(clampValue(challenge.sampleValue, maxValue));
               }
             }}
             aria-pressed={mode === 'challenge'}
@@ -489,9 +591,25 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
               </div>
             )}
             {feedback === 'wrong' && (
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--danger)] bg-[var(--danger-soft)] rounded-lg px-3 py-2 border border-[var(--danger)]">
-                <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{t.wrongMsg}</span>
+              <div className="space-y-2 text-sm font-semibold text-[var(--danger)] bg-[var(--danger-soft)] rounded-lg px-3 py-2.5 border border-[var(--danger)]">
+                <div className="flex items-center gap-2">
+                  <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t.wrongMsg}</span>
+                </div>
+                {digitMismatchTips.length > 0 && (
+                  <ul className="list-disc pl-6 space-y-1 text-xs font-medium text-[var(--text-primary)]">
+                    {digitMismatchTips.slice(0, 3).map((tip) => (
+                      <li key={tip}>{tip}</li>
+                    ))}
+                  </ul>
+                )}
+                {challenge.kind === 'digit-value' && selectedOption !== null && (
+                  <p className="pl-6 text-xs font-medium text-[var(--text-primary)]">
+                    {lang === 'bm'
+                      ? `Pilihan kamu ialah ${formatSpacedNumber(selectedOption)}. Semak kedudukan digit bertanda dan darabkan dengan nilai tempatnya.`
+                      : `You picked ${formatSpacedNumber(selectedOption)}. Check the highlighted column and multiply the digit by its place value.`}
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -509,8 +627,14 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
               <button
                 key={preset.year}
                 type="button"
-                onClick={() => setValue(preset.value)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors tabular-nums ${
+                onClick={() => {
+                  const neededCols: RangeMode = preset.value > 99999 ? 7 : maxCols;
+                  if (neededCols !== maxCols) {
+                    setMaxCols(neededCols);
+                  }
+                  setValue(clampValue(preset.value, getMaxForCols(neededCols)));
+                }}
+                className={`min-h-[44px] px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors tabular-nums ${
                   value === preset.value
                     ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] border-[var(--brand-primary)]'
                     : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
@@ -520,7 +644,33 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5 gap-0.5">
+              <button
+                type="button"
+                aria-pressed={maxCols === 5}
+                onClick={() => switchRangeMode(5)}
+                className={`min-h-[36px] px-2.5 py-1 rounded-md text-[11px] font-bold tabular-nums transition-colors ${
+                  maxCols === 5
+                    ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {lang === 'bm' ? 'Hingga 99 999' : 'Up to 99,999'}
+              </button>
+              <button
+                type="button"
+                aria-pressed={maxCols === 7}
+                onClick={() => switchRangeMode(7)}
+                className={`min-h-[36px] px-2.5 py-1 rounded-md text-[11px] font-bold tabular-nums transition-colors ${
+                  maxCols === 7
+                    ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {lang === 'bm' ? 'Hingga 10 000 000' : 'Up to 10,000,000'}
+              </button>
+            </div>
             <label htmlFor={inputId} className="sr-only">
               {t.numberInputLabel}
             </label>
@@ -528,10 +678,10 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
               id={inputId}
               type="number"
               min={0}
-              max={99999}
+              max={maxValue}
               value={value}
-              onChange={(e) => setValue(clampValue(Number(e.target.value)))}
-              className="w-28 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-sm font-bold tabular-nums text-[var(--text-primary)]"
+              onChange={(e) => setValue(clampValue(Number(e.target.value), maxValue))}
+              className="w-32 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-sm font-bold tabular-nums text-[var(--text-primary)]"
             />
             <button
               type="button"
@@ -566,28 +716,32 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
         </div>
       </div>
 
-      {/* 5-Column Place-Value Chart with + / - Controls */}
-      <div className="grid grid-cols-5 gap-1.5 sm:gap-3 mb-5">
-        {PLACE_COLS.map((col, idx) => {
+      {/* Dynamic 5- or 7-Column Place-Value Chart with + / - Controls */}
+      <div
+        className={`grid gap-1.5 sm:gap-2.5 mb-5 ${
+          maxCols === 7 ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-5'
+        }`}
+      >
+        {activeCols.map((col, idx) => {
           const digit = digits[idx];
           const isHighlighted =
             mode === 'challenge' &&
             challenge.kind === 'digit-value' &&
-            challenge.highlightColIndex === idx;
+            challenge.highlightColKey === col.key;
           const colName = lang === 'bm' ? col.bm : col.en;
           const shortName = lang === 'bm' ? col.shortBm : col.shortEn;
 
           return (
             <div
               key={col.key}
-              className={`rounded-xl border p-2 sm:p-3 flex flex-col items-center text-center transition-colors ${
+              className={`rounded-xl border p-2 sm:p-2.5 flex flex-col items-center text-center transition-colors ${
                 isHighlighted
                   ? 'border-2 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)]'
               }`}
             >
               <span
-                className="text-[10px] sm:text-xs font-bold uppercase tracking-tight leading-tight mb-1"
+                className="text-[10px] sm:text-[11px] font-bold uppercase tracking-tight leading-tight mb-1"
                 style={{ color: isHighlighted ? 'var(--accent-amber)' : 'var(--text-secondary)' }}
               >
                 <span className="sm:hidden">{shortName}</span>
@@ -597,9 +751,9 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
               <button
                 type="button"
                 onClick={() => adjustBy(col.step)}
-                disabled={value + col.step > 99999}
+                disabled={value + col.step > maxValue}
                 aria-label={`${t.increase} ${colName}`}
-                className="w-full py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)] disabled:opacity-40"
+                className="min-h-[44px] w-full py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)] disabled:opacity-40"
               >
                 +
               </button>
@@ -613,7 +767,7 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
                 onClick={() => adjustBy(-col.step)}
                 disabled={value - col.step < 0}
                 aria-label={`${t.decrease} ${colName}`}
-                className="w-full py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] disabled:opacity-40"
+                className="min-h-[44px] w-full py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] disabled:opacity-40"
               >
                 −
               </button>
@@ -637,18 +791,19 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
       </div>
 
       {/* Base-10 Visual Blocks SVG */}
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 sm:p-4 mb-5">
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 sm:p-4 mb-5 overflow-x-auto">
         <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
           {t.visualTitle}
         </div>
         <svg
-          viewBox="0 0 600 185"
-          className="w-full h-auto block"
+          viewBox={`0 0 ${svgWidth} 185`}
+          className="w-full h-auto block min-w-[520px]"
           role="img"
           aria-label={`${t.visualTitle}: ${formatSpacedNumber(value)}`}
         >
-          {PLACE_COLS.map((col, colIdx) => {
+          {activeCols.map((col, colIdx) => {
             const count = digits[colIdx];
+            const renderCount = Math.min(count, 9);
             const xBase = colIdx * 120;
             const colLabel = lang === 'bm' ? col.bm : col.en;
             return (
@@ -667,7 +822,7 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
                   x={60}
                   y={21}
                   textAnchor="middle"
-                  fontSize="10.5"
+                  fontSize="10"
                   fontWeight="700"
                   fill="var(--text-secondary)"
                 >
@@ -677,7 +832,7 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
                   x={60}
                   y={170}
                   textAnchor="middle"
-                  fontSize="11"
+                  fontSize="10.5"
                   fontWeight="700"
                   fill="var(--text-primary)"
                 >
@@ -685,12 +840,52 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
                 </text>
 
                 {/* Render up to 9 visual manipulatives inside column */}
-                {Array.from({ length: count }).map((_, itemIdx) => {
+                {Array.from({ length: renderCount }).map((_, itemIdx) => {
                   const row = Math.floor(itemIdx / 3);
                   const colPos = itemIdx % 3;
                   const bx = 18 + colPos * 30;
                   const by = 34 + row * 38;
 
+                  if (col.key === 'millions') {
+                    return (
+                      <g key={itemIdx} transform={`translate(${bx}, ${by})`}>
+                        <rect x={2} y={4} width={24} height={24} rx={5} fill={col.color} opacity={0.92} />
+                        <rect
+                          x={5}
+                          y={0}
+                          width={24}
+                          height={24}
+                          rx={5}
+                          fill={col.color}
+                          stroke="#FFFFFF"
+                          strokeWidth={1}
+                        />
+                        <text x={17} y={15} textAnchor="middle" fontSize="8" fontWeight="800" fill="#FFFFFF">
+                          1M
+                        </text>
+                      </g>
+                    );
+                  }
+                  if (col.key === 'hundredThousands') {
+                    return (
+                      <g key={itemIdx} transform={`translate(${bx}, ${by})`}>
+                        <rect x={2} y={4} width={24} height={22} rx={4} fill={col.color} opacity={0.9} />
+                        <rect
+                          x={5}
+                          y={0}
+                          width={24}
+                          height={22}
+                          rx={4}
+                          fill={col.color}
+                          stroke="#FFFFFF"
+                          strokeWidth={1}
+                        />
+                        <text x={17} y={14} textAnchor="middle" fontSize="7" fontWeight="700" fill="#FFFFFF">
+                          100k
+                        </text>
+                      </g>
+                    );
+                  }
                   if (col.key === 'tenThousands') {
                     return (
                       <g key={itemIdx} transform={`translate(${bx}, ${by})`}>
@@ -786,6 +981,18 @@ export function PlaceValueLab({ lang, initialPreset }: PlaceValueLabProps) {
                     />
                   );
                 })}
+                {count > 9 && (
+                  <text
+                    x={60}
+                    y={151}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight="800"
+                    fill={col.color}
+                  >
+                    +{count - 9}
+                  </text>
+                )}
               </g>
             );
           })}

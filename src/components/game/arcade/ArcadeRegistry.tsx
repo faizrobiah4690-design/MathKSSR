@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { ARCADE_GAMES, getArcadeGameById } from '../../../data/arcadeCatalog';
+import { getSkillForArcadeId } from '../../../data/skillGraph';
 import type {
   ArcadeDifficulty,
   ArcadeGameId,
@@ -70,7 +71,7 @@ const LAZY_ARCADE_GAMES: Record<
 };
 
 export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
-  const { lang, t, progress, recordArcadeResult } = useApp();
+  const { lang, t, progress, recordArcadeResult, recordSkillAttempt, clearActiveSession } = useApp();
   const game = getArcadeGameById(gameId) ?? ARCADE_GAMES[0]!;
   const LazyGame = LAZY_ARCADE_GAMES[game.id];
 
@@ -126,6 +127,17 @@ export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
         xpReward: game.xpBase,
       });
 
+      const mappedSkill = getSkillForArcadeId(game.id);
+      if (mappedSkill) {
+        recordSkillAttempt({
+          skillId: mappedSkill.id,
+          questionId: `arcade:${game.id}:${runKey}`,
+          correct: result.stars >= 2,
+          hintLevel: 0,
+        });
+      }
+      clearActiveSession(`arcade:${game.id}`);
+
       playStageVictory(progress.quest.soundEnabled);
       setScore(result.score);
       setSummary({
@@ -137,7 +149,15 @@ export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
         stats: result.stats,
       });
     },
-    [game.id, game.xpBase, progress.quest.soundEnabled, recordArcadeResult, runKey]
+    [
+      clearActiveSession,
+      game.id,
+      game.xpBase,
+      progress.quest.soundEnabled,
+      recordArcadeResult,
+      recordSkillAttempt,
+      runKey,
+    ]
   );
 
   return (

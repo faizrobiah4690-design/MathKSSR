@@ -287,8 +287,8 @@ export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
       en: 'Wooden base-ten blocks representing ones, tens, hundreds, and thousands.',
     },
     videoCaption: {
-      bm: 'Klip gerak perlahan dadu dilambung — setiap muka bernilai 1 hingga 6 membina kemahiran mengira dan nilai nombor.',
-      en: 'Slow-motion dice roll clip — faces 1 through 6 illustrate counting, number combinations, and chance.',
+      bm: 'Klip pilihan (konteks dunia sebenar): dadu dilambung dalam gerak perlahan — muka bernilai 1 hingga 6 untuk meneroka nombor rawak dan kebarangkalian.',
+      en: 'Optional real-world clip: slow-motion dice roll — faces 1 to 6 illustrate random numbers, counting, and chance.',
     },
     realWorldNote: {
       bm: 'Di dalam kelas, blok asas sepuluh membantu murid melihat hubungan antara 10 sa dengan 1 puluh dan 100 sa dengan 1 ratus secara visual.',
@@ -307,8 +307,8 @@ export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
       en: 'Two slices of pizza on a plate illustrating equal parts of a whole.',
     },
     videoCaption: {
-      bm: 'Klip memotong kek kepada bahagian sama besar — asas konsep pengangka dan penyebut dalam pecahan.',
-      en: 'Cake-cutting clip showing equal shares — the real-world foundation of numerators and denominators.',
+      bm: 'Klip pilihan (konteks dunia sebenar): memotong kek hari jadi kepada kepingan — asas visual berkongsi bahagian sama besar dalam pecahan.',
+      en: 'Optional real-world clip: slicing a birthday cake — a visual reminder of equal shares when introducing fractions.',
     },
     realWorldNote: {
       bm: 'Apabila sekeping pizza atau sebiji kek dipotong kepada 8 bahagian sama besar, setiap potong ialah 1/8 dan 2 potong bersamaan 2/8 atau 1/4.',
@@ -327,8 +327,8 @@ export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
       en: 'A Malaysian 10 sen coin issued by Bank Negara Malaysia featuring the hibiscus motif.',
     },
     videoCaption: {
-      bm: 'Klip syiling logam berputar — mengukuhkan kemahiran mengenal nilai wang, menukar unit dan mengira jumlah.',
-      en: 'Close-up coin clip — reinforcing coin values, currency conversion, and counting totals.',
+      bm: 'Klip pilihan (konteks dunia sebenar): koleksi syiling logam AS (contoh perbandingan sejarah sahaja; latihan wang kita guna RM & sen Malaysia).',
+      en: 'Optional real-world clip: historical US coins shown for counting context only (all practice tasks use Malaysian RM & sen).',
     },
     realWorldNote: {
       bm: 'Di Malaysia, 100 sen bersamaan RM1.00. Menggabungkan syiling 10 sen, 20 sen dan 50 sen melatih pengiraan wang dan baki di kantin sekolah.',
@@ -347,8 +347,8 @@ export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
       en: 'An analog tower clock face displaying hour and minute hands with numerals.',
     },
     videoCaption: {
-      bm: 'Klip jam bandul klasik yang berdetik — memerhati pergerakan sekata untuk memahami saat, minit dan tempoh masa.',
-      en: 'Pendulum wall clock clip — observing steady ticks to understand seconds, minutes, and elapsed duration.',
+      bm: 'Klip pilihan (konteks dunia sebenar): jam bandul klasik yang berdetik — pergerakan jarum sekata untuk merasa aliran saat dan minit.',
+      en: 'Optional real-world clip: ticking pendulum clock — steady motion helps children sense seconds and minutes.',
     },
     realWorldNote: {
       bm: 'Jarum minit bergerak 60 senggatan kecil untuk melengkapkan 1 jam penuh, manakala sistem 24 jam membantu jadual perjalanan tanpa kekeliruan pagi dan petang.',
@@ -367,8 +367,8 @@ export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
       en: 'A 250-millilitre graduated glass cylinder used to measure liquid volume.',
     },
     videoCaption: {
-      bm: 'Klip aktiviti pengukuran berulang di makmal — kepentingan ketepatan unit piawai dan bacaan senggatan.',
-      en: 'Repeated lab measurement clip — showing why standard metric units and careful scale readings matter.',
+      bm: 'Klip pilihan (konteks dunia sebenar): demo aktiviti mengukur berulang — mengingatkan kita mengapa unit piawai membantu bacaan lebih tepat.',
+      en: 'Optional real-world clip: repeated measuring demo — shows why standard units keep readings consistent.',
     },
     realWorldNote: {
       bm: 'Dalam ukuran metrik, 1 liter bersamaan 1 000 mililiter, 1 kilogram bersamaan 1 000 gram, dan 1 meter bersamaan 100 sentimeter.',
@@ -387,8 +387,8 @@ export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
       en: 'A colourful puzzle cube composed of smaller three-dimensional unit cubes.',
     },
     videoCaption: {
-      bm: 'Klip putaran kiub tiga dimensi — menggambarkan muka segi empat sama, bucu, tepi dan isi padu kubus 3×3×3.',
-      en: 'Rotating puzzle cube clip — visualising square faces, vertices, edges, and the volume of a 3×3×3 cube.',
+      bm: 'Klip pilihan (konteks dunia sebenar): kiub teka-teki 3×3×3 diputar — melihat muka rata segi empat sama dan bucu pada objek sebenar.',
+      en: 'Optional real-world clip: turning a 3×3×3 puzzle cube — spotting square faces, edges, and corners on a real 3D object.',
     },
     realWorldNote: {
       bm: 'Sebuah kiub 3×3×3 terbina daripada 27 unit kubus kecil (3 × 3 × 3 = 27) dan mempunyai 6 muka rata berbentuk segi empat sama.',
@@ -407,8 +407,8 @@ export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
       en: 'A wooden chessboard with column and row grid squares for locating coordinates.',
     },
     videoCaption: {
-      bm: 'Klip pembinaan jarak menggunakan pembaris dan jangka lukis — menghubungkan koordinat paksi dengan nisbah panjang.',
-      en: 'Ruler-and-compass construction clip — connecting axis distances with proportional ratios.',
+      bm: 'Klip pilihan (konteks dunia sebenar): pembinaan geometri dengan pembaris dan jangka lukis — contoh mengukur jarak pada satah.',
+      en: 'Optional real-world clip: ruler-and-compass geometry — an example of marking equal distances on a plane.',
     },
     realWorldNote: {
       bm: 'Sama seperti petak papan catur atau peta bandar, setiap titik pada satah Cartes sukuan pertama ditulis sebagai pasangan tertib (x, y) dari asalan (0, 0).',
@@ -427,8 +427,8 @@ export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
       en: 'Metric grid graph paper used for plotting bar charts and data distributions.',
     },
     videoCaption: {
-      bm: 'Klip aliran kenderaan di persimpangan jalan — contoh pengumpulan data kekerapan sebenar untuk carta palang dan purata.',
-      en: 'Road intersection traffic clip — a real-world example of tallying frequencies for bar charts and averages.',
+      bm: 'Klip pilihan (konteks dunia sebenar): aliran kenderaan di persimpangan — contoh situasi untuk mengumpul data kekerapan dalam jadual.',
+      en: 'Optional real-world clip: intersection traffic flow — a real scene where you can tally vehicle counts into a frequency table.',
     },
     realWorldNote: {
       bm: 'Mengira bilangan jenis kenderaan yang lalu dalam 5 minit menghasilkan jadual kekerapan yang boleh dipersembahkan sebagai piktograf, carta palang atau carta pai.',

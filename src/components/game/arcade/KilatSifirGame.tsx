@@ -1,4 +1,4 @@
-import { CheckCircle2, Flame, Timer, XCircle, Zap } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, Lightbulb, Timer, XCircle, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generateKilatQuestion, type KilatQuestion } from '../../../data/logicGamesEngine';
 import { pickText } from '../../../i18n/ui';
@@ -41,6 +41,37 @@ const CATEGORY_LABELS: Record<KilatQuestion['category'], BilingualText> = {
   square: { bm: 'Kuasa Dua', en: 'Square' },
 };
 
+const STRATEGY_HINTS: Record<KilatQuestion['category'], BilingualText> = {
+  add: {
+    bm: 'Strategi: Buat 10 dahulu, kemudian tambah baki nombor.',
+    en: 'Strategy: Make 10 first, then add the leftover amount.',
+  },
+  sub: {
+    bm: 'Strategi: Buat 10 dahulu atau kira naik dari nombor kecil ke nombor besar.',
+    en: 'Strategy: Make 10 first or count up from the smaller number.',
+  },
+  mul: {
+    bm: 'Strategi: Pecah sifir kepada 5× + baki (cth: 7×6 = 5×6 + 2×6).',
+    en: 'Strategy: Split the times table into 5× + the rest (e.g. 7×6 = 5×6 + 2×6).',
+  },
+  div: {
+    bm: 'Strategi: Fikir sifir terbalik — apakah nombor × pembahagi memberi nilai ini?',
+    en: 'Strategy: Think multiplication in reverse — what × divisor equals this?',
+  },
+  bodmas: {
+    bm: 'Strategi: Selesaikan Darab/Bahagi dahulu sebelum Tambah/Tolak.',
+    en: 'Strategy: Solve Multiply/Divide first before Add/Subtract.',
+  },
+  percent: {
+    bm: 'Strategi: Cari 10% dahulu (bahagi 10), kemudian darab mengikut peratus.',
+    en: 'Strategy: Find 10% first (divide by 10), then scale up.',
+  },
+  square: {
+    bm: 'Strategi: Kuasa dua bermaksud darab nombor dengan dirinya sendiri.',
+    en: 'Strategy: Squaring means multiplying the number by itself.',
+  },
+};
+
 function getMultiplier(streak: number): number {
   if (streak >= 6) return 4;
   if (streak >= 4) return 3;
@@ -66,7 +97,8 @@ export function KilatSifirGame({
   const [answeredCount, setAnsweredCount] = useState(0);
   const [timeLeft, setTimeLeft] = useState(BLITZ_SECONDS);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [feedbackState, setFeedbackState] = useState<'idle' | 'correct' | 'wrong'>('idle');
+  const [disabledWrongIdxs, setDisabledWrongIdxs] = useState<number[]>([]);
+  const [feedbackState, setFeedbackState] = useState<'idle' | 'correct' | 'retry' | 'wrong'>('idle');
   const [finished, setFinished] = useState(false);
 
   const advanceTimerRef = useRef<number | null>(null);
@@ -101,6 +133,7 @@ export function KilatSifirGame({
       setAnsweredCount(0);
       setTimeLeft(BLITZ_SECONDS);
       setSelectedIdx(null);
+      setDisabledWrongIdxs([]);
       setFeedbackState('idle');
       setFinished(false);
     },
@@ -210,11 +243,36 @@ export function KilatSifirGame({
     onScoreChange(score, label);
   }, [score, mode, qIndex, timeLeft, onScoreChange]);
 
+  const handleNextCalm = useCallback(() => {
+    clearAdvanceTimer();
+    if (mode === 'calm' && statsRef.current.answeredCount >= CALM_TOTAL) {
+      finishGame(statsRef.current);
+      return;
+    }
+    setSelectedIdx(null);
+    setDisabledWrongIdxs([]);
+    setFeedbackState('idle');
+    setQIndex((prev) => prev + 1);
+  }, [clearAdvanceTimer, finishGame, mode]);
+
   const handleAnswer = useCallback(
     (optionIdx: number) => {
-      if (finished || feedbackState !== 'idle') return;
+      if (finished) return;
+      if (feedbackState === 'correct' || feedbackState === 'wrong') return;
+      if (disabledWrongIdxs.includes(optionIdx)) return;
+
       const isRight = optionIdx === currentQuestion.correctIndex;
       setSelectedIdx(optionIdx);
+
+      // Calm Mode: 1st wrong answer disables that option, shows a Strategy Hint, allows 1 retry!
+      if (mode === 'calm' && !isRight && disabledWrongIdxs.length === 0) {
+        setDisabledWrongIdxs([optionIdx]);
+        setFeedbackState('retry');
+        setStreak(0);
+        playGentleNudge(soundEnabled);
+        return;
+      }
+
       setFeedbackState(isRight ? 'correct' : 'wrong');
 
       const nextAnswered = answeredCount + 1;
@@ -249,13 +307,19 @@ export function KilatSifirGame({
       };
       statsRef.current = snapshot;
 
-      const delayMs = isRight ? 420 : 1050;
+      // Calm Mode: on 2nd wrong attempt, DO NOT auto-advance — wait for manual Next button!
+      if (mode === 'calm' && !isRight) {
+        return;
+      }
+
+      const delayMs = isRight ? 520 : 1050;
       advanceTimerRef.current = window.setTimeout(() => {
         if (mode === 'calm' && nextAnswered >= CALM_TOTAL) {
           finishGame(snapshot);
           return;
         }
         setSelectedIdx(null);
+        setDisabledWrongIdxs([]);
         setFeedbackState('idle');
         setQIndex((prev) => prev + 1);
       }, delayMs);
@@ -263,6 +327,7 @@ export function KilatSifirGame({
     [
       finished,
       feedbackState,
+      disabledWrongIdxs,
       currentQuestion.correctIndex,
       answeredCount,
       correctCount,
@@ -278,7 +343,7 @@ export function KilatSifirGame({
   // Keyboard shortcuts 1-4
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (finished || feedbackState !== 'idle') return;
+      if (finished) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -289,17 +354,23 @@ export function KilatSifirGame({
       ) {
         return;
       }
+      if (mode === 'calm' && feedbackState === 'wrong' && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        handleNextCalm();
+        return;
+      }
+      if (feedbackState !== 'idle' && feedbackState !== 'retry') return;
       if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
         e.preventDefault();
         const idx = Number(e.key) - 1;
-        if (idx >= 0 && idx < currentQuestion.options.length) {
+        if (idx >= 0 && idx < currentQuestion.options.length && !disabledWrongIdxs.includes(idx)) {
           handleAnswer(idx);
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [finished, feedbackState, currentQuestion.options.length, handleAnswer]);
+  }, [finished, feedbackState, mode, disabledWrongIdxs, currentQuestion.options.length, handleAnswer, handleNextCalm]);
 
   const multiplier = getMultiplier(streak);
   const progressRatio =
@@ -349,7 +420,11 @@ export function KilatSifirGame({
               }`}
             >
               <Timer aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>{lang === 'bm' ? 'Cabaran 60 Saat' : '60s Blitz'}</span>
+              <span>
+                {lang === 'bm'
+                  ? 'Cabaran Laju (Pilihan selepas tepat)'
+                  : 'Speed Challenge (Optional after accuracy)'}
+              </span>
             </button>
           </div>
 
@@ -446,8 +521,16 @@ export function KilatSifirGame({
           {currentQuestion.options.map((opt, idx) => {
             const isSelected = selectedIdx === idx;
             const isCorrect = idx === currentQuestion.correctIndex;
-            const showCorrect = feedbackState !== 'idle' && isCorrect;
-            const showWrong = feedbackState === 'wrong' && isSelected && !isCorrect;
+            const isDisabledWrong = disabledWrongIdxs.includes(idx);
+            const showCorrect =
+              (feedbackState === 'correct' || feedbackState === 'wrong') && isCorrect;
+            const showWrong =
+              (feedbackState === 'wrong' && isSelected && !isCorrect) || isDisabledWrong;
+            const tileDisabled =
+              finished ||
+              isDisabledWrong ||
+              feedbackState === 'correct' ||
+              feedbackState === 'wrong';
 
             let borderClass = 'border-[var(--border-subtle)] border-b-[var(--brand-primary)]';
             let bgColor = 'var(--bg-subtle)';
@@ -467,11 +550,11 @@ export function KilatSifirGame({
               <button
                 key={`${currentQuestion.id}-${idx}`}
                 type="button"
-                disabled={finished || feedbackState !== 'idle'}
+                disabled={tileDisabled}
                 onClick={() => handleAnswer(idx)}
                 style={{ backgroundColor: bgColor, color: textColor }}
                 className={`quest-btn-3d relative flex min-h-[68px] min-w-0 items-center justify-center rounded-2xl border px-4 py-3 font-display text-2xl font-extrabold tabular-nums disabled:cursor-default sm:min-h-[76px] sm:text-3xl ${borderClass} ${
-                  showWrong ? 'quest-nudge' : ''
+                  showWrong ? 'quest-nudge opacity-60 line-through' : ''
                 }`}
               >
                 <span className="absolute top-2 left-2.5 inline-flex h-5 w-5 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[10px] font-bold text-[var(--text-secondary)]">
@@ -495,8 +578,8 @@ export function KilatSifirGame({
           })}
         </div>
 
-        {/* Feedback Line */}
-        <div className="mt-3 flex min-h-[42px] items-center justify-between gap-2 text-xs sm:text-sm">
+        {/* Feedback Line & Calm Strategy Hint */}
+        <div className="mt-3 flex min-h-[48px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between text-xs sm:text-sm">
           {feedbackState === 'correct' && (
             <p className="quest-pop font-bold text-[var(--brand-strong)]">
               {lang === 'bm'
@@ -504,18 +587,53 @@ export function KilatSifirGame({
                 : `Correct! +${10 * multiplier} pts (${pickText(currentQuestion.explanation, lang)})`}
             </p>
           )}
+          {feedbackState === 'retry' && (
+            <div className="quest-pop flex w-full items-start gap-2 rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2.5 text-[var(--text-primary)]">
+              <Lightbulb aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
+              <div className="space-y-0.5">
+                <div className="font-extrabold text-[var(--accent-amber)]">
+                  {lang === 'bm'
+                    ? 'Cuba sekali lagi! Jawapan belum didedahkan.'
+                    : 'Try once more! The answer is still hidden.'}
+                </div>
+                <p className="text-xs leading-relaxed">
+                  {pickText(STRATEGY_HINTS[currentQuestion.category], lang)}
+                </p>
+              </div>
+            </div>
+          )}
           {feedbackState === 'wrong' && (
-            <p className="quest-pop font-bold text-[var(--danger)]">
-              {lang === 'bm'
-                ? `Hampir! Jawapan: ${pickText(currentQuestion.explanation, lang)}`
-                : `Almost! Answer: ${pickText(currentQuestion.explanation, lang)}`}
-            </p>
+            <>
+              <p className="quest-pop font-bold text-[var(--danger)]">
+                {lang === 'bm'
+                  ? `Penerangan: ${pickText(currentQuestion.explanation, lang)}`
+                  : `Explanation: ${pickText(currentQuestion.explanation, lang)}`}
+              </p>
+              {mode === 'calm' && (
+                <button
+                  type="button"
+                  onClick={handleNextCalm}
+                  className="quest-btn-3d inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--brand-primary)] border-b-[var(--brand-strong)] bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold text-[var(--bg-surface)] sm:text-sm"
+                >
+                  <span>
+                    {answeredCount >= CALM_TOTAL
+                      ? lang === 'bm'
+                        ? 'Lihat Keputusan'
+                        : 'See Results'
+                      : lang === 'bm'
+                        ? 'Soalan Seterusnya'
+                        : 'Next Question'}
+                  </span>
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )}
+            </>
           )}
           {feedbackState === 'idle' && (
             <p className="text-[var(--text-secondary)]">
               {lang === 'bm'
-                ? 'Tip: Tekan kekunci 1 hingga 4 untuk jawab lebih pantas.'
-                : 'Tip: Press keys 1 to 4 for faster answers.'}
+                ? 'Tip: Tekan kekunci 1 hingga 4 untuk memilih jawapan.'
+                : 'Tip: Press keys 1 to 4 to choose an answer.'}
             </p>
           )}
         </div>

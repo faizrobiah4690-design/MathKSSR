@@ -15,6 +15,7 @@ export interface UiStrings {
     uasa: string;
     vault: string;
     mastery: string;
+    about: string;
     skipToContent: string;
     menuOpen: string;
     menuClose: string;
@@ -396,7 +397,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       tagline: 'Matematik Sekolah Rendah Tahun 1–6',
       kssrBadge: 'Selaras DSKP KSSR Semakan & UASA',
       disclaimer:
-        'Sumber pembelajaran Matematik KSSR Semakan (Tahun 1–6). Semua kemajuan disimpan secara tempatan dalam pelayar anda.',
+        'Alat bantu belajar bebas yang disusun berpandukan DSKP KSSR Semakan (Matematik Tahun 1–6) — bukan pengesahan rasmi KPM. Semua kemajuan disimpan setempat dalam pelayar anda.',
     },
     nav: {
       home: 'Utama',
@@ -406,6 +407,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       uasa: 'UASA & KBAT',
       vault: 'Rumus & Glosari DLP',
       mastery: 'Penguasaan PBD',
+      about: 'Tentang, FAQ & Privasi',
       skipToContent: 'Langkau ke kandungan utama',
       menuOpen: 'Buka menu navigasi',
       menuClose: 'Tutup menu navigasi',
@@ -436,13 +438,13 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       cancel: 'Batal',
     },
     home: {
-      heroTitle: 'Kuasai Matematik KSSR dari Tahun 1 hingga Tahun 6',
+      heroTitle: 'Bantu anak bina asas Matematik KSSR Tahun 1–6, langkah demi langkah.',
       heroSubtitle:
-        'Nota visual, bentuk lazim, makmal manipulatif interaktif, dan latihan UASA dwibahasa selaras DSKP.',
-      startLearning: 'Mula Belajar',
-      questBannerTitle: 'Lemah Matematik? Cuba Kembara Game Bertahap!',
+        'Latihan visual dwibahasa (BM & EN) dengan nota bergambar, 8 makmal interaktif, dan 42 permainan penguasaan — tenang, tanpa tekanan masa, dan direka mengikut rentak anak.',
+      startLearning: 'Mula Diagnostic 5 Minit',
+      questBannerTitle: 'Perlukan Latihan Asas yang Lebih Tenang? Cuba Kembara Game!',
       questBannerSubtitle:
-        'Belajar langkah demi langkah dari Asas Mengira 1–10 (Pulau Permulaan) hingga Darjah 6 dengan bantuan visual & tanpa tekanan.',
+        'Belajar langkah demi langkah dari Asas Mengira 1–10 (Pulau Permulaan) hingga Tahun 6 dengan bantuan visual & tanpa tekanan.',
       questBannerCta: 'Mula Kembara Game',
       yearPickerTitle: 'Pilih Tahun & Teroka 8 Bab KSSR',
       yearPickerSubtitle: 'Susunan topik mengikut DSKP KSSR Semakan (Tahap 1 & Tahap 2).',
@@ -636,10 +638,10 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       soundOff: 'Bunyi Senyap',
       unlockAllLabel: 'Buka Semua Tahap (Mod Guru/Ibu Bapa)',
       unlockAllHint: 'Benarkan murid melompat ke mana-mana dunia tanpa perlu habiskan tahap awal.',
-      placementTrigger: 'Ujian Mula Santai (Cari Tahap Anda)',
-      placementTitle: 'Ujian Mula Santai (5 Soalan Ringkas)',
+      placementTrigger: 'Diagnostic 5 Minit (Cari Laluan Anak)',
+      placementTitle: 'Diagnostic Adaptif 5 Minit (12–15 Soalan)',
       placementSubtitle:
-        'Jawab 5 soalan bergambar ini dengan tenang. Tiada markah gagal — kami cuma cadangkan dunia permulaan terbaik untuk anda!',
+        'Jawab soalan bergambar dengan tenang. Tiada markah gagal — kami bina Peta Skill dan cadangkan misi pertama paling sesuai untuk kamu!',
       placementQuestionLabel: 'Soalan Diagnostik',
       placementCompleteTitle: 'Cadangan Dunia Permulaan Anda',
       placementRecommendedPrefix: 'Kami cadangkan anda mula di',
@@ -728,7 +730,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     },
     arcade: {
       worldsTab: 'Peta Kembara (7 Dunia · 28 Tahap)',
-      arcadeTab: 'Arkade Mini (9 Permainan Ikut Umur)',
+      arcadeTab: 'Arkade Mini (9 Permainan)',
       filters: {
         all: 'Semua',
         preschool: 'Prasekolah 3-6',
@@ -863,16 +865,17 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       tagline: 'Primary School Mathematics Years 1–6',
       kssrBadge: 'Aligned with DSKP KSSR Semakan & UASA',
       disclaimer:
-        'KSSR Semakan Primary Mathematics (Years 1–6) learning companion. All progress is stored locally in your browser.',
+        'Independent KSSR Semakan Primary Mathematics (Years 1–6) learning companion — not officially endorsed by MOE Malaysia. All progress is stored locally in your browser.',
     },
     nav: {
       home: 'Home',
       curriculum: 'Curriculum',
       quest: 'Math Quest',
       labs: 'Interactive Labs',
-      uasa: 'UASA & KBAT',
+      uasa: 'UASA & HOTS',
       vault: 'Formula & DLP Glossary',
       mastery: 'Mastery PBD',
+      about: 'About, FAQ & Privacy',
       skipToContent: 'Skip to main content',
       menuOpen: 'Open navigation menu',
       menuClose: 'Close navigation menu',
@@ -903,13 +906,13 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       cancel: 'Cancel',
     },
     home: {
-      heroTitle: 'Master KSSR Mathematics from Year 1 to Year 6',
+      heroTitle: 'Help your child build strong KSSR Math foundations (Years 1–6), step by step.',
       heroSubtitle:
-        'Visual notes, vertical algorithms, interactive manipulative labs, and bilingual UASA practice aligned with MOE DSKP.',
-      startLearning: 'Start Learning',
-      questBannerTitle: 'Struggling with Math? Play Progressive Math Quest!',
+        'Bilingual (BM & EN) visual learning with clear notes, 8 interactive manipulative labs, and 42 mastery games — calm, unhurried, and paced for your child.',
+      startLearning: 'Start 5-Min Diagnostic',
+      questBannerTitle: 'Building Confidence Step by Step? Try Progressive Math Quest!',
       questBannerSubtitle:
-        'Level up step by step from Counting 1–10 (Starter Island) all the way to Year 6 with visual hints and zero pressure.',
+        'Level up calmly from Counting 1–10 (Starter Island) all the way to Year 6 with visual hints and zero pressure.',
       questBannerCta: 'Start Math Quest',
       yearPickerTitle: 'Pick Your Year & Explore 8 KSSR Chapters',
       yearPickerSubtitle: 'Topics structured by MOE DSKP KSSR Semakan (Level 1 & Level 2).',
@@ -969,9 +972,9 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     tips: {
       tipBadge: 'Quick Tip',
       mistakeBadge: 'Common Mistake',
-      kbatBadge: 'KBAT / HOTS Challenge',
+      kbatBadge: 'HOTS Challenge',
       mistakeWarningLabel: 'Avoid This Trap',
-      kbatFrameworkTitle: '3-Step KBAT / HOTS Strategy',
+      kbatFrameworkTitle: '3-Step HOTS Problem Strategy',
       kbatStep1: '1. Underline Key Data',
       kbatStep2: '2. Circle Target Question',
       kbatStep3: '3. Choose Operations & Check',
@@ -1019,7 +1022,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       resetLab: 'Reset Lab',
     },
     uasa: {
-      title: 'UASA & KBAT Assessment Simulator',
+      title: 'UASA & HOTS Assessment Simulator',
       subtitle: 'Level 1 speed drills and Level 2 Section A & B UASA sets with step-by-step marking schemes.',
       selectPaper: 'Select Assessment Paper',
       speedDrillTag: 'Speed Drill',
@@ -1090,7 +1093,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     quest: {
       title: 'KiraCerdas Math Quest — Progressive Adventure',
       subtitle:
-        'Start from the very basics and climb to Year 6 Champion. Every mistake unlocks gentle visual scaffolding so you truly understand.',
+        'Start calmly from foundational basics and climb to Year 6. Every mistake unlocks visual scaffolding so you truly understand.',
       totalStarsLabel: 'Total Stars',
       rankLabel: 'Quest Rank',
       ranks: {
@@ -1103,10 +1106,10 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       soundOff: 'Muted',
       unlockAllLabel: 'Unlock All Stages (Parent/Teacher Mode)',
       unlockAllHint: 'Allow learners to jump directly into any world without clearing earlier stages.',
-      placementTrigger: 'Gentle Placement Check (Find Your Start)',
-      placementTitle: 'Gentle Placement Check (5 Quick Visuals)',
+      placementTrigger: '5-Min Diagnostic (Find Your Path)',
+      placementTitle: 'Adaptive 5-Minute Diagnostic (12–15 Questions)',
       placementSubtitle:
-        'Answer 5 calm, visual questions. There is no failing score — we simply recommend the friendliest starting world for you!',
+        'Answer calm visual questions at your own pace. There is no failing score — we map your strengths and recommend your best first mission!',
       placementQuestionLabel: 'Diagnostic Check',
       placementCompleteTitle: 'Your Recommended Starting World',
       placementRecommendedPrefix: 'We recommend starting at',
@@ -1195,7 +1198,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     },
     arcade: {
       worldsTab: 'Quest Map (7 Worlds · 28 Stages)',
-      arcadeTab: 'Mini Arcade (9 Age-Based Games)',
+      arcadeTab: 'Mini Arcade (9 Games)',
       filters: {
         all: 'All',
         preschool: 'Preschool 3-6',

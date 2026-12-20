@@ -57,6 +57,14 @@ export const YEAR6_CHAPTERS: ChapterData[] = [
             ['1/8 juta', '0.125 juta', '125 000'],
             ['2 3/5 juta', '2.6 juta', '2 600 000'],
           ],
+          rowsEn: [
+            ['1/2 million', '0.5 million', '500 000'],
+            ['1/4 million', '0.25 million', '250 000'],
+            ['3/4 million', '0.75 million', '750 000'],
+            ['1/5 million', '0.2 million', '200 000'],
+            ['1/8 million', '0.125 million', '125 000'],
+            ['2 3/5 million', '2.6 million', '2 600 000'],
+          ],
         },
       },
       {

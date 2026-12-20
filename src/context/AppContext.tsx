@@ -1,35 +1,66 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { UI_STRINGS, type UiStrings } from '../i18n/ui';
 import type {
+  ActiveGameSession,
   ArcadeGameId,
   ArcadeGameRecord,
   AvatarId,
+  DailyMissionProgress,
+  DiagnosticResult,
   Lang,
+  LearningEvent,
+  MasteryStatus,
   QuizScoreRecord,
+  SkillAttemptInput,
   StudentProgress,
   Theme,
   TpLevel,
+  UasaMode,
   UasaResultRecord,
   WorldId,
   YearLevel,
 } from '../types/math';
+import { applySkillAttempt } from '../utils/masteryEngine';
 import {
   applyThemeToDocument,
   clearStoredProgress,
   computeNextStreak,
   computePbdBand,
   computeUasaGrade,
+  exportProgressJson,
+  getLocalDateKey,
+  importProgressJson,
   readProgress,
   writeProgress,
 } from '../utils/storage';
 
-interface PbdSummary {
+const MAX_ACTIVE_DATES = 90;
+const MAX_LEARNING_EVENTS = 300;
+const MAX_ACTIVE_SESSIONS = 20;
+
+function appendActiveDate(activeDates: string[], dateKey: string): string[] {
+  if (activeDates.includes(dateKey)) {
+    return activeDates;
+  }
+  return [...activeDates, dateKey].sort().slice(-MAX_ACTIVE_DATES);
+}
+
+function appendLearningEvents(
+  current: LearningEvent[],
+  nextEvents: LearningEvent[]
+): LearningEvent[] {
+  if (nextEvents.length === 0) return current;
+  return [...current, ...nextEvents].slice(-MAX_LEARNING_EVENTS);
+}
+
+export interface PbdSummary {
   tp: TpLevel;
   averagePercent: number;
   attemptedChapters: number;
+  assessed: boolean;
 }
 
-interface AppContextValue {
+export interface AppContextValue {
   progress: StudentProgress;
   lang: Lang;
   theme: Theme;
@@ -54,6 +85,9 @@ interface AppContextValue {
     year: YearLevel;
     score: number;
     totalMarks: number;
+    mode?: UasaMode;
+    methodMarksEarned?: number;
+    answerMarksEarned?: number;
   }) => UasaResultRecord;
   recordQuestStageResult: (params: {
     stageId: string;
@@ -74,12 +108,29 @@ interface AppContextValue {
   }) => { xpEarned: number; isNewBest: boolean };
   getPbdForChapters: (chapterIds: string[]) => PbdSummary;
   resetAllProgress: () => void;
+  completeOnboarding: (year: YearLevel, profileName?: string) => void;
+  setProfileName: (name: string) => void;
+  recordSkillAttempt: (params: SkillAttemptInput) => {
+    leveledUpToGreen: boolean;
+    leveledUpToYellow: boolean;
+    status: MasteryStatus;
+  };
+  saveActiveSession: (session: ActiveGameSession) => void;
+  clearActiveSession: (sessionId: string) => void;
+  saveDiagnosticResult: (result: DiagnosticResult) => void;
+  updateDailyMission: (patch: Partial<DailyMissionProgress>) => void;
+  recordLearningEvent: (event: Omit<LearningEvent, 'timestamp'>) => void;
+  addPracticeMinutes: (minutes: number) => void;
+  exportProgress: () => string;
+  importProgress: (rawJson: string) => { ok: boolean; error?: string };
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [progress, setProgress] = useState<StudentProgress>(() => readProgress());
+  const progressRef = useRef<StudentProgress>(progress);
+  progressRef.current = progress;
 
   useEffect(() => {
     applyThemeToDocument(progress.theme);
@@ -106,6 +157,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProgress((prev) => ({ ...prev, selectedYear }));
   }, []);
 
+  const completeOnboarding = useCallback((year: YearLevel, profileName?: string) => {
+    const cleanName = typeof profileName === 'string' ? profileName.trim().slice(0, 40) : undefined;
+    setProgress((prev) => ({
+      ...prev,
+      selectedYear: year,
+      onboardingCompleted: true,
+      profileName: cleanName !== undefined ? cleanName : prev.profileName,
+      activeDates: appendActiveDate(prev.activeDates, getLocalDateKey()),
+    }));
+  }, []);
+
+  const setProfileName = useCallback((name: string) => {
+    const cleanName = name.trim().slice(0, 40);
+    setProgress((prev) => ({ ...prev, profileName: cleanName }));
+  }, []);
+
   const markNoteCompleted = useCallback((noteOrChapterId: string) => {
     setProgress((prev) => {
       if (prev.completedNotes.includes(noteOrChapterId)) {
@@ -118,6 +185,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         xp: prev.xp + 25,
         streakDays: streak.streakDays,
         lastActiveDate: streak.lastActiveDate,
+        activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
       };
     });
   }, []);
@@ -139,6 +207,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         xp: mastered ? prev.xp + 10 : prev.xp,
         streakDays: streak.streakDays,
         lastActiveDate: streak.lastActiveDate,
+        activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
       };
     });
   }, []);
@@ -181,6 +250,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           xp: prev.xp + xpEarned,
           streakDays: streak.streakDays,
           lastActiveDate: streak.lastActiveDate,
+          activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
         };
       });
 
@@ -190,7 +260,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const recordUasaResult = useCallback(
-    (params: { paperId: string; year: YearLevel; score: number; totalMarks: number }) => {
+    (params: {
+      paperId: string;
+      year: YearLevel;
+      score: number;
+      totalMarks: number;
+      mode?: UasaMode;
+      methodMarksEarned?: number;
+      answerMarksEarned?: number;
+    }) => {
       const safeTotal = Math.max(1, params.totalMarks);
       const safeScore = Math.max(0, Math.min(safeTotal, params.score));
       const percentage = Math.round((safeScore / safeTotal) * 100);
@@ -202,6 +280,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         percentage,
         grade: computeUasaGrade(percentage),
         completedAt: new Date().toISOString(),
+        ...(params.mode ? { mode: params.mode } : {}),
+        ...(typeof params.methodMarksEarned === 'number' && Number.isFinite(params.methodMarksEarned)
+          ? { methodMarksEarned: Math.max(0, params.methodMarksEarned) }
+          : {}),
+        ...(typeof params.answerMarksEarned === 'number' && Number.isFinite(params.answerMarksEarned)
+          ? { answerMarksEarned: Math.max(0, params.answerMarksEarned) }
+          : {}),
       };
 
       const xpEarned = 40 + Math.round(percentage / 2);
@@ -214,6 +299,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           xp: prev.xp + xpEarned,
           streakDays: streak.streakDays,
           lastActiveDate: streak.lastActiveDate,
+          activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
         };
       });
 
@@ -250,11 +336,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           xp: prev.xp + xpEarned,
           streakDays: streak.streakDays,
           lastActiveDate: streak.lastActiveDate,
+          activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
           quest: {
             ...prev.quest,
             stageStars: {
               ...prev.quest.stageStars,
-              [params.stageId]: (Math.max(prevStars, stars) as 1 | 2 | 3),
+              [params.stageId]: Math.max(prevStars, stars) as 1 | 2 | 3,
             },
             stageBestAccuracy: {
               ...prev.quest.stageBestAccuracy,
@@ -290,6 +377,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         streakDays: streak.streakDays,
         lastActiveDate: streak.lastActiveDate,
+        activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
         quest: {
           ...prev.quest,
           recommendedWorld,
@@ -317,7 +405,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const safeStars: 1 | 2 | 3 = params.stars === 3 ? 3 : params.stars === 2 ? 2 : 1;
       const safeXpReward = Number.isFinite(params.xpReward) ? Math.max(0, params.xpReward) : 0;
       const xpEarned = Math.max(15, Math.round((safeXpReward * safeStars) / 3));
-      const existing = progress.quest.arcadeRecords[params.gameId];
+      const existing = progressRef.current.quest.arcadeRecords[params.gameId];
       const isNewBest = !existing || safeScore > existing.bestScore;
       const nowIso = new Date().toISOString();
 
@@ -337,6 +425,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           xp: prev.xp + xpEarned,
           streakDays: streak.streakDays,
           lastActiveDate: streak.lastActiveDate,
+          activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
           quest: {
             ...prev.quest,
             arcadeRecords: {
@@ -349,8 +438,228 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       return { xpEarned, isNewBest };
     },
-    [progress.quest.arcadeRecords]
+    []
   );
+
+  const recordSkillAttempt = useCallback((params: SkillAttemptInput) => {
+    const now = params.now ?? new Date();
+    const dateKey = params.dateKey ?? getLocalDateKey(now);
+    const preview = applySkillAttempt(progressRef.current.skillMastery, {
+      ...params,
+      now,
+      dateKey,
+    });
+
+    setProgress((prev) => {
+      const result = applySkillAttempt(prev.skillMastery, {
+        ...params,
+        now,
+        dateKey,
+      });
+      const streak = computeNextStreak(prev.streakDays, prev.lastActiveDate, now);
+      const eventsToAdd: LearningEvent[] = [
+        {
+          type: 'question_answered',
+          timestamp: now.toISOString(),
+          skillId: params.skillId,
+          correct: params.correct,
+          hintLevel: params.hintLevel,
+          ...(params.errorType ? { errorType: params.errorType } : {}),
+          ...(typeof params.durationMs === 'number' ? { durationMs: params.durationMs } : {}),
+        },
+      ];
+      if (params.wasCorrection && params.correct) {
+        eventsToAdd.push({
+          type: 'correction_completed',
+          timestamp: now.toISOString(),
+          skillId: params.skillId,
+          correct: true,
+        });
+      }
+      if (result.leveledUpToGreen) {
+        eventsToAdd.push({
+          type: 'skill_mastered',
+          timestamp: now.toISOString(),
+          skillId: params.skillId,
+          correct: true,
+        });
+      }
+      const bonusXp =
+        (params.correct ? 5 : 0) +
+        (params.wasCorrection && params.correct ? 3 : 0) +
+        (result.leveledUpToGreen ? 25 : 0);
+
+      return {
+        ...prev,
+        xp: prev.xp + bonusXp,
+        streakDays: streak.streakDays,
+        lastActiveDate: streak.lastActiveDate,
+        activeDates: appendActiveDate(prev.activeDates, dateKey),
+        strategyStars: prev.strategyStars + (params.usedVisualStrategy ? 1 : 0),
+        correctionStars: prev.correctionStars + (params.wasCorrection && params.correct ? 1 : 0),
+        skillMastery: result.nextMastery,
+        learningEvents: appendLearningEvents(prev.learningEvents, eventsToAdd),
+      };
+    });
+
+    return {
+      leveledUpToGreen: preview.leveledUpToGreen,
+      leveledUpToYellow: preview.leveledUpToYellow,
+      status: preview.updatedRecord.status,
+    };
+  }, []);
+
+  const saveActiveSession = useCallback((session: ActiveGameSession) => {
+    setProgress((prev) => {
+      const merged: Record<string, ActiveGameSession> = {
+        ...prev.activeSessions,
+        [session.id]: {
+          ...session,
+          updatedAt: session.updatedAt || new Date().toISOString(),
+        },
+      };
+      const entries = Object.entries(merged)
+        .sort((a, b) => b[1].updatedAt.localeCompare(a[1].updatedAt))
+        .slice(0, MAX_ACTIVE_SESSIONS);
+      const nextSessions: Record<string, ActiveGameSession> = {};
+      for (const [k, v] of entries) {
+        nextSessions[k] = v;
+      }
+      return {
+        ...prev,
+        activeSessions: nextSessions,
+        activeDates: appendActiveDate(prev.activeDates, getLocalDateKey()),
+      };
+    });
+  }, []);
+
+  const clearActiveSession = useCallback((sessionId: string) => {
+    setProgress((prev) => {
+      if (!(sessionId in prev.activeSessions)) return prev;
+      const nextSessions = { ...prev.activeSessions };
+      delete nextSessions[sessionId];
+      return {
+        ...prev,
+        activeSessions: nextSessions,
+      };
+    });
+  }, []);
+
+  const saveDiagnosticResult = useCallback((result: DiagnosticResult) => {
+    setProgress((prev) => {
+      const now = new Date();
+      const streak = computeNextStreak(prev.streakDays, prev.lastActiveDate, now);
+      return {
+        ...prev,
+        diagnosticResult: result,
+        streakDays: streak.streakDays,
+        lastActiveDate: streak.lastActiveDate,
+        activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
+        quest: {
+          ...prev.quest,
+          recommendedWorld: result.recommendedWorld,
+          placementCompleted: true,
+        },
+        learningEvents: appendLearningEvents(prev.learningEvents, [
+          {
+            type: 'diagnostic_completed',
+            timestamp: result.completedAt || now.toISOString(),
+            gameId: result.recommendedGameId,
+          },
+        ]),
+      };
+    });
+  }, []);
+
+  const updateDailyMission = useCallback((patch: Partial<DailyMissionProgress>) => {
+    setProgress((prev) => {
+      const now = new Date();
+      const todayKey = getLocalDateKey(now);
+      const base: DailyMissionProgress =
+        prev.dailyMission && prev.dailyMission.dateKey === todayKey
+          ? prev.dailyMission
+          : {
+              dateKey: todayKey,
+              reviewDone: false,
+              skillGameDone: false,
+              wordProblemDone: false,
+              reflectionText: '',
+              reflectionStrategy: '',
+              completedAt: null,
+              minutesLogged: 0,
+            };
+      const merged: DailyMissionProgress = {
+        ...base,
+        ...patch,
+        dateKey: patch.dateKey ?? base.dateKey,
+      };
+      const allDone = merged.reviewDone && merged.skillGameDone && merged.wordProblemDone;
+      const justCompleted = allDone && !base.completedAt;
+      if (justCompleted && !merged.completedAt) {
+        merged.completedAt = now.toISOString();
+      }
+      const streak = computeNextStreak(prev.streakDays, prev.lastActiveDate, now);
+      return {
+        ...prev,
+        dailyMission: merged,
+        xp: prev.xp + (justCompleted ? 35 : 0),
+        streakDays: streak.streakDays,
+        lastActiveDate: streak.lastActiveDate,
+        activeDates: appendActiveDate(prev.activeDates, merged.dateKey),
+        learningEvents: justCompleted
+          ? appendLearningEvents(prev.learningEvents, [
+              { type: 'mission_completed', timestamp: now.toISOString() },
+            ])
+          : prev.learningEvents,
+      };
+    });
+  }, []);
+
+  const recordLearningEvent = useCallback((event: Omit<LearningEvent, 'timestamp'>) => {
+    const fullEvent: LearningEvent = {
+      ...event,
+      timestamp: new Date().toISOString(),
+    };
+    setProgress((prev) => ({
+      ...prev,
+      activeDates: appendActiveDate(prev.activeDates, getLocalDateKey()),
+      learningEvents: appendLearningEvents(prev.learningEvents, [fullEvent]),
+    }));
+  }, []);
+
+  const addPracticeMinutes = useCallback((minutes: number) => {
+    if (!Number.isFinite(minutes) || minutes <= 0) return;
+    const safeMinutes = Math.min(180, minutes);
+    setProgress((prev) => {
+      const todayKey = getLocalDateKey();
+      const updatedMission =
+        prev.dailyMission && prev.dailyMission.dateKey === todayKey
+          ? {
+              ...prev.dailyMission,
+              minutesLogged: Math.round((prev.dailyMission.minutesLogged + safeMinutes) * 10) / 10,
+            }
+          : prev.dailyMission;
+      return {
+        ...prev,
+        totalPracticeMinutes: Math.round((prev.totalPracticeMinutes + safeMinutes) * 10) / 10,
+        dailyMission: updatedMission,
+        activeDates: appendActiveDate(prev.activeDates, todayKey),
+      };
+    });
+  }, []);
+
+  const exportProgress = useCallback(() => {
+    return exportProgressJson(progressRef.current);
+  }, []);
+
+  const importProgress = useCallback((rawJson: string): { ok: boolean; error?: string } => {
+    const result = importProgressJson(rawJson);
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
+    setProgress(result.progress);
+    return { ok: true };
+  }, []);
 
   const pbdSummary = useMemo(
     () => computePbdBand(progress.quizScores),
@@ -391,6 +700,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       recordArcadeResult,
       getPbdForChapters,
       resetAllProgress,
+      completeOnboarding,
+      setProfileName,
+      recordSkillAttempt,
+      saveActiveSession,
+      clearActiveSession,
+      saveDiagnosticResult,
+      updateDailyMission,
+      recordLearningEvent,
+      addPracticeMinutes,
+      exportProgress,
+      importProgress,
     }),
     [
       progress,
@@ -412,10 +732,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       recordArcadeResult,
       getPbdForChapters,
       resetAllProgress,
+      completeOnboarding,
+      setProfileName,
+      recordSkillAttempt,
+      saveActiveSession,
+      clearActiveSession,
+      saveDiagnosticResult,
+      updateDailyMission,
+      recordLearningEvent,
+      addPracticeMinutes,
+      exportProgress,
+      importProgress,
     ]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useOptionalApp(): AppContextValue | null {
+  return useContext(AppContext);
 }
 
 export function useApp(): AppContextValue {

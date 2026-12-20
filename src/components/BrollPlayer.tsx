@@ -14,6 +14,11 @@ export function BrollPlayer({ media, compact = false }: BrollPlayerProps) {
   const { lang, t } = useApp();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+
+  useEffect(() => {
+    setImgLoaded(false);
+  }, [media.imagePath]);
 
   const imageCredit = ALL_MEDIA_CREDITS.find((c) => c.id === media.imageCreditId);
   const videoCredit = ALL_MEDIA_CREDITS.find((c) => c.id === media.videoCreditId);
@@ -54,7 +59,11 @@ export function BrollPlayer({ media, compact = false }: BrollPlayerProps) {
             src={media.imagePath}
             alt={pickText(media.alt, lang)}
             loading="lazy"
-            className="h-full w-full object-cover"
+            decoding="async"
+            onLoad={() => setImgLoaded(true)}
+            className={`h-full w-full object-cover transition-opacity duration-300 ${
+              imgLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
           />
           <span className="absolute left-3 top-3 rounded-md bg-[var(--bg-surface)]/90 px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] backdrop-blur-sm">
             {t.media.realWorldContext}
@@ -98,6 +107,9 @@ export function BrollPlayer({ media, compact = false }: BrollPlayerProps) {
             onPause={() => setIsPlaying(false)}
             className="h-full w-full object-cover"
           />
+          <span className="absolute left-3 top-3 rounded-md bg-[var(--bg-surface)]/90 px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] backdrop-blur-sm">
+            {lang === 'bm' ? 'Klip Konteks Pilihan' : 'Optional Context Clip'}
+          </span>
           <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
             <button
               type="button"

@@ -149,10 +149,15 @@ function genW0S1(rng: () => number, idx: number): QuestQuestion {
     },
     { kind: 'ten-frame', count, max: 10 },
     numOptions(rng, count, [-2, -1, 1, 2, 3], 1),
-    {
-      bm: 'Baris atas yang penuh mempunyai 5 titik. Kira terus dari baris bawah jika ada.',
-      en: 'A full top row has 5 dots. Count on from 5 for any dots on the bottom row.',
-    },
+    count <= 5
+      ? {
+          bm: 'Kira titik hijau di baris atas satu demi satu dari kiri ke kanan.',
+          en: 'Count the green dots on the top row one by one from left to right.',
+        }
+      : {
+          bm: 'Baris atas yang penuh mempunyai 5 titik. Kira terus dari baris bawah jika ada.',
+          en: 'A full top row has 5 dots. Count on from 5 for any dots on the bottom row.',
+        },
     {
       bm: count <= 5 ? `Kira satu demi satu dari 1 hingga ${count}.` : `5 di baris atas + ${count - 5} di baris bawah = ${count}.`,
       en: count <= 5 ? `Count one by one from 1 up to ${count}.` : `5 on top + ${count - 5} on the bottom = ${count}.`,
@@ -726,8 +731,12 @@ function genW4S1(rng: () => number, idx: number): QuestQuestion {
     rng,
     `w4-s1-${idx}`,
     {
-      bm: useBrackets ? `Selesaikan mengikut KUDABATAK: (${a} + ${b}) × ${c}` : `Selesaikan mengikut KUDABATAK: ${a} + ${b} × ${c}`,
-      en: useBrackets ? `Solve using BODMAS: (${a} + ${b}) × ${c}` : `Solve using BODMAS: ${a} + ${b} × ${c}`,
+      bm: useBrackets
+        ? `Selesaikan mengikut KUDABATAK: (${a} + ${b}) × ${c}`
+        : `Selesaikan mengikut KUDABATAK: ${a} + ${b} × ${c} (rajah menunjukkan langkah darab dahulu)`,
+      en: useBrackets
+        ? `Solve using BODMAS: (${a} + ${b}) × ${c}`
+        : `Solve using BODMAS: ${a} + ${b} × ${c} (diagram shows the multiplication step first)`,
     },
     { kind: 'array-groups', rows: useBrackets ? a + b : b, cols: c, mode: 'multiply' },
     buildUniqueOptions(
@@ -1234,21 +1243,30 @@ export const PLACEMENT_QUESTIONS: QuestQuestion[] = [
   {
     id: 'place-4',
     prompt: {
-      bm: 'Selesaikan mengikut urutan operasi KUDABATAK: 4 + 3 × 5',
-      en: 'Solve using order of operations (BODMAS): 4 + 3 × 5',
+      bm: 'Apakah perimeter bagi segi empat tepat sepanjang 8 cm dan selebar 5 cm ini?',
+      en: 'What is the perimeter of this 8 cm by 5 cm rectangle?',
     },
-    promptMath: '4 + 3 × 5 = ?',
-    visual: { kind: 'array-groups', rows: 3, cols: 5, mode: 'multiply' },
+    promptMath: '8 + 5 + 8 + 5 = ?',
+    visual: { kind: 'geometry-grid', mode: 'rect', width: 8, height: 5, highlight: 'perimeter' },
     options: [
-      { bm: '19', en: '19' },
-      { bm: '35', en: '35' },
-      { bm: '23', en: '23' },
-      { bm: '15', en: '15' },
+      { bm: '26 cm', en: '26 cm' },
+      { bm: '13 cm', en: '13 cm' },
+      { bm: '40 cm', en: '40 cm' },
+      { bm: '21 cm', en: '21 cm' },
     ],
     correctIndex: 0,
-    hint1: { bm: 'Darab dahulu sebelum tambah!', en: 'Multiply before adding!' },
-    hint2: { bm: '3 × 5 = 15, kemudian 4 + 15 = 19.', en: '3 × 5 = 15, then 4 + 15 = 19.' },
-    explanation: { bm: 'Darab dilaksanakan dahulu: 4 + 15 = 19.', en: 'Multiplication comes first: 4 + 15 = 19.' },
+    hint1: {
+      bm: 'Perimeter ialah jumlah panjang keempat-empat sisi di sekeliling rajah.',
+      en: 'Perimeter is the total length of all 4 sides around the shape.',
+    },
+    hint2: {
+      bm: '8 cm + 5 cm + 8 cm + 5 cm = 26 cm.',
+      en: '8 cm + 5 cm + 8 cm + 5 cm = 26 cm.',
+    },
+    explanation: {
+      bm: 'Perimeter segi empat tepat = 2 × (8 + 5) = 26 cm.',
+      en: 'Rectangle perimeter = 2 × (8 + 5) = 26 cm.',
+    },
   },
   {
     id: 'place-5',

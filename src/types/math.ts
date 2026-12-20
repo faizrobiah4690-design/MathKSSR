@@ -68,6 +68,7 @@ export interface NoteBlock {
   table?: {
     headers: BilingualText[];
     rows: string[][];
+    rowsEn?: string[][];
   };
 }
 
@@ -217,6 +218,8 @@ export interface QuizScoreRecord {
   updatedAt: string;
 }
 
+export type UasaMode = 'practice' | 'exam';
+
 export interface UasaResultRecord {
   paperId: string;
   year: YearLevel;
@@ -225,6 +228,9 @@ export interface UasaResultRecord {
   percentage: number;
   grade: 'A' | 'B' | 'C' | 'D' | 'E';
   completedAt: string;
+  mode?: UasaMode;
+  methodMarksEarned?: number;
+  answerMarksEarned?: number;
 }
 
 export type WorldId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -270,6 +276,8 @@ export interface ArcadeGameMeta {
   xpBase: number;
   supportsTwoPlayer?: boolean;
   linkedLabId?: LabId;
+  skillIds?: SkillId[];
+  targetYears?: YearLevel[];
 }
 
 export type QuestVisualSpec =
@@ -388,6 +396,198 @@ export interface QuestProgress {
   arcadeRecords: Record<string, ArcadeGameRecord>;
 }
 
+export type SkillId =
+  | 'counting_100'
+  | 'place_value_tens_ones'
+  | 'place_value_1000'
+  | 'place_value_100k'
+  | 'place_value_10m'
+  | 'add_sub_20'
+  | 'add_regrouping'
+  | 'sub_borrow'
+  | 'mul_concept'
+  | 'sifir_2_9'
+  | 'div_remainder'
+  | 'mul_div_multidigit'
+  | 'fractions_basic'
+  | 'fractions_equiv_mixed'
+  | 'fractions_ops'
+  | 'decimals'
+  | 'percentages_profit'
+  | 'money_change'
+  | 'clock_elapsed'
+  | 'measurement_units'
+  | 'shapes_angles_perimeter'
+  | 'coords_ratio_data_prob'
+  | 'word_problems_kbat';
+
+export type ErrorType =
+  | 'place_value'
+  | 'forgot_regroup'
+  | 'borrow_not_reduce'
+  | 'operation_choice'
+  | 'unit_error'
+  | 'fraction_denominator'
+  | 'reading_scale'
+  | 'guessing'
+  | 'off_by_one'
+  | 'careless_calc';
+
+export type MasteryTier = 'M-A' | 'M-B' | 'M-C';
+
+export type MasteryStatus = 'unassessed' | 'red' | 'yellow' | 'green';
+
+export type BlueprintEngineId =
+  | 'E1'
+  | 'E2'
+  | 'E3'
+  | 'E4'
+  | 'E5'
+  | 'E6'
+  | 'E7'
+  | 'E8'
+  | 'E9'
+  | 'E10';
+
+export type GameLevelId = 1 | 2 | 3 | 4 | 5;
+
+export interface SkillNode {
+  id: SkillId;
+  title: BilingualText;
+  strandId: StrandId;
+  years: YearLevel[];
+  prerequisiteSkills: SkillId[];
+  masteryTier: MasteryTier;
+  primaryGameId: string;
+  linkedChapterIds: string[];
+  linkedStageIds: string[];
+  linkedLabId: LabId;
+  parentCoachingTip: Partial<Record<ErrorType | 'default', BilingualText>>;
+}
+
+export interface SkillMasteryRecord {
+  skillId: SkillId;
+  attempts: number;
+  correct: number;
+  freshQuestionIds: string[];
+  sessionDates: string[];
+  noFullHintCorrect: number;
+  wordProblemCorrect: number;
+  bossPassed: boolean;
+  errorCounts: Partial<Record<ErrorType, number>>;
+  recentAccuracyHistory: number[];
+  status: MasteryStatus;
+  reviewStage: 0 | 1 | 2 | 3;
+  nextReviewAt: string | null;
+  lastPracticedAt: string | null;
+}
+
+export type LearningEventType =
+  | 'diagnostic_started'
+  | 'diagnostic_completed'
+  | 'game_started'
+  | 'question_answered'
+  | 'hint_used'
+  | 'feedback_viewed'
+  | 'correction_completed'
+  | 'level_up'
+  | 'level_down'
+  | 'rescue_entered'
+  | 'skill_mastered'
+  | 'review_due'
+  | 'review_completed'
+  | 'boss_attempted'
+  | 'mission_completed';
+
+export interface LearningEvent {
+  type: LearningEventType;
+  timestamp: string;
+  skillId?: SkillId;
+  gameId?: string;
+  level?: GameLevelId;
+  correct?: boolean;
+  errorType?: ErrorType;
+  hintLevel?: number;
+  durationMs?: number;
+}
+
+export interface ActiveGameSession {
+  id: string;
+  kind: 'quest' | 'arcade' | 'blueprint';
+  itemId: string;
+  title?: BilingualText;
+  qIndex: number;
+  totalQuestions: number;
+  score: number;
+  level?: GameLevelId;
+  correctCount: number;
+  hintsUsed: number;
+  seed: number;
+  updatedAt: string;
+  extra?: Record<string, unknown>;
+}
+
+export interface DiagnosticSkillOutcome {
+  skillId: SkillId;
+  status: 'red' | 'yellow' | 'green';
+  correct: number;
+  total: number;
+}
+
+export interface DiagnosticResult {
+  completedAt: string;
+  targetYear: YearLevel;
+  recommendedWorld: WorldId;
+  recommendedGameId: string;
+  outcomes: DiagnosticSkillOutcome[];
+  summaryBm: string;
+  summaryEn: string;
+}
+
+export interface DailyMissionProgress {
+  dateKey: string;
+  reviewDone: boolean;
+  skillGameDone: boolean;
+  wordProblemDone: boolean;
+  reflectionText: string;
+  reflectionStrategy: string;
+  completedAt: string | null;
+  minutesLogged: number;
+}
+
+export interface BlueprintGameConfig {
+  gameId: string;
+  catalogNumber: number;
+  title: BilingualText;
+  subtitle: BilingualText;
+  engine: BlueprintEngineId;
+  secondaryEngine?: BlueprintEngineId;
+  skillId: SkillId;
+  tahun: YearLevel[];
+  prerequisiteSkills: SkillId[];
+  masteryTier: MasteryTier;
+  isMvp: boolean;
+  mvpOrder?: number;
+  progressionSummary: BilingualText;
+  generatorConfig: Record<string, unknown>;
+  errorTypes: ErrorType[];
+}
+
+export interface SkillAttemptInput {
+  skillId: SkillId;
+  questionId: string;
+  correct: boolean;
+  hintLevel: number;
+  isWordProblem?: boolean;
+  isBoss?: boolean;
+  errorType?: ErrorType;
+  durationMs?: number;
+  usedVisualStrategy?: boolean;
+  wasCorrection?: boolean;
+  dateKey?: string;
+  now?: Date;
+}
+
 export interface StudentProgress {
   lang: Lang;
   theme: Theme;
@@ -400,4 +600,15 @@ export interface StudentProgress {
   lastActiveDate: string | null;
   uasaResults: UasaResultRecord[];
   quest: QuestProgress;
+  onboardingCompleted: boolean;
+  profileName: string;
+  activeDates: string[];
+  strategyStars: number;
+  correctionStars: number;
+  skillMastery: Record<string, SkillMasteryRecord>;
+  learningEvents: LearningEvent[];
+  activeSessions: Record<string, ActiveGameSession>;
+  diagnosticResult: DiagnosticResult | null;
+  dailyMission: DailyMissionProgress | null;
+  totalPracticeMinutes: number;
 }

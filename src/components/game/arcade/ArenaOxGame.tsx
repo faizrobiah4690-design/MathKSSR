@@ -558,9 +558,13 @@ export function ArenaOxGame({
                     ? lang === 'bm'
                       ? 'Lihat Keputusan'
                       : 'See Results'
-                    : lang === 'bm'
-                      ? 'Pusingan Seterusnya'
-                      : 'Next Round'}
+                    : !wasCorrect
+                      ? lang === 'bm'
+                        ? 'Teruskan'
+                        : 'Continue'
+                      : lang === 'bm'
+                        ? 'Pusingan Seterusnya'
+                        : 'Next Round'}
                 </span>
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </button>

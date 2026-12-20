@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  CalendarDays,
   CheckCircle2,
   CircleDot,
   Compass,
@@ -15,6 +16,7 @@ import {
   Grid2x2,
   Grid3x3,
   HelpCircle,
+  Layers,
   Lock,
   Map,
   Maximize2,
@@ -36,6 +38,7 @@ import {
 import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { BossGuardianBadge, CikguKiraMascot } from '../components/game/CikguKiraMascot';
+import { DailyMissionRunner } from '../components/game/DailyMissionRunner';
 import { GameVisualBoard } from '../components/game/GameVisualBoard';
 import { InteractiveWorldMap } from '../components/game/InteractiveWorldMap';
 import { PlacementModal } from '../components/game/PlacementModal';
@@ -43,8 +46,10 @@ import { AvatarPickerBar, PlayerAvatar } from '../components/game/PlayerAvatar';
 import { StageWarmupCard } from '../components/game/StageWarmupCard';
 import { VisualHintCoach } from '../components/game/VisualHintCoach';
 import { ArcadeGameRunner } from '../components/game/arcade/ArcadeRegistry';
+import { MasteryGameRunner } from '../components/game/engines/MasteryGameRunner';
 import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES, getArcadeGameById } from '../data/arcadeCatalog';
+import { BLUEPRINT_GAMES } from '../data/blueprintGamesCatalog';
 import { generateStageQuestions } from '../data/questEngine';
 import {
   ALL_QUEST_STAGES,
@@ -54,8 +59,22 @@ import {
   isStageUnlocked,
   QUEST_WORLDS,
 } from '../data/questWorlds';
+import { getSkillById, getSkillForStageId } from '../data/skillGraph';
 import { pickText } from '../i18n/ui';
-import type { ArcadeAgeBand, ArcadeGameId, QuestStage, WorldId } from '../types/math';
+import type {
+  ArcadeAgeBand,
+  ArcadeGameId,
+  BlueprintEngineId,
+  MasteryStatus,
+  QuestStage,
+  SkillId,
+  WorldId,
+} from '../types/math';
+import {
+  getNextRecommendedAction,
+  getWeeklyActiveDaysCount,
+} from '../utils/masteryEngine';
+import { getLocalDateKey } from '../utils/storage';
 import {
   playBossHit,
   playCorrectChime,
@@ -65,8 +84,22 @@ import {
 
 interface QuestPageProps {
   stageId?: string;
-  initialTab?: 'worlds' | 'arcade';
+  initialTab?: 'worlds' | 'arcade' | 'mastery-games';
   arcadeGameId?: string;
+  blueprintGameId?: string;
+  missionMode?: boolean;
+}
+
+const ENGINE_IDS: BlueprintEngineId[] = ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10'];
+const BOSS_PREREQ_SKILLS: SkillId[] = ['add_regrouping', 'sub_borrow', 'sifir_2_9', 'fractions_basic'];
+
+function resolveActionHref(href: string): string {
+  if (href === '/diagnostik') return '#/quest';
+  if (href === '/misi-harian') return '#/quest/mission';
+  if (href.startsWith('/permainan/')) {
+    return `#/quest/play/${href.slice('/permainan/'.length)}`;
+  }
+  return href.startsWith('#') ? href : `#${href}`;
 }
 
 const ARCADE_ICON_MAP: Record<ArcadeGameId, ComponentType<{ className?: string }>> = {
@@ -131,6 +164,9 @@ function StageArena({ stage }: { stage: QuestStage }) {
     t,
     progress,
     recordQuestStageResult,
+    recordSkillAttempt,
+    saveActiveSession,
+    clearActiveSession,
     setQuestSoundEnabled,
   } = useApp();
 
@@ -138,6 +174,9 @@ function StageArena({ stage }: { stage: QuestStage }) {
   const world = getWorldById(stage.worldId);
   const arenaRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const sessionKey = `quest:${stage.id}`;
+  const savedSession = progress.activeSessions[sessionKey];
+  const mappedSkill = useMemo(() => getSkillForStageId(stage.id), [stage.id]);
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -161,38 +200,57 @@ function StageArena({ stage }: { stage: QuestStage }) {
     }
   };
 
-  const [runSeed, setRunSeed] = useState(101);
-  const [warmupDone, setWarmupDone] = useState(false);
+  const [runSeed, setRunSeed] = useState(() => savedSession?.seed ?? 101);
+  const [warmupDone, setWarmupDone] = useState(() => Boolean(savedSession && savedSession.qIndex > 0));
   const questions = useMemo(() => generateStageQuestions(stage.id, runSeed), [stage.id, runSeed]);
   const warmupSample = useMemo(() => generateStageQuestions(stage.id, 777)[0], [stage.id]);
 
-  const [qIdx, setQIdx] = useState(0);
+  const [qIdx, setQIdx] = useState(() =>
+    savedSession ? Math.min(savedSession.qIndex, Math.max(0, stage.questionCount - 1)) : 0
+  );
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
   const [wrongAttemptsOnCurrent, setWrongAttemptsOnCurrent] = useState<number[]>([]);
   const [answeredCorrect, setAnsweredCorrect] = useState(false);
-  const [firstTryCorrectCount, setFirstTryCorrectCount] = useState(0);
-  const [totalHintsUsed, setTotalHintsUsed] = useState(0);
+  const [firstTryCorrectCount, setFirstTryCorrectCount] = useState(
+    () => savedSession?.correctCount ?? 0
+  );
+  const [totalHintsUsed, setTotalHintsUsed] = useState(() => savedSession?.hintsUsed ?? 0);
   const [combo, setCombo] = useState(0);
   const [victoryResult, setVictoryResult] = useState<{
     stars: 1 | 2 | 3;
     accuracy: number;
     xpEarned: number;
   } | null>(null);
+  const prevStageRef = useRef(stage.id);
+  const prevSeedRef = useRef(runSeed);
 
   useEffect(() => {
-    setWarmupDone(false);
-  }, [stage.id]);
-
-  useEffect(() => {
-    setQIdx(0);
-    setHintLevel(0);
-    setWrongAttemptsOnCurrent([]);
-    setAnsweredCorrect(false);
-    setFirstTryCorrectCount(0);
-    setTotalHintsUsed(0);
-    setCombo(0);
-    setVictoryResult(null);
-  }, [stage.id, runSeed]);
+    if (prevStageRef.current !== stage.id) {
+      prevStageRef.current = stage.id;
+      const nextSaved = progress.activeSessions[`quest:${stage.id}`];
+      setRunSeed(nextSaved?.seed ?? 101);
+      setWarmupDone(Boolean(nextSaved && nextSaved.qIndex > 0));
+      setQIdx(nextSaved ? Math.min(nextSaved.qIndex, Math.max(0, stage.questionCount - 1)) : 0);
+      setHintLevel(0);
+      setWrongAttemptsOnCurrent([]);
+      setAnsweredCorrect(false);
+      setFirstTryCorrectCount(nextSaved?.correctCount ?? 0);
+      setTotalHintsUsed(nextSaved?.hintsUsed ?? 0);
+      setCombo(0);
+      setVictoryResult(null);
+      prevSeedRef.current = nextSaved?.seed ?? 101;
+    } else if (prevSeedRef.current !== runSeed) {
+      prevSeedRef.current = runSeed;
+      setQIdx(0);
+      setHintLevel(0);
+      setWrongAttemptsOnCurrent([]);
+      setAnsweredCorrect(false);
+      setFirstTryCorrectCount(0);
+      setTotalHintsUsed(0);
+      setCombo(0);
+      setVictoryResult(null);
+    }
+  }, [stage.id, stage.questionCount, runSeed, progress.activeSessions]);
 
   const currentQ = questions[qIdx];
   const nextStage = getNextStage(stage.id);
@@ -215,11 +273,31 @@ function StageArena({ stage }: { stage: QuestStage }) {
         } else {
           setCombo(0);
         }
+        if (mappedSkill) {
+          recordSkillAttempt({
+            skillId: mappedSkill.id,
+            questionId: `quest:${stage.id}:${runSeed}:${qIdx}`,
+            correct: wasFirstTry,
+            hintLevel,
+            isBoss: stage.isBoss,
+            usedVisualStrategy: hintLevel >= 1,
+            wasCorrection: !wasFirstTry,
+          });
+        }
         setAnsweredCorrect(true);
       } else {
         playGentleNudge(soundEnabled);
         setCombo(0);
         setWrongAttemptsOnCurrent((prev) => [...prev, optIdx]);
+        if (mappedSkill && wrongAttemptsOnCurrent.length === 0) {
+          recordSkillAttempt({
+            skillId: mappedSkill.id,
+            questionId: `quest:${stage.id}:${runSeed}:${qIdx}:miss`,
+            correct: false,
+            hintLevel,
+            isBoss: stage.isBoss,
+          });
+        }
         if (hintLevel === 0) {
           setHintLevel(1);
           setTotalHintsUsed((h) => h + 1);
@@ -229,7 +307,19 @@ function StageArena({ stage }: { stage: QuestStage }) {
         }
       }
     },
-    [answeredCorrect, currentQ, hintLevel, soundEnabled, stage.isBoss, wrongAttemptsOnCurrent]
+    [
+      answeredCorrect,
+      currentQ,
+      hintLevel,
+      mappedSkill,
+      qIdx,
+      recordSkillAttempt,
+      runSeed,
+      soundEnabled,
+      stage.id,
+      stage.isBoss,
+      wrongAttemptsOnCurrent,
+    ]
   );
 
   const handleManualHint = () => {
@@ -244,7 +334,21 @@ function StageArena({ stage }: { stage: QuestStage }) {
   const handleAdvance = useCallback(() => {
     if (victoryResult) return;
     if (qIdx + 1 < questions.length) {
-      setQIdx((i) => i + 1);
+      const nextIdx = qIdx + 1;
+      saveActiveSession({
+        id: sessionKey,
+        kind: 'quest',
+        itemId: stage.id,
+        title: stage.title,
+        qIndex: nextIdx,
+        totalQuestions: questions.length,
+        score: firstTryCorrectCount * 10,
+        correctCount: firstTryCorrectCount,
+        hintsUsed: totalHintsUsed,
+        seed: runSeed,
+        updatedAt: new Date().toISOString(),
+      });
+      setQIdx(nextIdx);
       setHintLevel(0);
       setWrongAttemptsOnCurrent([]);
       setAnsweredCorrect(false);
@@ -256,10 +360,26 @@ function StageArena({ stage }: { stage: QuestStage }) {
         hintsUsed: totalHintsUsed,
         xpReward: stage.xpReward,
       });
+      clearActiveSession(sessionKey);
       playStageVictory(soundEnabled);
       setVictoryResult(res);
     }
-  }, [firstTryCorrectCount, qIdx, questions.length, recordQuestStageResult, soundEnabled, stage.id, stage.xpReward, totalHintsUsed, victoryResult]);
+  }, [
+    clearActiveSession,
+    firstTryCorrectCount,
+    qIdx,
+    questions.length,
+    recordQuestStageResult,
+    runSeed,
+    saveActiveSession,
+    sessionKey,
+    soundEnabled,
+    stage.id,
+    stage.title,
+    stage.xpReward,
+    totalHintsUsed,
+    victoryResult,
+  ]);
 
   // Keyboard shortcuts: 1-4 to pick options, Enter to advance
   useEffect(() => {
@@ -281,6 +401,7 @@ function StageArena({ stage }: { stage: QuestStage }) {
   }, [answeredCorrect, currentQ, handleAdvance, handleSelectOption, victoryResult, warmupDone]);
 
   const handleReplay = () => {
+    clearActiveSession(sessionKey);
     setWarmupDone(true);
     setRunSeed((s) => s + 17);
   };
@@ -669,7 +790,13 @@ function StageArena({ stage }: { stage: QuestStage }) {
   );
 }
 
-export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps) {
+export function QuestPage({
+  stageId,
+  initialTab,
+  arcadeGameId,
+  blueprintGameId,
+  missionMode,
+}: QuestPageProps) {
   const {
     lang,
     t,
@@ -678,11 +805,14 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
     setQuestUnlockAll,
     setQuestAvatar,
   } = useApp();
+  const isBm = lang === 'bm';
   const [placementOpen, setPlacementOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'worlds' | 'arcade'>(
+  const [activeTab, setActiveTab] = useState<'worlds' | 'arcade' | 'mastery-games'>(
     initialTab ?? (arcadeGameId ? 'arcade' : 'worlds')
   );
   const [ageFilter, setAgeFilter] = useState<'all' | ArcadeAgeBand>('all');
+  const [mgFilter, setMgFilter] = useState<'mvp' | 'all' | 'y12' | 'y34' | 'y56'>('mvp');
+  const [engineFilter, setEngineFilter] = useState<'all' | BlueprintEngineId>('all');
 
   // Next recommended unlocked stage without stars yet
   const upNextStage =
@@ -699,6 +829,29 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
     }
   }, [initialTab, arcadeGameId]);
 
+  if (missionMode) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6">
+        <a
+          href="#/quest"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--brand-strong)] hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>{t.quest.backToMap}</span>
+        </a>
+        <DailyMissionRunner />
+      </div>
+    );
+  }
+
+  if (blueprintGameId) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
+        <MasteryGameRunner gameId={blueprintGameId} onExitHref="#/quest/mastery-games" />
+      </div>
+    );
+  }
+
   const activeArcadeGame = arcadeGameId ? getArcadeGameById(arcadeGameId) : undefined;
   if (activeArcadeGame) {
     return (
@@ -712,6 +865,56 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
   if (activeStage) {
     return <StageArena stage={activeStage} />;
   }
+
+  const todayKey = getLocalDateKey();
+  const missionDoneToday =
+    progress.dailyMission?.dateKey === todayKey && Boolean(progress.dailyMission.completedAt);
+  const weeklyDays = getWeeklyActiveDaysCount(progress.activeDates);
+  const nextAction = getNextRecommendedAction(progress);
+  const nextActionHref = resolveActionHref(nextAction.href);
+
+  const missingBossPrereqs = BOSS_PREREQ_SKILLS.filter((sid) => {
+    const st = progress.skillMastery[sid]?.status;
+    return st !== 'yellow' && st !== 'green';
+  });
+  const bossUnlocked = progress.quest.unlockAllMode || missingBossPrereqs.length === 0;
+  const firstMissingPrereqTitle = missingBossPrereqs[0]
+    ? pickText(getSkillById(missingBossPrereqs[0]).title, lang)
+    : '';
+
+  const masteryStatusMeta: Record<MasteryStatus, { dot: string; label: string; cls: string }> = {
+    green: {
+      dot: '🟢',
+      label: isBm ? 'Kukuh' : 'Strong',
+      cls: 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]',
+    },
+    yellow: {
+      dot: '🟡',
+      label: isBm ? 'Sedang bina' : 'Building',
+      cls: 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]',
+    },
+    red: {
+      dot: '🔴',
+      label: isBm ? 'Perlu rescue' : 'Needs rescue',
+      cls: 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]',
+    },
+    unassessed: {
+      dot: '⚪',
+      label: isBm ? 'Belum dinilai' : 'Unassessed',
+      cls: 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
+    },
+  };
+
+  const filteredMasteryGames = BLUEPRINT_GAMES.filter((g) => {
+    if (mgFilter === 'mvp' && !g.isMvp) return false;
+    if (mgFilter === 'y12' && !g.tahun.some((y) => y === 1 || y === 2)) return false;
+    if (mgFilter === 'y34' && !g.tahun.some((y) => y === 3 || y === 4)) return false;
+    if (mgFilter === 'y56' && !g.tahun.some((y) => y === 5 || y === 6)) return false;
+    if (engineFilter !== 'all' && g.engine !== engineFilter && g.secondaryEngine !== engineFilter) {
+      return false;
+    }
+    return true;
+  });
 
   const totalStars = Object.values(progress.quest.stageStars).reduce((s, v) => s + v, 0);
   const maxStars = ALL_QUEST_STAGES.length * 3;
@@ -739,9 +942,14 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
     }
   };
 
-  const handleSwitchTab = (nextTab: 'worlds' | 'arcade') => {
+  const handleSwitchTab = (nextTab: 'worlds' | 'arcade' | 'mastery-games') => {
     setActiveTab(nextTab);
-    const targetHash = nextTab === 'arcade' ? '#/quest/arcade' : '#/quest';
+    const targetHash =
+      nextTab === 'arcade'
+        ? '#/quest/arcade'
+        : nextTab === 'mastery-games'
+          ? '#/quest/mastery-games'
+          : '#/quest';
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     }
@@ -895,11 +1103,113 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
         </div>
       </header>
 
-      {/* Hub Mode Switcher: Quest Worlds vs Mini Arcade */}
+      {/* Personal Quest Map — 3-Node Hero Strip */}
+      <section
+        aria-label={isBm ? 'Peta Misi Peribadi' : 'Personal Quest Map'}
+        className="grid gap-3 md:grid-cols-3"
+      >
+        <a
+          href="#/quest/mission"
+          className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 hover:shadow-md transition-all no-underline"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--brand-strong)]">
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="h-4 w-4 shrink-0" />
+              <span>{isBm ? '1. Misi Hari Ini (10 Minit)' : '1. Today’s Mission (10 Min)'}</span>
+            </span>
+            <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] tabular-nums">
+              {missionDoneToday
+                ? isBm
+                  ? 'Selesai!'
+                  : 'Done!'
+                : isBm
+                  ? `${weeklyDays}/7 hari`
+                  : `${weeklyDays}/7 days`}
+            </span>
+          </div>
+          <p className="text-xs leading-snug text-[var(--text-primary)]">
+            {missionDoneToday
+              ? isBm
+                ? 'Hebat! Misi hari ini sudah lengkap. Kamu masih boleh ulang kaji atau main arkade.'
+                : 'Awesome! Today’s mission is done. Feel free to review or play arcade.'
+              : isBm
+                ? 'Ulang kaji pantas + 1 permainan skill + 1 soalan ayat matematik.'
+                : 'Quick review + 1 skill game + 1 word problem.'}
+          </p>
+        </a>
+
+        <a
+          href={nextAction.kind === 'diagnostic' ? '#/quest/mastery-games' : nextActionHref}
+          onClick={(e) => {
+            if (nextAction.kind === 'diagnostic') {
+              e.preventDefault();
+              setPlacementOpen(true);
+            }
+          }}
+          className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-4 hover:shadow-md transition-all no-underline"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--accent-amber)]">
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span>{isBm ? '2. Rescue Skill Utama' : '2. Priority Rescue Skill'}</span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          </div>
+          <div className="space-y-0.5">
+            <div className="font-display text-sm font-extrabold text-[var(--text-primary)]">
+              {pickText(nextAction.title, lang)}
+            </div>
+            <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
+              {pickText(nextAction.reason, lang)}
+            </p>
+          </div>
+        </a>
+
+        {bossUnlocked ? (
+          <a
+            href="#/quest/play/boss-uasa-kertas-1"
+            className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 hover:border-[var(--accent-amber)] hover:shadow-md transition-all no-underline"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--accent-amber)]">
+              <span className="inline-flex items-center gap-1.5">
+                <Crown className="h-4 w-4 shrink-0" />
+                <span>{isBm ? '3. Boss Cabaran UASA' : '3. UASA Boss Challenge'}</span>
+              </span>
+              <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[11px] text-[var(--brand-strong)]">
+                {isBm ? 'Terbuka' : 'Unlocked'}
+              </span>
+            </div>
+            <p className="text-xs leading-snug text-[var(--text-secondary)]">
+              {isBm
+                ? 'Uji kefahaman pelbagai topik dalam format UASA berperingkat.'
+                : 'Test mixed skills in a calm stepped UASA format.'}
+            </p>
+          </a>
+        ) : (
+          <div className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 opacity-90">
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="h-4 w-4 shrink-0" />
+                <span>{isBm ? '3. Boss Cabaran UASA' : '3. UASA Boss Challenge'}</span>
+              </span>
+              <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px]">
+                {t.quest.lockedTag}
+              </span>
+            </div>
+            <p className="text-xs leading-snug text-[var(--text-secondary)]">
+              {isBm
+                ? `Siapkan ${firstMissingPrereqTitle} dulu untuk buka Boss ini.`
+                : `Complete ${firstMissingPrereqTitle} first to unlock this Boss.`}
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* Hub Mode Switcher: Quest Worlds vs Mastery Games vs Mini Arcade */}
       <div
         role="tablist"
         aria-label={lang === 'bm' ? 'Mod Kembara Matematik' : 'Math Quest Mode'}
-        className="grid grid-cols-1 gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 sm:grid-cols-3"
       >
         <button
           id="quest-tab-worlds"
@@ -908,7 +1218,7 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
           aria-selected={activeTab === 'worlds'}
           aria-controls="quest-panel-worlds"
           onClick={() => handleSwitchTab('worlds')}
-          className={`flex min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-colors ${
+          className={`flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-colors ${
             activeTab === 'worlds'
               ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
               : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
@@ -918,13 +1228,31 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
           <span className="truncate">{t.arcade.worldsTab}</span>
         </button>
         <button
+          id="quest-tab-mastery-games"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'mastery-games'}
+          aria-controls="quest-panel-mastery-games"
+          onClick={() => handleSwitchTab('mastery-games')}
+          className={`flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-colors ${
+            activeTab === 'mastery-games'
+              ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+              : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+          }`}
+        >
+          <Layers aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span className="truncate">
+            {isBm ? 'Permainan Penguasaan (42 · 10 Enjin)' : 'Mastery Games (42 · 10 Engines)'}
+          </span>
+        </button>
+        <button
           id="quest-tab-arcade"
           type="button"
           role="tab"
           aria-selected={activeTab === 'arcade'}
           aria-controls="quest-panel-arcade"
           onClick={() => handleSwitchTab('arcade')}
-          className={`flex min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-colors ${
+          className={`flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-colors ${
             activeTab === 'arcade'
               ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
               : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
@@ -1072,6 +1400,7 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
                     {world.stages.map((stage) => {
                       const unlocked = isStageUnlocked(stage.id, progress.quest);
                       const stars = progress.quest.stageStars[stage.id] ?? 0;
+                      const savedStageSession = progress.activeSessions[`quest:${stage.id}`];
 
                       return (
                         <div
@@ -1109,6 +1438,13 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
                             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                               {pickText(stage.subtitle, lang)}
                             </p>
+                            {savedStageSession && savedStageSession.qIndex > 0 && (
+                              <div className="inline-flex items-center rounded-md bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--accent-amber)] tabular-nums">
+                                {isBm
+                                  ? `Sambung (Soalan ${savedStageSession.qIndex + 1}/${savedStageSession.totalQuestions})`
+                                  : `Resume (Q ${savedStageSession.qIndex + 1}/${savedStageSession.totalQuestions})`}
+                              </div>
+                            )}
                           </div>
 
                           <div className="flex items-center justify-between gap-2 pt-1">
@@ -1117,10 +1453,16 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
                             {unlocked ? (
                               <a
                                 href={`#/quest/${stage.id}`}
-                                className="quest-btn-3d inline-flex items-center gap-1.5 rounded-lg border border-[var(--brand-strong)] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+                                className="quest-btn-3d inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--brand-strong)] bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
                               >
                                 <Play className="h-3.5 w-3.5" />
-                                {stars > 0 ? t.quest.replayStage : t.quest.playStage}
+                                {savedStageSession && savedStageSession.qIndex > 0
+                                  ? isBm
+                                    ? 'Sambung'
+                                    : 'Resume'
+                                  : stars > 0
+                                    ? t.quest.replayStage
+                                    : t.quest.playStage}
                               </a>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
@@ -1138,6 +1480,181 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
             })}
           </div>
         </div>
+      ) : activeTab === 'mastery-games' ? (
+        <section
+          id="quest-panel-mastery-games"
+          role="tabpanel"
+          aria-labelledby="quest-tab-mastery-games"
+          className="space-y-5"
+        >
+          <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
+                {isBm
+                  ? '42 Permainan Penguasaan (10 Enjin Visual)'
+                  : '42 Mastery Games (10 Visual Engines)'}
+              </h2>
+              <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                {isBm
+                  ? 'Mulakan dengan 12 Permainan MVP Teras atau tapis mengikut Tahun dan Enjin (E1–E10). Setiap permainan menjejaki status 🟢/🟡/🔴 secara langsung.'
+                  : 'Start with the 12 Core MVP Games or filter by Year and Engine (E1–E10). Every game updates your 🟢/🟡/🔴 skill mastery live.'}
+              </p>
+            </div>
+            <div className="shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-center tabular-nums">
+              <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                {isBm ? 'Ditunjukkan' : 'Showing'}
+              </div>
+              <div className="font-display text-lg font-extrabold text-[var(--brand-strong)]">
+                {filteredMasteryGames.length} / {BLUEPRINT_GAMES.length}
+              </div>
+            </div>
+          </div>
+
+          {/* Primary Filters */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'mvp', label: isBm ? '12 MVP Teras' : '12 Core MVP' },
+                { id: 'all', label: isBm ? 'Semua 42' : 'All 42' },
+                { id: 'y12', label: isBm ? 'Tahun 1–2' : 'Years 1–2' },
+                { id: 'y34', label: isBm ? 'Tahun 3–4' : 'Years 3–4' },
+                { id: 'y56', label: isBm ? 'Tahun 5–6' : 'Years 5–6' },
+              ].map((f) => {
+                const active = mgFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setMgFilter(f.id as typeof mgFilter)}
+                    className={`min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors sm:text-sm ${
+                      active
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Engine E1–E10 Filter Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                aria-pressed={engineFilter === 'all'}
+                onClick={() => setEngineFilter('all')}
+                className={`min-h-[36px] rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
+                  engineFilter === 'all'
+                    ? 'border-[var(--accent-amber)] bg-[var(--accent-amber)] text-[var(--bg-surface)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-amber)]'
+                }`}
+              >
+                {isBm ? 'Semua Enjin' : 'All Engines'}
+              </button>
+              {ENGINE_IDS.map((eid) => {
+                const active = engineFilter === eid;
+                return (
+                  <button
+                    key={eid}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setEngineFilter(eid)}
+                    className={`min-h-[36px] rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors tabular-nums ${
+                      active
+                        ? 'border-[var(--accent-amber)] bg-[var(--accent-amber)] text-[var(--bg-surface)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-amber)]'
+                    }`}
+                  >
+                    {eid}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredMasteryGames.map((g) => {
+              const skillRec = progress.skillMastery[g.skillId];
+              const mStatus: MasteryStatus = skillRec?.status ?? 'unassessed';
+              const meta = masteryStatusMeta[mStatus];
+              const savedBpSession = progress.activeSessions[`blueprint:${g.gameId}`];
+              const yearRange =
+                g.tahun.length > 1
+                  ? `${isBm ? 'T' : 'Y'}${g.tahun[0]}–${g.tahun[g.tahun.length - 1]}`
+                  : `${isBm ? 'Tahun' : 'Year'} ${g.tahun[0]}`;
+
+              return (
+                <article
+                  key={g.gameId}
+                  className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)]"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-extrabold">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-[var(--text-secondary)] tabular-nums">
+                          #{g.catalogNumber}
+                        </span>
+                        <span className="rounded-md bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[var(--accent-amber)] tabular-nums">
+                          {g.engine}
+                          {g.secondaryEngine ? `+${g.secondaryEngine}` : ''}
+                        </span>
+                        {g.isMvp && (
+                          <span className="rounded-md bg-[var(--brand-primary)] px-2 py-0.5 text-[var(--bg-surface)]">
+                            MVP
+                          </span>
+                        )}
+                      </div>
+                      <span className="rounded-md bg-[var(--brand-soft)] px-2 py-0.5 text-[var(--brand-strong)] tabular-nums">
+                        {yearRange}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+                        {pickText(g.title, lang)}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {pickText(g.subtitle, lang)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${meta.cls}`}
+                      >
+                        <span>{meta.dot}</span>
+                        <span>{meta.label}</span>
+                      </span>
+                      {savedBpSession && (
+                        <span className="inline-flex items-center rounded-full bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--accent-amber)]">
+                          {isBm ? 'Sambung' : 'Resume'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <a
+                    href={`#/quest/play/${g.gameId}`}
+                    className="quest-btn-3d flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--brand-strong)] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+                  >
+                    <Play aria-hidden="true" className="h-4 w-4" />
+                    <span>
+                      {savedBpSession
+                        ? isBm
+                          ? 'Sambung Main'
+                          : 'Resume Game'
+                        : isBm
+                          ? 'Main Sekarang'
+                          : 'Play Now'}
+                    </span>
+                  </a>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       ) : (
         <section
           id="quest-panel-arcade"
@@ -1223,6 +1740,13 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
               const stars = record?.bestStars ?? 0;
               const hasPlayed = Boolean(record && record.plays > 0);
               const isHeritage = game.ageBand === 'heritage';
+              const savedArcadeSession = progress.activeSessions[`arcade:${game.id}`];
+              const targetYearsLabel =
+                game.targetYears && game.targetYears.length > 0
+                  ? game.targetYears.length > 1
+                    ? `${isBm ? 'Tahun' : 'Years'} ${game.targetYears[0]}–${game.targetYears[game.targetYears.length - 1]}`
+                    : `${isBm ? 'Tahun' : 'Year'} ${game.targetYears[0]}`
+                  : null;
 
               return (
                 <article
@@ -1268,8 +1792,20 @@ export function QuestPage({ stageId, initialTab, arcadeGameId }: QuestPageProps)
                       </p>
                     </div>
 
-                    <div className="inline-flex max-w-full items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-bold text-[var(--text-secondary)]">
-                      <span className="truncate">{pickText(game.skillFocus, lang)}</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="inline-flex max-w-full items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-bold text-[var(--text-secondary)]">
+                        <span className="truncate">{pickText(game.skillFocus, lang)}</span>
+                      </div>
+                      {targetYearsLabel && (
+                        <span className="inline-flex items-center rounded-lg bg-[var(--brand-soft)] px-2 py-1 text-[11px] font-extrabold text-[var(--brand-strong)] tabular-nums">
+                          {targetYearsLabel}
+                        </span>
+                      )}
+                      {savedArcadeSession && (
+                        <span className="inline-flex items-center rounded-lg bg-[var(--accent-amber-soft)] px-2 py-1 text-[11px] font-extrabold text-[var(--accent-amber)]">
+                          {isBm ? 'Sambung' : 'Resume'}
+                        </span>
+                      )}
                     </div>
                   </div>
 

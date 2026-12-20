@@ -2,28 +2,72 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  CalendarDays,
   CheckCircle2,
+  ClipboardCopy,
+  Download,
   Flame,
   Gamepad2,
+  Info,
   Layers,
+  Printer,
   RotateCcw,
   Sparkles,
   Star,
   Trophy,
+  Upload,
+  UserCircle2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { type ChangeEvent, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import { ALL_CHAPTERS, CHAPTERS_BY_YEAR, KSSR_STRANDS } from '../data/curriculum';
 import { ALL_QUEST_STAGES, QUEST_WORLDS } from '../data/questWorlds';
-import type { TpLevel, YearLevel } from '../types/math';
+import { getSkillsForYear, SKILL_GRAPH } from '../data/skillGraph';
+import { pickText } from '../i18n/ui';
+import type { MasteryStatus, TpLevel, YearLevel } from '../types/math';
+import {
+  buildWeeklyParentReport,
+  ERROR_TYPE_LABELS,
+  getAccuracyPercent,
+  getDominantErrorType,
+  getNextRecommendedAction,
+} from '../utils/masteryEngine';
 
 const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
 const TP_LEVELS: TpLevel[] = [1, 2, 3, 4, 5, 6];
 
+function resolveActionHref(href: string): string {
+  if (href === '/diagnostik') return '#/quest';
+  if (href === '/misi-harian') return '#/quest/mission';
+  if (href.startsWith('/permainan/')) {
+    return `#/quest/play/${href.slice('/permainan/'.length)}`;
+  }
+  return href.startsWith('#') ? href : `#${href}`;
+}
+
 export function MasteryPage() {
-  const { progress, pbdSummary, getPbdForChapters, resetAllProgress, t } = useApp();
+  const {
+    progress,
+    lang,
+    selectedYear,
+    pbdSummary,
+    getPbdForChapters,
+    resetAllProgress,
+    setProfileName,
+    exportProgress,
+    importProgress,
+    t,
+  } = useApp();
+
+  const isBm = lang === 'bm';
   const [confirmReset, setConfirmReset] = useState(false);
+  const [skillFilter, setSkillFilter] = useState<'year' | 'all'>('year');
+  const [copiedNotice, setCopiedNotice] = useState<'idle' | 'ok' | 'err'>('idle');
+  const [nameDraft, setNameDraft] = useState(progress.profileName ?? '');
+  const [nameSaved, setNameSaved] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const totalChapters = ALL_CHAPTERS.length;
   const totalFlashcards = ALL_CHAPTERS.reduce((sum, ch) => sum + ch.flashcards.length, 0);
@@ -37,6 +81,106 @@ export function MasteryPage() {
   const arcadeStars = arcadeRecords.reduce((sum, rec) => sum + rec.bestStars, 0);
   const arcadePlayed = arcadeRecords.filter((rec) => rec.plays > 0).length;
   const maxArcadeStars = ARCADE_GAMES.length * 3;
+
+  const nextAction = useMemo(() => getNextRecommendedAction(progress), [progress]);
+  const weeklyReport = useMemo(() => buildWeeklyParentReport(progress, lang), [progress, lang]);
+
+  const displayedSkills = useMemo(
+    () => (skillFilter === 'year' ? getSkillsForYear(selectedYear) : SKILL_GRAPH),
+    [skillFilter, selectedYear]
+  );
+
+  const statusMeta: Record<MasteryStatus, { dot: string; label: string; cls: string }> = {
+    green: {
+      dot: '🟢',
+      label: isBm ? 'Kukuh' : 'Strong',
+      cls: 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]',
+    },
+    yellow: {
+      dot: '🟡',
+      label: isBm ? 'Sedang bina' : 'Building',
+      cls: 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]',
+    },
+    red: {
+      dot: '🔴',
+      label: isBm ? 'Perlu rescue' : 'Needs rescue',
+      cls: 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]',
+    },
+    unassessed: {
+      dot: '⚪',
+      label: isBm ? 'Belum dinilai' : 'Not yet assessed',
+      cls: 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
+    },
+  };
+
+  const handleCopyReport = async () => {
+    try {
+      await navigator.clipboard.writeText(weeklyReport.plainTextReport);
+      setCopiedNotice('ok');
+    } catch {
+      setCopiedNotice('err');
+    }
+    window.setTimeout(() => setCopiedNotice('idle'), 2600);
+  };
+
+  const handleSaveName = () => {
+    setProfileName(nameDraft);
+    setNameSaved(true);
+    window.setTimeout(() => setNameSaved(false), 2000);
+  };
+
+  const handleExport = () => {
+    try {
+      const json = exportProgress();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kiracerdas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setBackupNotice({
+        kind: 'ok',
+        msg: isBm ? 'Fail sandaran (.json) berjaya dimuat turun.' : 'Backup file (.json) downloaded.',
+      });
+    } catch {
+      setBackupNotice({
+        kind: 'err',
+        msg: isBm ? 'Gagal memuat turun sandaran.' : 'Could not download backup.',
+      });
+    }
+  };
+
+  const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = importProgress(text);
+      if (res.ok) {
+        setBackupNotice({
+          kind: 'ok',
+          msg: isBm
+            ? 'Kemajuan berjaya dipulihkan daripada fail sandaran!'
+            : 'Progress restored successfully from backup!',
+        });
+      } else {
+        setBackupNotice({
+          kind: 'err',
+          msg: res.error || (isBm ? 'Fail sandaran tidak sah.' : 'Invalid backup file.'),
+        });
+      }
+    } catch {
+      setBackupNotice({
+        kind: 'err',
+        msg: isBm ? 'Tidak dapat membaca fail ini.' : 'Could not read this file.',
+      });
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const badges = [
     {
@@ -65,7 +209,7 @@ export function MasteryPage() {
     },
     {
       id: 'tpFourPlus',
-      unlocked: pbdSummary.attemptedChapters > 0 && pbdSummary.tp >= 4,
+      unlocked: pbdSummary.assessed && pbdSummary.tp >= 4,
       title: t.mastery.badges.tpFourPlus.title,
       desc: t.mastery.badges.tpFourPlus.desc,
     },
@@ -94,7 +238,7 @@ export function MasteryPage() {
           <button
             type="button"
             onClick={() => setConfirmReset(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-2 text-xs font-bold text-[var(--danger)] hover:opacity-90 sm:self-auto"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 self-start rounded-xl border border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-2 text-xs font-bold text-[var(--danger)] hover:opacity-90 sm:self-auto"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {t.controls.resetProgress}
@@ -110,14 +254,14 @@ export function MasteryPage() {
                 resetAllProgress();
                 setConfirmReset(false);
               }}
-              className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-bold text-[var(--bg-canvas)]"
+              className="min-h-[44px] rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-bold text-[var(--bg-canvas)]"
             >
               {t.controls.confirmAction}
             </button>
             <button
               type="button"
               onClick={() => setConfirmReset(false)}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)]"
+              className="min-h-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)]"
             >
               {t.controls.cancel}
             </button>
@@ -125,46 +269,392 @@ export function MasteryPage() {
         )}
       </header>
 
-      {/* Top 4 Real Metrics */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
-            <span>{t.mastery.xpLabel}</span>
-            <Sparkles className="h-4 w-4 text-[var(--accent-amber)]" />
+      {/* Prominent Next Recommended Action Card */}
+      <section className="flex flex-col gap-4 rounded-2xl border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1 min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--brand-strong)]">
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span>{isBm ? 'Seterusnya untuk awak' : 'Next for you'}</span>
           </div>
-          <div className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] tabular-nums">
-            {progress.xp}
+          <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+            {pickText(nextAction.title, lang)}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {pickText(nextAction.reason, lang)}
+          </p>
+        </div>
+        <a
+          href={resolveActionHref(nextAction.href)}
+          className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+        >
+          <span>{pickText(nextAction.ctaLabel, lang)}</span>
+          <ArrowRight className="h-4 w-4" />
+        </a>
+      </section>
+
+      {/* Top Metrics + Star Explainer */}
+      <section className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
+              <span>{t.mastery.xpLabel}</span>
+              <Sparkles className="h-4 w-4 text-[var(--accent-amber)]" />
+            </div>
+            <div className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] tabular-nums">
+              {progress.xp}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
+              <span>{t.mastery.streakLabel}</span>
+              <Flame className="h-4 w-4 text-[var(--accent-amber)]" />
+            </div>
+            <div className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] tabular-nums">
+              {progress.streakDays} {t.mastery.daysUnit}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
+              <span>{isBm ? 'Bintang Strategi' : 'Strategy Stars'}</span>
+              <Star className="h-4 w-4 text-[var(--brand-primary)]" />
+            </div>
+            <div className="mt-2 font-display text-3xl font-extrabold text-[var(--brand-strong)] tabular-nums">
+              {progress.strategyStars}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
+              <span>{isBm ? 'Bintang Betulkan' : 'Correction Stars'}</span>
+              <CheckCircle2 className="h-4 w-4 text-[var(--accent-amber)]" />
+            </div>
+            <div className="mt-2 font-display text-3xl font-extrabold text-[var(--accent-amber)] tabular-nums">
+              {progress.correctionStars}
+            </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
-            <span>{t.mastery.streakLabel}</span>
-            <Flame className="h-4 w-4 text-[var(--accent-amber)]" />
-          </div>
-          <div className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] tabular-nums">
-            {progress.streakDays} {t.mastery.daysUnit}
+        {/* Compact Explainer Card */}
+        <div className="flex items-start gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
+          <div className="grid gap-2 sm:grid-cols-3">
+            <p>
+              <strong className="text-[var(--text-primary)]">XP:</strong>{' '}
+              {isBm
+                ? 'Mata usaha untuk setiap nota, latihan, kuiz dan misi harian yang disiapkan.'
+                : 'Effort points earned from reading notes, games, quizzes, and daily missions.'}
+            </p>
+            <p>
+              <strong className="text-[var(--text-primary)]">
+                {isBm ? 'Bintang Strategi:' : 'Strategy Stars:'}
+              </strong>{' '}
+              {isBm
+                ? 'Diperoleh apabila murid guna model visual (blok, garis nombor, bar pecahan) semasa mengira.'
+                : 'Earned when using visual models (blocks, number lines, fraction bars) to solve.'}
+            </p>
+            <p>
+              <strong className="text-[var(--text-primary)]">
+                {isBm ? 'Bintang Betulkan:' : 'Correction Stars:'}
+              </strong>{' '}
+              {isBm
+                ? 'Diperoleh apabila murid menyemak silap dan berjaya membetulkannya semula tanpa putus asa.'
+                : 'Earned whenever a learner reviews a mistake and successfully fixes it.'}
+            </p>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
-            <span>{t.mastery.notesDoneLabel}</span>
-            <BookOpen className="h-4 w-4 text-[var(--brand-primary)]" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 tabular-nums">
+            <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)]">
+              <BookOpen className="h-4 w-4 text-[var(--brand-primary)]" />
+              <span>{t.mastery.notesDoneLabel}</span>
+            </div>
+            <span className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+              {progress.completedNotes.length} / {totalChapters}
+            </span>
           </div>
-          <div className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] tabular-nums">
-            {progress.completedNotes.length} / {totalChapters}
+          <div className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 tabular-nums">
+            <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)]">
+              <Layers className="h-4 w-4 text-[var(--brand-primary)]" />
+              <span>{t.mastery.flashcardsMasteredLabel}</span>
+            </div>
+            <span className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+              {progress.masteredFlashcards.length} / {totalFlashcards}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Peta Penguasaan Skill (Merah / Kuning / Hijau) */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+              {isBm ? 'Peta Penguasaan Skill (23 Kemahiran KSSR)' : 'Skill Mastery Map (23 KSSR Skills)'}
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {isBm
+                ? '🟢 Kukuh · 🟡 Sedang bina · 🔴 Perlu rescue · ⚪ Belum dinilai'
+                : '🟢 Strong · 🟡 Building · 🔴 Needs rescue · ⚪ Not yet assessed'}
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+            <button
+              type="button"
+              onClick={() => setSkillFilter('year')}
+              className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors ${
+                skillFilter === 'year'
+                  ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {t.controls.yearPrefix} {selectedYear}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSkillFilter('all')}
+              className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors ${
+                skillFilter === 'all'
+                  ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {isBm ? `Semua ${SKILL_GRAPH.length} Skill` : `All ${SKILL_GRAPH.length} Skills`}
+            </button>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
-            <span>{t.mastery.flashcardsMasteredLabel}</span>
-            <Layers className="h-4 w-4 text-[var(--brand-primary)]" />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {displayedSkills.map((skill) => {
+            const rec = progress.skillMastery[skill.id];
+            const status: MasteryStatus = rec?.status ?? 'unassessed';
+            const meta = statusMeta[status];
+            const acc = rec ? getAccuracyPercent(rec) : 0;
+            const domErr = rec ? getDominantErrorType(rec) : null;
+            const reviewDue = Boolean(
+              rec?.nextReviewAt &&
+                rec.attempts > 0 &&
+                new Date(rec.nextReviewAt).getTime() <= Date.now()
+            );
+
+            return (
+              <article
+                key={skill.id}
+                className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${meta.cls}`}
+                    >
+                      <span>{meta.dot}</span>
+                      <span>{meta.label}</span>
+                    </span>
+                    <div className="flex items-center gap-1 text-[10px] font-bold">
+                      <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[var(--text-secondary)]">
+                        {skill.masteryTier}
+                      </span>
+                      {reviewDue && (
+                        <span className="rounded bg-[var(--accent-amber-soft)] px-1.5 py-0.5 text-[var(--accent-amber)]">
+                          {isBm ? 'Ulang kaji' : 'Review due'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <h3 className="font-display text-sm font-extrabold text-[var(--text-primary)]">
+                    {pickText(skill.title, lang)}
+                  </h3>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
+                    <span>
+                      {rec && rec.attempts > 0
+                        ? `${isBm ? 'Ketepatan' : 'Accuracy'}: ${acc}% (${rec.correct}/${rec.attempts})`
+                        : isBm
+                          ? 'Belum ada percubaan'
+                          : 'No attempts yet'}
+                    </span>
+                  </div>
+
+                  {domErr && (
+                    <div className="rounded-lg bg-[var(--danger-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--danger)]">
+                      {isBm ? 'Pola silap:' : 'Error pattern:'}{' '}
+                      {pickText(ERROR_TYPE_LABELS[domErr], lang)}
+                    </div>
+                  )}
+                </div>
+
+                <a
+                  href={`#/quest/play/${skill.primaryGameId}`}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-extrabold text-[var(--brand-strong)] hover:bg-[var(--brand-primary)] hover:text-[var(--bg-surface)] transition-colors"
+                >
+                  <Gamepad2 className="h-3.5 w-3.5" />
+                  <span>{isBm ? 'Latih Sekarang' : 'Practise Now'}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Weekly Parent / Teacher Report (Blueprint §4E) */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--brand-strong)]">
+              <CalendarDays className="h-4 w-4" />
+              <span>{isBm ? 'Laporan Mingguan Ibu Bapa / Guru' : 'Weekly Parent / Teacher Report'}</span>
+            </div>
+            <h2 className="mt-1 font-display text-xl font-extrabold text-[var(--text-primary)]">
+              {progress.profileName?.trim()
+                ? `${progress.profileName} · ${t.controls.yearPrefix} ${selectedYear}`
+                : isBm
+                  ? `Ringkasan Anak · Tahun ${selectedYear}`
+                  : `Child Summary · Year ${selectedYear}`}
+            </h2>
           </div>
-          <div className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] tabular-nums">
-            {progress.masteredFlashcards.length} / {totalFlashcards}
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <button
+              type="button"
+              onClick={handleCopyReport}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-2 text-xs font-extrabold text-[var(--brand-strong)] hover:bg-[var(--brand-primary)] hover:text-[var(--bg-surface)] transition-colors"
+            >
+              <ClipboardCopy className="h-4 w-4" />
+              <span>
+                {copiedNotice === 'ok'
+                  ? isBm
+                    ? 'Disalin!'
+                    : 'Copied!'
+                  : copiedNotice === 'err'
+                    ? isBm
+                      ? 'Gagal salin'
+                      : 'Copy failed'
+                    : isBm
+                      ? 'Salin Ringkasan'
+                      : 'Copy Summary'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-extrabold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+            >
+              <Printer className="h-4 w-4" />
+              <span>{isBm ? 'Cetak Laporan' : 'Print Report'}</span>
+            </button>
           </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 tabular-nums">
+            <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              {isBm ? 'Hari Aktif (Minggu Ini)' : 'Active Days (This Week)'}
+            </div>
+            <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+              {weeklyReport.activeDaysCount}/7 {t.mastery.daysUnit}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 tabular-nums">
+            <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+              {isBm ? 'Masa Latihan' : 'Minutes Practised'}
+            </div>
+            <div className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+              {weeklyReport.totalMinutes} {t.curriculum.minutesUnit}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-3.5 tabular-nums">
+            <div className="text-[11px] font-semibold text-[var(--brand-strong)]">🟢 {isBm ? 'Kukuh' : 'Strong'}</div>
+            <div className="mt-1 font-display text-2xl font-extrabold text-[var(--brand-strong)]">
+              {weeklyReport.greenSkills.length}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-3.5 tabular-nums">
+            <div className="text-[11px] font-semibold text-[var(--accent-amber)]">🟡 {isBm ? 'Sedang bina' : 'Building'}</div>
+            <div className="mt-1 font-display text-2xl font-extrabold text-[var(--accent-amber)]">
+              {weeklyReport.yellowSkills.length}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[var(--danger)] bg-[var(--danger-soft)] p-3.5 tabular-nums">
+            <div className="text-[11px] font-semibold text-[var(--danger)]">🔴 {isBm ? 'Perlu rescue' : 'Needs rescue'}</div>
+            <div className="mt-1 font-display text-2xl font-extrabold text-[var(--danger)]">
+              {weeklyReport.redSkills.length}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 space-y-2">
+            <h3 className="text-xs font-extrabold uppercase tracking-wide text-[var(--text-secondary)]">
+              {isBm ? 'Fokus & Tip Bimbingan Minggu Ini' : 'Focus & Coaching Tips This Week'}
+            </h3>
+            <ul className="space-y-2 text-xs leading-relaxed text-[var(--text-primary)] list-disc pl-4 sm:text-sm">
+              {weeklyReport.improvementLines.map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 space-y-2">
+            <h3 className="text-xs font-extrabold uppercase tracking-wide text-[var(--brand-strong)]">
+              {isBm ? '1 Tindakan 5-Minit Ibu Bapa' : '1 Five-Minute Parent Action'}
+            </h3>
+            <div className="font-display text-base font-extrabold text-[var(--text-primary)]">
+              {weeklyReport.nextActionTitle}
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+              {weeklyReport.nextActionText}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* PBD TP1–TP6 Band Card (fixes Belum dinilai!) */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="text-xs font-bold text-[var(--brand-strong)]">
+              {t.mastery.pbdBandLabel}
+            </div>
+            <h2 className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
+              {pbdSummary.assessed
+                ? `${currentTpInfo.code} — ${currentTpInfo.title}`
+                : isBm
+                  ? 'Belum dinilai'
+                  : 'Not yet assessed'}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {!pbdSummary.assessed
+                ? t.mastery.noQuizYetHint
+                : `${t.mastery.basedOnQuizzes}: ${pbdSummary.averagePercent}% (${pbdSummary.attemptedChapters} ${t.mastery.chaptersUnit}). ${currentTpInfo.summary}`}
+            </p>
+          </div>
+        </div>
+
+        {/* TP1..TP6 Ladder */}
+        <div className="grid gap-2 sm:grid-cols-6">
+          {TP_LEVELS.map((lvl) => {
+            const info = t.pbd[lvl];
+            const active = pbdSummary.assessed && pbdSummary.tp === lvl;
+            return (
+              <div
+                key={lvl}
+                className={`rounded-xl border p-3 transition-colors ${
+                  active
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
+                }`}
+              >
+                <div className="font-display text-sm font-extrabold text-[var(--text-primary)]">
+                  {info.code}
+                </div>
+                <div className="mt-0.5 text-xs font-semibold text-[var(--brand-strong)]">
+                  {info.title}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -211,14 +701,14 @@ export function MasteryPage() {
           <div className="flex flex-wrap items-center gap-2">
             <a
               href="#/quest"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)]"
             >
               {t.quest.openQuestBtn}
               <ArrowRight className="h-3.5 w-3.5" />
             </a>
             <a
               href="#/quest/arcade"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
             >
               {t.arcade.openArcadeBtn}
             </a>
@@ -226,53 +716,8 @@ export function MasteryPage() {
         </div>
       </section>
 
-      {/* PBD TP1–TP6 Band Card */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="text-xs font-bold text-[var(--brand-strong)]">
-              {t.mastery.pbdBandLabel}
-            </div>
-            <h2 className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
-              {currentTpInfo.code} — {currentTpInfo.title}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {pbdSummary.attemptedChapters === 0
-                ? t.mastery.noQuizYetHint
-                : `${t.mastery.basedOnQuizzes}: ${pbdSummary.averagePercent}% (${pbdSummary.attemptedChapters} ${t.mastery.chaptersUnit}). ${currentTpInfo.summary}`}
-            </p>
-          </div>
-        </div>
-
-        {/* TP1..TP6 Ladder */}
-        <div className="grid gap-2 sm:grid-cols-6">
-          {TP_LEVELS.map((lvl) => {
-            const info = t.pbd[lvl];
-            const active = pbdSummary.attemptedChapters > 0 && pbdSummary.tp === lvl;
-            return (
-              <div
-                key={lvl}
-                className={`rounded-xl border p-3 transition-colors ${
-                  active
-                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
-                }`}
-              >
-                <div className="font-display text-sm font-extrabold text-[var(--text-primary)]">
-                  {info.code}
-                </div>
-                <div className="mt-0.5 text-xs font-semibold text-[var(--brand-strong)]">
-                  {info.title}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
       {/* Per-Year & Per-Strand Mastery Bars */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Per-Year */}
         <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             {t.mastery.yearBreakdownTitle}
@@ -292,7 +737,7 @@ export function MasteryPage() {
                     </span>
                     <span className="text-[var(--text-secondary)]">
                       {done}/{chs.length} {t.mastery.chaptersUnit} · {t.mastery.avgScoreLabel}:{' '}
-                      {pbd.attemptedChapters > 0 ? `${pbd.averagePercent}% (TP${pbd.tp})` : '0%'}
+                      {pbd.assessed ? `${pbd.averagePercent}% (TP${pbd.tp})` : '—'}
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
@@ -307,7 +752,6 @@ export function MasteryPage() {
           </div>
         </section>
 
-        {/* Per-Strand */}
         <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             {t.mastery.strandBreakdownTitle}
@@ -326,8 +770,7 @@ export function MasteryPage() {
                       {t.strands[st.id]}
                     </span>
                     <span className="shrink-0 text-[var(--text-secondary)]">
-                      {done}/{chs.length} ·{' '}
-                      {pbd.attemptedChapters > 0 ? `${pbd.averagePercent}%` : '0%'}
+                      {done}/{chs.length} · {pbd.assessed ? `${pbd.averagePercent}%` : '—'}
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
@@ -405,6 +848,95 @@ export function MasteryPage() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Local Profile & JSON Backup / Restore */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-5 print:hidden">
+        <div className="space-y-1">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--text-primary)]">
+            <UserCircle2 className="h-5 w-5 text-[var(--brand-primary)]" />
+            <span>
+              {isBm
+                ? 'Profil Setempat & Sandaran Data (JSON)'
+                : 'Local Profile & Data Backup (JSON)'}
+            </span>
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {isBm
+              ? 'Semua kemajuan disimpan setempat dalam pelayar ini. Muat turun sandaran untuk simpanan atau pindah peranti.'
+              : 'All progress lives locally in this browser. Download a backup file to save or transfer across devices.'}
+          </p>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="space-y-2.5">
+            <label
+              htmlFor="local-profile-name"
+              className="block text-xs font-bold text-[var(--text-primary)]"
+            >
+              {isBm ? 'Nama Panggilan Murid (Pilihan)' : 'Learner Nickname (Optional)'}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <input
+                id="local-profile-name"
+                type="text"
+                maxLength={40}
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                placeholder={isBm ? 'Contoh: Aisyah' : 'e.g. Aisyah'}
+                className="min-h-[44px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleSaveName}
+                className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+              >
+                {nameSaved ? (isBm ? 'Disimpan!' : 'Saved!') : isBm ? 'Simpan Nama' : 'Save Name'}
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="text-xs font-bold text-[var(--text-primary)]">
+              {isBm ? 'Sandaran & Pemulihan Kemajuan' : 'Backup & Restore Progress'}
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-2 text-xs font-extrabold text-[var(--brand-strong)] hover:bg-[var(--brand-primary)] hover:text-[var(--bg-surface)] transition-colors"
+              >
+                <Download className="h-4 w-4" />
+                <span>{isBm ? 'Muat Turun Sandaran (.json)' : 'Download Backup (.json)'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-extrabold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+              >
+                <Upload className="h-4 w-4" />
+                <span>{isBm ? 'Pulihkan Sandaran (.json)' : 'Restore Backup (.json)'}</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportFile}
+                className="hidden"
+              />
+            </div>
+            {backupNotice && (
+              <p
+                role="status"
+                className={`text-xs font-bold ${
+                  backupNotice.kind === 'ok' ? 'text-[var(--brand-strong)]' : 'text-[var(--danger)]'
+                }`}
+              >
+                {backupNotice.msg}
+              </p>
+            )}
+          </div>
+        </div>
       </section>
     </div>
   );

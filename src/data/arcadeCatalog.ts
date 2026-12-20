@@ -56,6 +56,8 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     },
     xpBase: 45,
     linkedLabId: 'place-value',
+    skillIds: ['counting_100'],
+    targetYears: [1],
   },
   {
     id: 'bayangan-corak',
@@ -73,6 +75,8 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     },
     xpBase: 45,
     linkedLabId: 'geometry',
+    skillIds: ['shapes_angles_perimeter'],
+    targetYears: [1, 2],
   },
   {
     id: 'memori-math',
@@ -90,6 +94,8 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     },
     xpBase: 55,
     linkedLabId: 'fractions',
+    skillIds: ['fractions_basic', 'fractions_equiv_mixed', 'add_sub_20'],
+    targetYears: [1, 2, 3, 4],
   },
   {
     id: 'labirin-nombor',
@@ -107,6 +113,8 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     },
     xpBase: 60,
     linkedLabId: 'place-value',
+    skillIds: ['counting_100', 'place_value_tens_ones', 'sifir_2_9'],
+    targetYears: [1, 2, 3],
   },
   {
     id: 'congkak',
@@ -114,10 +122,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
     title: { bm: 'Congkak Matematik', en: 'Malaysian Congkak' },
     subtitle: {
-      bm: 'Tabur guli di atas papan congkak tradisional sambil mengira strategi tembak kampung.',
-      en: 'Sow seeds along a traditional congkak board while planning capture math.',
+      bm: 'Tabur guli pada papan congkak sambil melatih tambah, bahagi berbaki, dan kiraan langkah tepat.',
+      en: 'Sow seeds along a congkak board while practicing addition, remainder thinking, and exact step counts.',
     },
-    skillFocus: { bm: 'Strategi Kiraan & Baki', en: 'Strategic Counting & Modulo' },
+    skillFocus: { bm: 'Tambah, Bahagi Berbaki & Strategi Kiraan', en: 'Addition, Remainders & Counting Strategy' },
     inspirationNote: {
       bm: 'Diangkat daripada permainan warisan Malaysia dengan sokongan 2 pemain tempatan.',
       en: 'Rooted in Malaysian heritage play with local 2-player pass-and-play mode.',
@@ -125,6 +133,8 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     xpBase: 75,
     supportsTwoPlayer: true,
     linkedLabId: 'place-value',
+    skillIds: ['counting_100', 'div_remainder', 'add_sub_20'],
+    targetYears: [2, 3, 4, 5, 6],
   },
   {
     id: 'batu-seremban',
@@ -132,16 +142,18 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
     title: { bm: 'Batu Seremban Kira', en: 'Five-Stones Math' },
     subtitle: {
-      bm: 'Kumpul lima batu mengikut pusingan Buatan Satu hingga Lima dengan pasangan nombor tepat.',
-      en: 'Gather stones from Buah Satu to Buah Lima by hitting exact target sums.',
+      bm: 'Bina pasangan nombor hingga 10 dan 20 dengan mengumpul lima batu mengikut jumlah sasaran.',
+      en: 'Build number bonds to 10 and 20 by grouping stones to hit each exact target sum.',
     },
-    skillFocus: { bm: 'Pasangan Nombor & Pengumpulan', en: 'Number Bonds & Grouping' },
+    skillFocus: { bm: 'Pasangan Nombor (10/20) & Tambah Congak', en: 'Number Bonds (10/20) & Mental Addition' },
     inspirationNote: {
       bm: 'Adaptasi digital permainan Batu Seremban untuk mengasah ketangkasan tambah.',
       en: 'Digital tribute to Batu Seremban designed to sharpen mental grouping.',
     },
     xpBase: 65,
     linkedLabId: 'place-value',
+    skillIds: ['add_sub_20', 'add_regrouping'],
+    targetYears: [1, 2, 3, 4],
   },
   {
     id: 'sudoku-mini',
@@ -149,16 +161,18 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '7-12 tahun', en: '7-12 years' },
     title: { bm: 'Sudoku Mini Matematik', en: 'Logic Sudoku 4x4 & 6x6' },
     subtitle: {
-      bm: 'Isi setiap baris, lajur, dan petak mini tanpa sebarang nombor berulang.',
-      en: 'Fill every row, column, and mini-grid with no repeated numbers.',
+      bm: 'Isi petak grid 4×4 dan 6×6 guna penghapusan logik supaya tiada nombor berulang dalam baris atau lajur.',
+      en: 'Complete 4×4 and 6×6 grids using logic elimination with zero repeats in any row, column, or box.',
     },
-    skillFocus: { bm: 'Logik Deduktif & Penyelesaian Masalah', en: 'Deductive Logic & Problem Solving' },
+    skillFocus: { bm: 'Penghapusan Logik, Grid Baris-Lajur & KBAT', en: 'Logic Elimination, Grid Reasoning & HOTS' },
     inspirationNote: {
       bm: 'Teka-teki grid 4x4 dan 6x6 mesra murid untuk melatih tumpuan KBAT.',
       en: 'Kid-friendly 4x4 and 6x6 grid puzzles that build HOTS reasoning stamina.',
     },
     xpBase: 80,
     linkedLabId: 'coordinates-ratio',
+    skillIds: ['word_problems_kbat', 'coords_ratio_data_prob'],
+    targetYears: [3, 4, 5, 6],
   },
   {
     id: 'kilat-sifir',
@@ -176,6 +190,8 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     },
     xpBase: 70,
     linkedLabId: 'place-value',
+    skillIds: ['sifir_2_9', 'mul_div_multidigit', 'add_regrouping'],
+    targetYears: [2, 3, 4, 5, 6],
   },
   {
     id: 'arena-ox',
@@ -183,16 +199,18 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
     title: { bm: 'Arena Kuiz OX', en: 'ZEP-Style OX Survival Dash' },
     subtitle: {
-      bm: 'Pilih zon O (Betul) atau X (Salah) dengan pantas untuk bertahan sehingga pusingan akhir.',
-      en: 'Dash into the O (True) or X (False) zone quickly to survive every round.',
+      bm: 'Semak ayat matematik Betul (O) atau Salah (X) untuk mengesan silap nilai tempat, sifir, dan pecahan.',
+      en: 'Judge True (O) or False (X) math statements to catch place-value, times-table, and fraction traps.',
     },
-    skillFocus: { bm: 'Penaakulan Pantas & Semakan Fakta', en: 'Fast Judgment & Fact Checking' },
+    skillFocus: { bm: 'Pengesanan Silap & Semakan Fakta Matematik', en: 'Error Spotting & Math Fact Verification' },
     inspirationNote: {
       bm: 'Gaya arena kuiz OX berkumpulan dengan watak avatar dan perisai nyawa.',
       en: 'Playful OX quiz arena featuring your chosen avatar and shield lives.',
     },
     xpBase: 70,
     linkedLabId: 'data-probability',
+    skillIds: ['add_sub_20', 'sifir_2_9', 'fractions_basic', 'word_problems_kbat'],
+    targetYears: [2, 3, 4, 5, 6],
   },
 ];
 

@@ -23,6 +23,7 @@ import { InteractiveLabHost } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
 import { getChapterById } from '../data/curriculum';
 import { STRAND_MEDIA } from '../data/mediaAssets';
+import { getSkillForChapterId, getSkillForStrand } from '../data/skillGraph';
 import { pickText } from '../i18n/ui';
 import type { Flashcard, TpLevel, WorkedExample } from '../types/math';
 
@@ -132,18 +133,36 @@ function FlashcardsPanel({ cards }: { cards: Flashcard[] }) {
   const [deck, setDeck] = useState<Flashcard[]>(cards);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [flippedIds, setFlippedIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     setDeck(cards);
     setIndex(0);
     setFlipped(false);
+    setFlippedIds(new Set());
   }, [cards]);
 
   const current = deck[index];
   if (!current) return null;
 
   const isMastered = progress.masteredFlashcards.includes(current.id);
+  const hasFlippedCurrent = flippedIds.has(current.id);
   const masteredInDeck = deck.filter((c) => progress.masteredFlashcards.includes(c.id)).length;
+
+  const handleFlip = () => {
+    setFlipped((prev) => {
+      const next = !prev;
+      if (next) {
+        setFlippedIds((old) => {
+          if (old.has(current.id)) return old;
+          const copy = new Set(old);
+          copy.add(current.id);
+          return copy;
+        });
+      }
+      return next;
+    });
+  };
 
   const shuffleDeck = () => {
     const copy = [...deck];
@@ -189,11 +208,11 @@ function FlashcardsPanel({ cards }: { cards: Flashcard[] }) {
           role="button"
           tabIndex={0}
           aria-pressed={flipped}
-          onClick={() => setFlipped((f) => !f)}
+          onClick={handleFlip}
           onKeyDown={(e) => {
             if (e.key === ' ' || e.key === 'Enter') {
               e.preventDefault();
-              setFlipped((f) => !f);
+              handleFlip();
             }
           }}
           className="relative min-h-[240px] w-full cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm transition-transform duration-300 flex flex-col items-center justify-center text-center"
@@ -244,8 +263,9 @@ function FlashcardsPanel({ cards }: { cards: Flashcard[] }) {
 
         <button
           type="button"
+          disabled={!isMastered && !hasFlippedCurrent}
           onClick={() => toggleFlashcardMastered(current.id, !isMastered)}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
             isMastered
               ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] border border-[var(--brand-primary)]'
               : 'bg-[var(--brand-primary)] text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)]'
@@ -261,23 +281,37 @@ function FlashcardsPanel({ cards }: { cards: Flashcard[] }) {
             setIndex((i) => (i + 1) % deck.length);
             setFlipped(false);
           }}
-          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+          className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
         >
           {t.controls.next}
         </button>
       </div>
+
+      {!isMastered && !hasFlippedCurrent && (
+        <p className="text-center text-xs font-medium text-[var(--text-secondary)]">
+          {lang === 'bm'
+            ? 'Balikkan kad dahulu untuk semak ingatan'
+            : 'Flip the card first to test recall'}
+        </p>
+      )}
     </div>
   );
 }
 
 export function ChapterPage({ chapterId }: { chapterId: string }) {
-  const { lang, progress, markNoteCompleted, recordQuizResult, t } = useApp();
+  const { lang, progress, markNoteCompleted, recordQuizResult, recordSkillAttempt, t } = useApp();
   const chapter = getChapterById(chapterId);
   const [activeTab, setActiveTab] = useState<ChapterTab>('notes');
 
-  // Quiz state (unlimited attempts, no lives limit)
+  // Anti-gaming Quick Recall Check state for Notes Completion
+  const [recallOpen, setRecallOpen] = useState(false);
+  const [recallSelected, setRecallSelected] = useState<number | null>(null);
+  const [recallFeedback, setRecallFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
+
+  // Quiz state (unlimited attempts, retry-with-hint)
   const [qIdx, setQIdx] = useState(0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
+  const [wrongTriedOnCurrent, setWrongTriedOnCurrent] = useState<number[]>([]);
   const [checked, setChecked] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
   const [highestTpHit, setHighestTpHit] = useState<TpLevel>(1);
@@ -287,8 +321,12 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
   useEffect(() => {
     setActiveTab('notes');
+    setRecallOpen(false);
+    setRecallSelected(null);
+    setRecallFeedback('idle');
     setQIdx(0);
     setSelectedOpt(null);
+    setWrongTriedOnCurrent([]);
     setChecked(false);
     setCorrectCount(0);
     setHighestTpHit(1);
@@ -317,17 +355,70 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const noteCompleted = progress.completedNotes.includes(chapter.id);
   const mediaBundle = STRAND_MEDIA[chapter.strandId];
   const currentQuestion = chapter.quiz[qIdx];
+  const recallQuestion = chapter.quiz[0];
+  const chapterSkill = getSkillForChapterId(chapter.id) ?? getSkillForStrand(chapter.strandId, chapter.year);
+
+  const handleMarkNotesClick = () => {
+    if (noteCompleted) return;
+    if (!recallQuestion) {
+      markNoteCompleted(chapter.id);
+      return;
+    }
+    setRecallOpen((prev) => !prev);
+    setRecallFeedback('idle');
+  };
+
+  const handleCheckRecall = () => {
+    if (!recallQuestion || recallSelected === null) return;
+    if (recallSelected === recallQuestion.correctIndex) {
+      setRecallFeedback('correct');
+      markNoteCompleted(chapter.id);
+    } else {
+      setRecallFeedback('wrong');
+    }
+  };
 
   const handleCheckAnswer = () => {
     if (selectedOpt === null || !currentQuestion || checked) return;
     const isCorrect = selectedOpt === currentQuestion.correctIndex;
-    setChecked(true);
+    const wasRetry = wrongTriedOnCurrent.length > 0;
+
     if (isCorrect) {
+      setChecked(true);
       setCorrectCount((c) => c + 1);
       setHighestTpHit((tp) =>
         currentQuestion.tpLevel > tp ? currentQuestion.tpLevel : tp
       );
+      recordSkillAttempt({
+        skillId: chapterSkill.id,
+        questionId: currentQuestion.id,
+        correct: true,
+        hintLevel: wasRetry ? 1 : 0,
+        wasCorrection: wasRetry,
+      });
+      return;
     }
+
+    if (wrongTriedOnCurrent.length === 0) {
+      // First wrong attempt: show gentle hint and allow 1 retry
+      setWrongTriedOnCurrent([selectedOpt]);
+      setSelectedOpt(null);
+      return;
+    }
+
+    // Second wrong attempt: lock and reveal full explanation + worked steps
+    setWrongTriedOnCurrent((prev) =>
+      prev.includes(selectedOpt) ? prev : [...prev, selectedOpt]
+    );
+    setChecked(true);
+    recordSkillAttempt({
+      skillId: chapterSkill.id,
+      questionId: currentQuestion.id,
+      correct: false,
+      hintLevel: 1,
+      wasCorrection: false,
+      errorType: 'careless_calc',
+    });
   };
 
   const handleNextOrFinish = () => {
@@ -335,6 +426,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
     if (qIdx + 1 < chapter.quiz.length) {
       setQIdx((i) => i + 1);
       setSelectedOpt(null);
+      setWrongTriedOnCurrent([]);
       setChecked(false);
     } else {
       const res = recordQuizResult({
@@ -351,6 +443,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const resetQuiz = () => {
     setQIdx(0);
     setSelectedOpt(null);
+    setWrongTriedOnCurrent([]);
     setChecked(false);
     setCorrectCount(0);
     setHighestTpHit(1);
@@ -396,7 +489,10 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
                 <Clock className="h-3.5 w-3.5" />
-                {chapter.estimatedMinutes} {t.curriculum.minutesUnit}
+                {lang === 'bm'
+                  ? `Anggaran ~${chapter.estimatedMinutes}`
+                  : `Est. ~${chapter.estimatedMinutes}`}{' '}
+                {t.curriculum.minutesUnit}
               </span>
             </div>
             <h1 className="font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
@@ -412,9 +508,10 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
           <button
             type="button"
-            onClick={() => markNoteCompleted(chapter.id)}
+            onClick={handleMarkNotesClick}
             disabled={noteCompleted}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors ${
+            aria-expanded={!noteCompleted ? recallOpen : undefined}
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors ${
               noteCompleted
                 ? 'border border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                 : 'bg-[var(--brand-primary)] text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)]'
@@ -424,6 +521,104 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
             {noteCompleted ? t.notes.markedAsRead : t.notes.markAsRead}
           </button>
         </div>
+
+        {/* Inline Semakan Faham Mini (Quick Recall Check) */}
+        {recallFeedback === 'correct' && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-3 text-sm font-bold text-[var(--brand-strong)]">
+            <CheckCircle2 className="h-5 w-5 shrink-0" />
+            <span>
+              {lang === 'bm'
+                ? 'Syabas! Kefahaman disahkan — Nota Selesai (+25 XP)'
+                : 'Well done! Understanding confirmed — Notes Completed (+25 XP)'}
+            </span>
+          </div>
+        )}
+
+        {!noteCompleted && recallOpen && recallQuestion && (
+          <div className="mt-4 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-subtle)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-bold text-[var(--brand-strong)]">
+                {lang === 'bm'
+                  ? 'Semakan Faham Mini (Sahkan +25 XP)'
+                  : 'Quick Recall Check (Confirm +25 XP)'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setRecallOpen(false)}
+                className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {lang === 'bm' ? 'Tutup' : 'Close'}
+              </button>
+            </div>
+
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              <MathExpr expr={pickText(recallQuestion.prompt, lang)} />
+            </p>
+            {recallQuestion.promptMath && (
+              <MathExpr expr={recallQuestion.promptMath} block size="md" />
+            )}
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              {recallQuestion.options.map((opt, idx) => {
+                const picked = recallSelected === idx;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setRecallSelected(idx);
+                      setRecallFeedback('idle');
+                    }}
+                    className={`flex min-h-[44px] items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                      picked
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                    }`}
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] font-bold">
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>
+                      <MathExpr expr={pickText(opt, lang)} />
+                      {recallQuestion.optionMaths?.[idx] && (
+                        <span className="ml-1.5">
+                          <MathExpr expr={recallQuestion.optionMaths[idx]!} size="sm" />
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {recallFeedback === 'wrong' && (
+              <div className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] space-y-1">
+                <p className="font-bold">
+                  {lang === 'bm'
+                    ? 'Hampir tepat! Semak semula nota di bawah dan cuba lagi.'
+                    : 'Almost there! Review the notes below and try again.'}
+                </p>
+                {recallQuestion.steps?.[0] && (
+                  <p>
+                    <span className="font-bold">{lang === 'bm' ? 'Petunjuk: ' : 'Hint: '}</span>
+                    <MathExpr expr={pickText(recallQuestion.steps[0], lang)} />
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={recallSelected === null}
+                onClick={handleCheckRecall}
+                className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)] disabled:opacity-40"
+              >
+                {lang === 'bm' ? 'Sahkan Kefahaman' : 'Confirm Answer'}
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* 5 Interactive Tabs */}
@@ -530,7 +725,10 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-subtle)]">
-                        {note.table.rows.map((row, rIdx) => (
+                        {(lang === 'en' && note.table.rowsEn
+                          ? note.table.rowsEn
+                          : note.table.rows
+                        ).map((row, rIdx) => (
                           <tr key={rIdx}>
                             {row.map((cell, cIdx) => (
                               <td
@@ -786,6 +984,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                   {currentQuestion.options.map((opt, idx) => {
                     const isSelected = selectedOpt === idx;
                     const isCorrect = idx === currentQuestion.correctIndex;
+                    const wasWrongTried = wrongTriedOnCurrent.includes(idx);
 
                     let cardCls =
                       'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--brand-primary)]';
@@ -793,10 +992,13 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                       if (isCorrect) {
                         cardCls =
                           'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--text-primary)]';
-                      } else if (isSelected) {
+                      } else if (isSelected || wasWrongTried) {
                         cardCls =
                           'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--text-primary)]';
                       }
+                    } else if (wasWrongTried) {
+                      cardCls =
+                        'border-[var(--danger)] bg-[var(--danger-soft)]/70 opacity-70 text-[var(--text-primary)]';
                     } else if (isSelected) {
                       cardCls =
                         'border-[var(--brand-primary)] bg-[var(--brand-soft)]';
@@ -806,9 +1008,9 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                       <button
                         key={idx}
                         type="button"
-                        disabled={checked}
+                        disabled={checked || wasWrongTried}
                         onClick={() => setSelectedOpt(idx)}
-                        className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${cardCls}`}
+                        className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${cardCls}`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--bg-surface)] text-xs font-bold text-[var(--text-primary)] border border-[var(--border-subtle)]">
@@ -826,13 +1028,36 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                         {checked && isCorrect && (
                           <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--brand-strong)]" />
                         )}
-                        {checked && !isCorrect && isSelected && (
+                        {((checked && !isCorrect && isSelected) || wasWrongTried) && (
                           <XCircle className="h-5 w-5 shrink-0 text-[var(--danger)]" />
                         )}
                       </button>
                     );
                   })}
                 </div>
+
+                {/* Retry-with-Hint Cue after 1st wrong try */}
+                {!checked && wrongTriedOnCurrent.length > 0 && (
+                  <div className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-4 space-y-1.5">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
+                      {lang === 'bm'
+                        ? 'Belum tepat lagi — kamu ada 1 peluang cuba semula!'
+                        : 'Not quite yet — you have 1 retry left!'}
+                    </p>
+                    <p className="text-xs leading-relaxed text-[var(--text-primary)]">
+                      <span className="font-bold">
+                        {lang === 'bm' ? 'Petunjuk: ' : 'Hint: '}
+                      </span>
+                      {currentQuestion.steps?.[0] ? (
+                        <MathExpr expr={pickText(currentQuestion.steps[0], lang)} />
+                      ) : lang === 'bm' ? (
+                        'Baca semula soalan dengan teliti dan semak nilai tempat atau operasi.'
+                      ) : (
+                        'Re-read the question carefully and double-check the place value or operation.'
+                      )}
+                    </p>
+                  </div>
+                )}
 
                 {/* Feedback & Why this is right */}
                 {checked && (

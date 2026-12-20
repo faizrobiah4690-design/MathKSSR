@@ -44,8 +44,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Place Value and Digit Value',
         },
         body: {
-          bm: 'Setiap digit dalam nombor dua digit mempunyai nilai tempat (puluh atau sa) dan nilai digit. Contohnya, dalam nombor 47, digit 4 berada di tempat puluh dengan nilai digit 40, manakala digit 7 berada di tempat sa dengan nilai digit 7.',
-          en: 'Each digit in a two-digit number has a place value (tens or ones) and a digit value. For example, in 47, the digit 4 is in the tens place with a digit value of 40, while the digit 7 is in the ones place with a digit value of 7.',
+          bm: 'Setiap digit ada rumah sendiri: puluh atau sa. Dalam 47, ada 4 batang puluh (40) dan 7 kiub sa (7).',
+          en: 'Every digit lives in a place: tens or ones. In 47, there are 4 tens rods (40) and 7 ones cubes (7).',
         },
         formula: '47 = 40 + 7',
         keyPoints: [
@@ -80,8 +80,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Comparing and Ordering Numbers',
         },
         body: {
-          bm: 'Untuk membandingkan dua nombor dua digit, bandingkan digit di nilai tempat puluh terlebih dahulu. Jika digit puluhnya sama, barulah bandingkan digit sa.',
-          en: 'To compare two two-digit numbers, compare the tens digits first. If the tens digits are equal, compare the ones digits.',
+          bm: 'Mula-mula, tengok rumah puluh dahulu! Kalau puluh sama, barulah tengok rumah sa.',
+          en: 'First, look at the tens place! If the tens match, compare the ones.',
         },
         formula: '29 < 42 < 64',
         keyPoints: [
@@ -102,14 +102,14 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Rounding to the Nearest Ten and Number Patterns',
         },
         body: {
-          bm: 'Lihat digit di tempat sa semasa membundarkan kepada puluh terdekat. Jika digit sa ialah 0, 1, 2, 3, atau 4, bundar ke bawah (puluh kekal). Jika digit sa ialah 5, 6, 7, 8, atau 9, bundar ke atas (puluh bertambah 1).',
-          en: 'Look at the ones digit when rounding to the nearest ten. If the ones digit is 0, 1, 2, 3, or 4, round down (keep the tens digit). If the ones digit is 5, 6, 7, 8, or 9, round up (add 1 to the tens digit).',
+          bm: 'Tengok digit sa! Kalau 0 hingga 4, turun ke puluh bawah; kalau 5 hingga 9, naik ke puluh atas.',
+          en: 'Look at the ones digit! For 0 to 4, go down; for 5 to 9, jump up to the next ten.',
         },
         formula: '67 ≈ 70,  74 ≈ 70',
         keyPoints: [
           {
-            bm: 'Pola nombor membilang menaik atau menurun secara seragam seperti membilang dua-dua, lima-lima, atau sepuluh-sepuluh.',
-            en: 'Number patterns count up or down uniformly, such as skip counting in twos, fives, or tens.',
+            bm: 'Pola nombor melompat sama rata, seperti kira dua-dua, lima-lima, atau sepuluh-sepuluh.',
+            en: 'Number patterns jump by the same step, like counting by 2s, 5s, or 10s.',
           },
           {
             bm: 'Contoh pola menaik empat-empat: 14, 18, 22, 26, 30.',
@@ -462,8 +462,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Addition with Regrouping',
         },
         body: {
-          bm: 'Susun nombor dalam bentuk lazim mengikut nilai tempat sa dan puluh. Tambah digit sa dahulu. Jika jumlah sa ialah 10 atau lebih, kumpul semula 10 sa menjadi 1 puluh dan bawa ke lajur puluh.',
-          en: 'Align numbers in vertical form by ones and tens. Add the ones digits first. If the sum of the ones is 10 or more, regroup 10 ones into 1 ten and carry it to the tens column.',
+          bm: 'Susun nombor sa dan puluh sebaris, lalu tambah sa dahulu. Kalau dapat 10 guli atau lebih, ikat 10 jadi 1 puluh!',
+          en: 'Line up ones and tens, then add the ones first. When you get 10 marbles or more, bundle 10 into 1 ten!',
         },
         formula: '38 + 25 = 63',
         keyPoints: [
@@ -495,8 +495,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Subtraction with Regrouping',
         },
         body: {
-          bm: 'Semasa menolak dalam bentuk lazim, tolak digit sa dahulu. Jika digit sa di atas lebih kecil daripada di bawah, pinjam 1 puluh (bersamaan 10 sa) daripada tempat puluh sebelum menolak.',
-          en: 'When subtracting in vertical form, subtract the ones digits first. If the top ones digit is smaller than the bottom one, borrow 1 ten (10 ones) from the tens place before subtracting.',
+          bm: 'Tolak bahagian sa dahulu! Kalau sa di atas tidak cukup, tukar 1 batang puluh jadi 10 kiub sa.',
+          en: 'Subtract the ones first! If the top ones are not enough, trade 1 tens rod for 10 ones cubes.',
         },
         formula: '54 - 19 = 35',
         keyPoints: [
@@ -527,8 +527,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Repeated Addition and Repeated Subtraction',
         },
         body: {
-          bm: 'Tambah berulang ialah penambahan nombor yang sama berulang kali, yang menjadi asas kepada pendaraban. Tolak berturut-turut pula ialah penolakan nombor yang sama sehingga baki menjadi sifar.',
-          en: 'Repeated addition is adding the same number multiple times, which forms the basis of multiplication. Repeated subtraction is subtracting the same number until zero remains.',
+          bm: 'Tambah berulang ialah menambah kumpulan epal yang sama banyak! Tolak berturut-turut pula menolak sama banyak sampai habis.',
+          en: 'Repeated addition adds equal groups of apples! Repeated subtraction takes away the same amount until none are left.',
         },
         formula: '2 + 2 + 2 = 6,  10 - 5 - 5 = 0',
         keyPoints: [
@@ -863,8 +863,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Equal Parts and One Half',
         },
         body: {
-          bm: 'Pecahan hanya wujud apabila satu objek atau bentuk dibahagikan kepada bahagian yang sama besar. Satu daripada dua bahagian yang sama besar disebut satu perdua atau setengah.',
-          en: 'Fractions only apply when an object or shape is divided into equal parts. One out of two equal parts is called one half (one over two).',
+          bm: 'Untuk jadi pecahan, setiap potong mesti sama besar seperti pizza! 1 daripada 2 potong sama besar ialah setengah.',
+          en: 'For a fraction, every slice must be the same size like a pizza! 1 out of 2 equal slices is one half.',
         },
         formula: 'frac(1,2)',
         keyPoints: [
@@ -885,8 +885,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'One Quarter, Two Quarters and Three Quarters',
         },
         body: {
-          bm: 'Apabila satu keseluruhan dibahagikan kepada 4 bahagian sama besar, setiap satu bahagian ialah satu perempat. Dua bahagian ialah dua perempat, dan tiga bahagian ialah tiga perempat.',
-          en: 'When a whole is divided into 4 equal parts, each part is one quarter (one over four). Two parts make two quarters, and three parts make three quarters.',
+          bm: 'Potong sebiji kek kepada 4 bahagian sama besar. Ambil 1 ialah satu perempat, ambil 2 ialah dua perempat, ambil 3 ialah tiga perempat!',
+          en: 'Cut a cake into 4 equal slices. Take 1 for one quarter, 2 for two quarters, and 3 for three quarters!',
         },
         formula: 'frac(1,4),  frac(2,4),  frac(3,4)',
         table: {
@@ -910,8 +910,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Equivalence of One Half and Two Quarters',
         },
         body: {
-          bm: 'Dua bahagian daripada 4 bahagian sama besar meliputi separuh daripada keseluruhan bentuk. Oleh itu, dua perempat adalah sama nilai dengan satu perdua.',
-          en: 'Two parts out of 4 equal parts cover half of the whole shape. Therefore, two quarters is equal in value to one half.',
+          bm: '2 potong daripada 4 sama besar dengan separuh kek! Jadi dua perempat sama nilai dengan satu perdua.',
+          en: '2 slices out of 4 fill half the cake! So two quarters is the same as one half.',
         },
         formula: 'frac(2,4) = frac(1,2)',
         keyPoints: [
@@ -1191,8 +1191,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Malaysian Coins and Banknotes',
         },
         body: {
-          bm: 'Mata wang Malaysia terdiri daripada sen (duit syiling) dan ringgit atau RM (wang kertas). Syiling yang digunakan ialah 5 sen, 10 sen, 20 sen, dan 50 sen. Wang kertas sehingga RM10 ialah RM1, RM5, dan RM10.',
-          en: 'Malaysian currency consists of sen (coins) and ringgit or RM (banknotes). The coins used are 5 sen, 10 sen, 20 sen, and 50 sen. Banknotes up to RM10 are RM1, RM5, and RM10.',
+          bm: 'Kita guna syiling (5 sen, 10 sen, 20 sen, 50 sen) dan wang kertas (RM1, RM5, RM10). Ingat ya, 100 sen sama dengan RM1!',
+          en: 'We use coins (5 sen, 10 sen, 20 sen, 50 sen) and notes (RM1, RM5, RM10). Remember, 100 sen makes RM1!',
         },
         formula: '100 sen = RM1',
         table: {
@@ -1217,8 +1217,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Adding and Subtracting Money',
         },
         body: {
-          bm: 'Operasi tambah wang digunakan untuk mengira jumlah harga barang. Operasi tolak wang digunakan untuk mencari baki wang selepas membuat bayaran.',
-          en: 'Addition of money is used to find the total price of items. Subtraction of money is used to find the change after making a payment.',
+          bm: 'Tambah wang untuk kira jumlah harga makanan di kantin. Tolak wang untuk kira baki duit kita!',
+          en: 'Add money to find the total snack price at the canteen. Subtract money to find your change!',
         },
         formula: 'RM10 - RM4 = RM6',
         lazim: {
@@ -1240,8 +1240,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Sources of Money and Saving Money',
         },
         body: {
-          bm: 'Murid boleh memperoleh wang daripada wang saku, duit raya atau hadiah, serta menjual hasil kraf. Menyimpan sebahagian wang di dalam tabung melatih sikap berjimat cermat.',
-          en: 'Pupils can obtain money from pocket money, festive gifts, or selling crafts. Saving part of one’s money in a coin box builds thriftiness.',
+          bm: 'Kita dapat wang daripada duit saku atau hadiah. Simpan sedikit di dalam tabung setiap hari!',
+          en: 'We get money from pocket money or gifts. Save a little in your coin box every day!',
         },
         keyPoints: [
           {
@@ -1545,8 +1545,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Days of the Week and Months of the Year',
         },
         body: {
-          bm: 'Terdapat 7 hari dalam seminggu: Isnin, Selasa, Rabu, Khamis, Jumaat, Sabtu, dan Ahad. Terdapat 12 bulan dalam setahun bermula daripada Januari hingga Disember.',
-          en: 'There are 7 days in a week: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, and Sunday. There are 12 months in a year starting from January to December.',
+          bm: 'Satu minggu ada 7 hari: Isnin hingga Ahad. Satu tahun ada 12 bulan: Januari hingga Disember!',
+          en: 'One week has 7 days: Monday to Sunday. One year has 12 months: January to December!',
         },
         formula: '7, 12',
         keyPoints: [
@@ -1567,8 +1567,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Reading an Analog Clock Face',
         },
         body: {
-          bm: 'Muka jam mempunyai nombor 1 hingga 12 dan dua jarum utama. Jarum pendek ialah jarum jam, manakala jarum panjang ialah jarum minit.',
-          en: 'An analog clock face has numbers 1 to 12 and two main hands. The short hand is the hour hand, while the long hand is the minute hand.',
+          bm: 'Jam ada nombor 1 hingga 12 dan dua jarum. Jarum pendek tunjuk jam, jarum panjang tunjuk minit.',
+          en: 'A clock has numbers 1 to 12 and two hands. The short hand shows hours; the long hand shows minutes.',
         },
         table: {
           headers: [
@@ -1591,8 +1591,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'O’clock, Quarter Past, Half Past and Quarter To',
         },
         body: {
-          bm: 'Apabila jarum minit menunjuk ke 12, itu ialah pukul tepat. Apabila jarum minit menunjuk ke 3, itu ialah suku jam (:15). Apabila di 6, itu ialah setengah jam (:30), dan apabila di 9, itu ialah tiga suku jam (:45).',
-          en: 'When the minute hand points to 12, it is o’clock. When it points to 3, it is quarter past (:15). At 6, it is half past (:30), and at 9, it is three quarters (:45).',
+          bm: 'Jarum panjang di 12 ialah tepat, di 3 ialah suku (:15). Di 6 ialah setengah (:30), dan di 9 ialah tiga suku (:45).',
+          en: 'Long hand on 12 is o’clock, on 3 is quarter past (:15). On 6 is half past (:30), and on 9 is three quarters (:45).',
         },
         keyPoints: [
           {
@@ -1877,8 +1877,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Measuring Length with Non-Standard Units',
         },
         body: {
-          bm: 'Panjang boleh dibandingkan dengan istilah panjang, pendek, tinggi, dan rendah. Kita boleh mengukur panjang menggunakan anggota badan (jengkal, hasta, depa, kaki) atau objek seragam seperti klip kertas dan pemadam.',
-          en: 'Length can be compared using terms such as long, short, tall, and low. We can measure length using body parts (hand span, cubit, fathom, foot) or uniform objects like paper clips and erasers.',
+          bm: 'Kita boleh ukur panjang guna jengkal tangan, klip kertas, atau blok. Letakkan hujung ke hujung tanpa jarak!',
+          en: 'We can measure length with hand spans, paper clips, or blocks. Line them up end to end with no gaps!',
         },
         keyPoints: [
           {
@@ -1894,8 +1894,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Comparing Mass with a Balance Scale',
         },
         body: {
-          bm: 'Pada dacing atau neraca dua lengan, objek yang lebih berat akan turun ke bawah manakala objek yang lebih ringan akan naik ke atas. Apabila kedua-dua lengan seimbang, jisimnya adalah sama.',
-          en: 'On a two-pan balance scale, the heavier object moves down while the lighter object rises up. When both pans are level, their masses are equal.',
+          bm: 'Pada neraca, benda yang lebih berat akan turun ke bawah. Kalau sama tinggi, beratnya sama!',
+          en: 'On a balance scale, the heavier item drops down. When both sides sit level, they weigh the same!',
         },
         keyPoints: [
           {
@@ -1911,8 +1911,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Measuring Volume of Liquid',
         },
         body: {
-          bm: 'Isi padu cecair diukur dengan mengira bilangan bekas kecil yang sama saiz (seperti cawan) yang dapat dipenuhi daripada sebuah bekas besar (seperti jag).',
-          en: 'Liquid volume is measured by counting how many identical small containers (such as cups) can be filled from a larger container (such as a jug).',
+          bm: 'Tuang air dari jag ke dalam cawan yang sama saiz. Kira berapa cawan penuh yang kita dapat!',
+          en: 'Pour water from a jug into matching cups. Count how many full cups you fill!',
         },
         table: {
           headers: [
@@ -2171,8 +2171,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Three-Dimensional (3D) Shapes',
         },
         body: {
-          bm: 'Bentuk 3D mempunyai isi ruang dan boleh dipegang. Kubus, kuboid, dan piramid hanya mempunyai permukaan rata. Sfera hanya mempunyai permukaan melengkung, manakala silinder dan kon mempunyai kedua-dua permukaan rata dan melengkung.',
-          en: '3D shapes take up space and can be held. Cubes, cuboids, and pyramids have only flat faces. A sphere has only a curved surface, while cylinders and cones have both flat and curved surfaces.',
+          bm: 'Bentuk 3D macam kotak, dadu, dan bola boleh kita pegang. Sfera, silinder, dan kon ada muka melengkung jadi boleh bergolek!',
+          en: 'We can hold 3D shapes like boxes, dice, and balls. Spheres, cylinders, and cones have curved sides so they can roll!',
         },
         keyPoints: [
           {
@@ -2192,8 +2192,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Two-Dimensional (2D) Shapes',
         },
         body: {
-          bm: 'Bentuk 2D ialah bentuk rata yang boleh disurih daripada permukaan rata bentuk 3D. Contoh bentuk 2D ialah segi empat sama (□), segi empat tepat (▭), segi tiga (△), dan bulatan (○).',
-          en: '2D shapes are flat shapes that can be traced from the flat faces of 3D shapes. Examples of 2D shapes are square (□), rectangle (▭), triangle (△), and circle (○).',
+          bm: 'Bentuk 2D ialah bentuk rata macam sekeping kad. Contohnya segi empat sama (□), segi empat tepat (▭), segi tiga (△), dan bulatan (○).',
+          en: '2D shapes are flat like a piece of paper. Examples are square (□), rectangle (▭), triangle (△), and circle (○).',
         },
         table: {
           headers: [
@@ -2217,8 +2217,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Patterns of 2D and 3D Shapes',
         },
         body: {
-          bm: 'Pola bentuk ialah susunan bentuk yang berulang secara teratur mengikut urutan tertentu. Kenal pasti blok ulangan terlebih dahulu untuk meramal bentuk seterusnya.',
-          en: 'A shape pattern is an arrangement of shapes repeating in a regular order. Identify the repeating unit first to predict the next shape.',
+          bm: 'Pola bentuk mengulang susunan yang sama, macam epal, bintang, epal, bintang. Cari corak ulangannya untuk teka bentuk seterusnya!',
+          en: 'A shape pattern repeats in order, like circle, square, circle, square. Spot the repeating pair to guess what comes next!',
         },
         formula: '□, △, ○, □, △, ○',
       },
@@ -2484,8 +2484,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Recording Data with Tally Marks',
         },
         body: {
-          bm: 'Gundalan menggunakan garis menegak (|) untuk mewakili 1 item. Garis ke-5 dilukis melintang (||||/) untuk mengikat kumpulan 5 supaya mudah dibilang lima-lima.',
-          en: 'Tally marks use vertical strokes (|) to represent 1 item. The 5th stroke is drawn diagonally across (||||/) to bundle a group of 5 for easy skip counting.',
+          bm: 'Lukis satu garisan (|) bagi setiap guli yang kita kira. Garisan ke-5 melintang (||||/) supaya senang kira lima-lima!',
+          en: 'Draw one line (|) for each marble you count. Cross the 5th line (||||/) to make neat bundles of 5!',
         },
         table: {
           headers: [
@@ -2507,13 +2507,13 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Reading a Simple Pictograph',
         },
         body: {
-          bm: 'Piktograf menggunakan gambar atau simbol untuk memaparkan maklumat. Di Tahun 1, setiap 1 simbol mewakili 1 unit data. Sentiasa baca tajuk dan petunjuk piktograf terlebih dahulu.',
-          en: 'A pictograph uses pictures or symbols to display information. In Year 1, each symbol represents 1 unit of data. Always read the title and key of a pictograph first.',
+          bm: 'Piktograf guna gambar comel untuk tunjuk bilangan barang. Di Tahun 1, 1 gambar bermaksud 1 barang!',
+          en: 'A pictograph uses cute pictures to show how many. In Year 1, 1 picture means 1 item!',
         },
         keyPoints: [
           {
-            bm: 'Bilang semua simbol dalam satu baris untuk mendapat kekerapan kategori itu.',
-            en: 'Count all symbols in one row to find the frequency of that category.',
+            bm: 'Bilang semua gambar dalam satu baris untuk tahu jumlah bagi setiap pilihan.',
+            en: 'Count all the pictures in one row to find how many for each choice.',
           },
           {
             bm: 'Untuk mencari "berapa lebihnya", tolak bilangan kecil daripada bilangan besar.',
@@ -2528,8 +2528,8 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Solving Data Problems',
         },
         body: {
-          bm: 'Daripada gundalan atau piktograf, kita boleh mencari kategori paling digemari (bilangan tertinggi), paling kurang digemari (bilangan terendah), dan jumlah keseluruhan dengan menambah semua kategori.',
-          en: 'From tally charts or pictographs, we can identify the most popular category (highest count), least popular (lowest count), and overall total by adding all categories.',
+          bm: 'Dari carta gambar, kita nampak siapa paling banyak dan siapa paling sikit. Tambah semua untuk tahu jumlah!',
+          en: 'From a picture chart, you can see the most and the least. Add them all to find the total!',
         },
         formula: '8 + 4 = 12,  6 - 4 = 2',
       },

@@ -28,12 +28,16 @@ const ROUTES = [
   '#/quest/arcade/batu-seremban',
   '#/quest/arcade/sudoku-mini',
   '#/quest/arcade/arena-ox',
+  '#/quest/mastery-games',
+  '#/quest/play/rumah-nombor',
+  '#/quest/mission',
   '#/chapter/y1-c1',
   '#/chapter/y6-c2',
   '#/labs',
   '#/uasa',
   '#/vault',
   '#/mastery',
+  '#/about',
 ];
 
 function findBrowserExecutable() {
@@ -421,11 +425,38 @@ async function main() {
     // Test video play/pause inside BrollPlayer on chapter page
     await testVideoPlayPause(page, '#/chapter/y6-c2');
 
-    // Mark chapter notes as read
+    // Mark chapter notes as read via inline Semakan Faham Mini (Quick Recall Check)
     const markReadBtn = page.locator('button', { hasText: /Tandakan Nota Selesai|Mark Notes Complete/i }).first();
-    if (await markReadBtn.isEnabled()) {
+    if (await markReadBtn.count() > 0 && await markReadBtn.isEnabled()) {
       await markReadBtn.click();
       await page.waitForTimeout(150);
+      const recallHeading = page.locator('text=/Semakan Faham Mini|Quick Recall Check/i').first();
+      assert((await recallHeading.count()) > 0, 'Quick Recall Check did not open on Mark Notes Complete');
+      let recallPassed = false;
+      for (const letter of ['A', 'B', 'C', 'D']) {
+        const recallOpt = page
+          .locator('header button')
+          .filter({ has: page.locator('span', { hasText: new RegExp(`^${letter}$`) }) })
+          .first();
+        if ((await recallOpt.count()) === 0) continue;
+        await recallOpt.click();
+        await page.waitForTimeout(80);
+        const confirmRecallBtn = page
+          .locator('header button', { hasText: /Sahkan Kefahaman|Confirm Answer/i })
+          .first();
+        if ((await confirmRecallBtn.count()) > 0 && (await confirmRecallBtn.isEnabled())) {
+          await confirmRecallBtn.click();
+          await page.waitForTimeout(150);
+        }
+        const confirmed = await page
+          .locator('text=/Kefahaman disahkan|Understanding confirmed/i')
+          .count();
+        if (confirmed > 0) {
+          recallPassed = true;
+          break;
+        }
+      }
+      assert(recallPassed, 'Could not complete Notes Quick Recall Check on #/chapter/y6-c2');
     }
 
     // Switch to Worked Examples & reveal steps
@@ -484,20 +515,37 @@ async function main() {
       await page.waitForTimeout(150);
     }
 
-    // Switch to Quiz & complete all questions
+    // Switch to Quiz & complete all questions (handles 1 retry-with-hint on first wrong)
     await page.locator('[role="tab"]', { hasText: /Latihan Topikal|Practice Quiz/i }).click();
     await page.waitForTimeout(150);
     for (let step = 0; step < 12; step++) {
       const retryVisible = await page.locator('button', { hasText: /Cuba Lagi|Try Again/i }).count();
       if (retryVisible > 0) break;
 
-      const optBtn = page.locator('main section button').filter({ has: page.locator('span', { hasText: /^[A-D]$/ }) }).first();
-      await optBtn.click();
+      const optBtns = page.locator('main section button').filter({ has: page.locator('span', { hasText: /^[A-D]$/ }) });
+      await optBtns.first().click();
       await page.waitForTimeout(100);
 
       const submitBtn = page.locator('button', { hasText: /Semak Jawapan|Check Answer/i });
       await submitBtn.click();
       await page.waitForTimeout(150);
+
+      let nextOrFinish = page.locator('button', {
+        hasText: /Soalan Seterusnya|Lihat Keputusan|Next Question|View Results/i,
+      });
+      if ((await nextOrFinish.count()) === 0) {
+        // First wrong triggers retry-with-hint: pick second enabled option & re-check
+        const secondOpt = optBtns.nth(1);
+        if ((await secondOpt.count()) > 0 && (await secondOpt.isEnabled())) {
+          await secondOpt.click();
+          await page.waitForTimeout(100);
+          await submitBtn.click();
+          await page.waitForTimeout(150);
+        }
+        nextOrFinish = page.locator('button', {
+          hasText: /Soalan Seterusnya|Lihat Keputusan|Next Question|View Results/i,
+        });
+      }
 
       const feedbackText = await page.evaluate(() => document.body.innerText);
       assert(
@@ -505,9 +553,6 @@ async function main() {
         'Quiz feedback explanation did not appear after checking answer'
       );
 
-      const nextOrFinish = page.locator('button', {
-        hasText: /Soalan Seterusnya|Lihat Keputusan|Next Question|View Results/i,
-      });
       await nextOrFinish.click();
       await page.waitForTimeout(150);
     }
@@ -520,7 +565,7 @@ async function main() {
     await setLanguage(page, 'en');
     const enHero = await page.locator('h1').first().innerText();
     assert(bmHero !== enHero, 'Hero H1 did not translate when switching BM -> EN');
-    assert(/Master KSSR Mathematics/i.test(enHero), `Unexpected EN hero text: ${enHero}`);
+    assert(/KSSR Math foundations|Master KSSR Mathematics/i.test(enHero), `Unexpected EN hero text: ${enHero}`);
 
     // Verify chapter title translates too (no mixed-language leak)
     await navigateAndWait(page, '#/chapter/y6-c2');
@@ -569,6 +614,10 @@ async function main() {
     await firstUasaOpt.click();
     await page.waitForTimeout(100);
     await page.locator('button', { hasText: /Submit Paper|Hantar Kertas Jawapan/i }).click();
+    await page.waitForTimeout(200);
+    const confirmDialog = page.locator('[role="dialog"]').first();
+    assert((await confirmDialog.count()) > 0, 'UASA submit confirmation dialog did not open');
+    await confirmDialog.locator('button', { hasText: /Yes, Submit Now|Ya, Hantar Sekarang/i }).click();
     await page.waitForTimeout(250);
     await scrollAndCheckMediaAndOverflow(page, '#/uasa#review', 'desktop-dark-en');
     const reviewText = await page.evaluate(() => document.body.innerText);
@@ -660,9 +709,11 @@ async function main() {
       '#/quest/arcade',
       '#/quest/arcade/congkak',
       '#/quest/arcade/arena-ox',
+      '#/quest/mastery-games',
       '#/chapter/y6-c2',
       '#/labs',
       '#/uasa',
+      '#/about',
     ];
     const axeCounts = [];
     const axeBadAll = [];

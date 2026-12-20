@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Footer } from './components/layout/Footer';
 import { Navbar } from './components/layout/Navbar';
 import { AppProvider, useApp } from './context/AppContext';
+import { AboutPage } from './pages/AboutPage';
 import { ChapterPage } from './pages/ChapterPage';
 import { CurriculumPage } from './pages/CurriculumPage';
 import { HomePage } from './pages/HomePage';
@@ -44,12 +45,36 @@ function AppShell() {
     if (routePath.startsWith('/curriculum')) {
       return <CurriculumPage />;
     }
+    if (routePath === '/about' || routePath.startsWith('/about/')) {
+      return <AboutPage />;
+    }
+    if (routePath === '/diagnostik') {
+      return <QuestPage />;
+    }
+    if (routePath === '/misi-harian') {
+      return <QuestPage missionMode />;
+    }
+    if (routePath.startsWith('/permainan/')) {
+      const gameId = routePath.slice('/permainan/'.length).split('/')[0];
+      return <QuestPage blueprintGameId={gameId} />;
+    }
     if (routePath === '/quest' || routePath.startsWith('/quest/')) {
       const rest = routePath.startsWith('/quest/')
         ? routePath.slice('/quest/'.length).split('/').filter(Boolean)
         : [];
       if (rest.length === 0) {
         return <QuestPage />;
+      }
+      if (rest[0] === 'mission') {
+        return <QuestPage missionMode />;
+      }
+      if (rest[0] === 'mastery-games') {
+        return rest[1]
+          ? <QuestPage blueprintGameId={rest[1]} />
+          : <QuestPage initialTab="mastery-games" />;
+      }
+      if (rest[0] === 'play' && rest[1]) {
+        return <QuestPage blueprintGameId={rest[1]} />;
       }
       if (rest[0] === 'arcade') {
         return <QuestPage initialTab="arcade" arcadeGameId={rest[1]} />;
