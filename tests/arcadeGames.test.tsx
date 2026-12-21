@@ -47,8 +47,8 @@ afterEach(() => {
 });
 
 describe('Arcade Catalog Integrity', () => {
-  it('defines 9 unique games with bilingual BM/EN fields and all 4 age bands represented', () => {
-    expect(ARCADE_GAMES.length).toBe(9);
+  it('defines 10 unique games with bilingual BM/EN fields and all 4 age bands represented', () => {
+    expect(ARCADE_GAMES.length).toBe(10);
 
     const ids = new Set<string>();
     const bands = new Set<ArcadeAgeBand>();

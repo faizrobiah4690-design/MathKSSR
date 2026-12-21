@@ -212,6 +212,25 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     skillIds: ['add_sub_20', 'sifir_2_9', 'fractions_basic', 'word_problems_kbat'],
     targetYears: [2, 3, 4, 5, 6],
   },
+  {
+    id: 'kira-cerdas-phaser',
+    ageBand: 'tahap1',
+    ageRange: { bm: '7-12 tahun', en: '7-12 years' },
+    title: { bm: 'Kira Cerdas: Arena Pintar (2D)', en: 'Kira Cerdas: Smart Arena (2D)' },
+    subtitle: {
+      bm: 'Permainan 2D Phaser adaptif untuk Tambah, Tolak, Darab Sifir 2–12, Bahagi & Campuran dengan petunjuk visual dan kombo.',
+      en: 'Adaptive Phaser 2D math arena for Add, Subtract, Multiply (2–12), Divide & Mixed with visual hints and combos.',
+    },
+    skillFocus: { bm: '5 Operasi Adaptif, Sifir 2–12 & Petunjuk Visual', en: '5 Adaptive Ops, Times Tables 2–12 & Visual Hints' },
+    inspirationNote: {
+      bm: 'Enjin 2D Phaser 3 mesra telefon & Chromebook numpad dengan ulangan pintar soalan lemah.',
+      en: 'Phaser 3 2D engine built for mobile touch & Chromebook numpad with spaced-retry practice.',
+    },
+    xpBase: 85,
+    linkedLabId: 'place-value',
+    skillIds: ['add_sub_20', 'add_regrouping', 'sifir_2_9', 'div_remainder'],
+    targetYears: [1, 2, 3, 4, 5, 6],
+  },
 ];
 
 export function getArcadeGameById(id: string): ArcadeGameMeta | undefined {

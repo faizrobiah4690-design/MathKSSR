@@ -551,6 +551,7 @@ const ARCADE_SKILL_MAP: Partial<Record<ArcadeGameId, SkillId>> = {
   'sudoku-mini': 'place_value_tens_ones',
   'kilat-sifir': 'sifir_2_9',
   'arena-ox': 'mul_concept',
+  'kira-cerdas-phaser': 'sifir_2_9',
 };
 
 const STRAND_DEFAULT_SKILL: Record<StrandId, SkillId> = {

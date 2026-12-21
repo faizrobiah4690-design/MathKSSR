@@ -252,7 +252,8 @@ export type ArcadeGameId =
   | 'batu-seremban'
   | 'sudoku-mini'
   | 'kilat-sifir'
-  | 'arena-ox';
+  | 'arena-ox'
+  | 'kira-cerdas-phaser';
 
 export type ArcadeAgeBand = 'preschool' | 'tahap1' | 'tahap2' | 'heritage';
 

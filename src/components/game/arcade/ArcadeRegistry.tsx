@@ -68,6 +68,9 @@ const LAZY_ARCADE_GAMES: Record<
   'arena-ox': lazy(() =>
     import('./ArenaOxGame').then((m) => ({ default: m.ArenaOxGame }))
   ),
+  'kira-cerdas-phaser': lazy(() =>
+    import('./KiraCerdasPhaserGame').then((m) => ({ default: m.KiraCerdasPhaserGame }))
+  ),
 };
 
 export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
