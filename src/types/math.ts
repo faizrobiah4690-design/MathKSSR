@@ -253,7 +253,8 @@ export type ArcadeGameId =
   | 'sudoku-mini'
   | 'kilat-sifir'
   | 'arena-ox'
-  | 'kira-cerdas-phaser';
+  | 'kira-cerdas-phaser'
+  | 'super-kira-bros';
 
 export type ArcadeAgeBand = 'preschool' | 'tahap1' | 'tahap2' | 'heritage';
 

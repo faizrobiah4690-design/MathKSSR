@@ -552,6 +552,7 @@ const ARCADE_SKILL_MAP: Partial<Record<ArcadeGameId, SkillId>> = {
   'kilat-sifir': 'sifir_2_9',
   'arena-ox': 'mul_concept',
   'kira-cerdas-phaser': 'sifir_2_9',
+  'super-kira-bros': 'sifir_2_9',
 };
 
 const STRAND_DEFAULT_SKILL: Record<StrandId, SkillId> = {

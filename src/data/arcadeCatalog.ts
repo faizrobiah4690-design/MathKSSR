@@ -231,6 +231,25 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     skillIds: ['add_sub_20', 'add_regrouping', 'sifir_2_9', 'div_remainder'],
     targetYears: [1, 2, 3, 4, 5, 6],
   },
+  {
+    id: 'super-kira-bros',
+    ageBand: 'tahap1',
+    ageRange: { bm: '6-12 tahun', en: '6-12 years' },
+    title: { bm: 'Super Kira Bros: Lompat Sifir', en: 'Super Kira Bros: Math Jump' },
+    subtitle: {
+      bm: 'Platformer 2D ala Super Mario! Lari, lompat paip hijau, pijak Kumbang Nombor & tanduk bongkah ? untuk buka pintu ke Istana.',
+      en: 'Classic 2D side-scrolling platformer! Run, leap green pipes, stomp Number Beetles & bonk ? blocks to unlock the Castle.',
+    },
+    skillFocus: { bm: 'Tambah, Tolak, Sifir Darab & Bahagi', en: 'Add, Subtract, Times Tables & Division' },
+    inspirationNote: {
+      bm: 'Enjin fizik Phaser 3 dengan 3 Dunia (Padang, Gua Sifir, Jambatan Langit), bintang kuasa & tiang bendera.',
+      en: 'Phaser 3 Arcade Physics platformer with 3 Worlds (Meadow, Times Cavern, Skybridge), star power-up & flagpole.',
+    },
+    xpBase: 90,
+    linkedLabId: 'place-value',
+    skillIds: ['add_sub_20', 'sifir_2_9', 'div_remainder'],
+    targetYears: [1, 2, 3, 4, 5, 6],
+  },
 ];
 
 export function getArcadeGameById(id: string): ArcadeGameMeta | undefined {

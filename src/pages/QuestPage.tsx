@@ -113,6 +113,7 @@ const ARCADE_ICON_MAP: Record<ArcadeGameId, ComponentType<{ className?: string }
   'kilat-sifir': Zap,
   'arena-ox': ShieldCheck,
   'kira-cerdas-phaser': Gamepad2,
+  'super-kira-bros': Flame,
 };
 
 function StarRow({ count, size = 'sm' }: { count: number; size?: 'sm' | 'lg' }) {

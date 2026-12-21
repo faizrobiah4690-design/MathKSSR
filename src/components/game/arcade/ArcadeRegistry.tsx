@@ -71,6 +71,9 @@ const LAZY_ARCADE_GAMES: Record<
   'kira-cerdas-phaser': lazy(() =>
     import('./KiraCerdasPhaserGame').then((m) => ({ default: m.KiraCerdasPhaserGame }))
   ),
+  'super-kira-bros': lazy(() =>
+    import('./SuperKiraBrosGame').then((m) => ({ default: m.SuperKiraBrosGame }))
+  ),
 };
 
 export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
