@@ -237,13 +237,13 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
     title: { bm: 'Super Kira Bros: Lompat Sifir', en: 'Super Kira Bros: Math Jump' },
     subtitle: {
-      bm: 'Platformer 2D ala Super Mario! Lari, lompat paip hijau, pijak Kumbang Nombor & tanduk bongkah ? untuk buka pintu ke Istana.',
-      en: 'Classic 2D side-scrolling platformer! Run, leap green pipes, stomp Number Beetles & bonk ? blocks to unlock the Castle.',
+      bm: 'Platformer 2D ala Super Mario! Lari, lompat paip hijau, tanduk bongkah ? dengan gambar cara kira & tewaskan Bos Raja Angka.',
+      en: 'Classic 2D side-scrolling platformer! Leap green pipes, bonk ? blocks with visual math diagrams & defeat Boss King Number.',
     },
-    skillFocus: { bm: 'Tambah, Tolak, Sifir Darab & Bahagi', en: 'Add, Subtract, Times Tables & Division' },
+    skillFocus: { bm: 'Tambah, Tolak, Sifir Darab, Bahagi & Bantuan Gambar CPA', en: 'Add, Subtract, Times Tables, Division & CPA Visual Aid' },
     inspirationNote: {
-      bm: 'Enjin fizik Phaser 3 dengan 3 Dunia (Padang, Gua Sifir, Jambatan Langit), bintang kuasa & tiang bendera.',
-      en: 'Phaser 3 Arcade Physics platformer with 3 Worlds (Meadow, Times Cavern, Skybridge), star power-up & flagpole.',
+      bm: 'Enjin fizik Phaser 3 dengan 4 Dunia (Padang, Gua Sifir, Jambatan Langit & Kubu Bos 1-4), gambar bantuan pemula & ulangan soalan lemah.',
+      en: 'Phaser 3 Arcade Physics platformer with 4 Worlds (Meadow, Cavern, Skybridge & Boss Castle 1-4), beginner visual diagrams & weak-question review.',
     },
     xpBase: 90,
     linkedLabId: 'place-value',

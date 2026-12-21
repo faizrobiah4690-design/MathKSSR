@@ -13,6 +13,10 @@ export class TitleScene extends Phaser.Scene {
   private worldCardContainers = new Map<MarioWorldId, Phaser.GameObjects.Container>();
   private worldCardBorders = new Map<MarioWorldId, Phaser.GameObjects.Rectangle>();
   private muteTxt!: Phaser.GameObjects.Text;
+  private guidedBg!: Phaser.GameObjects.Rectangle;
+  private guidedTxt!: Phaser.GameObjects.Text;
+  private startBtn!: Phaser.GameObjects.Rectangle;
+  private startLabel!: Phaser.GameObjects.Text;
   private keydownHandler?: (ev: KeyboardEvent) => void;
 
   constructor() {
@@ -56,16 +60,25 @@ export class TitleScene extends Phaser.Scene {
       this.add.image(x + TILE_SIZE / 2, GROUND_Y + 48, 'tile_ground_sunny');
     }
 
-    // Mini diorama on floor: Pipe on right, Hero & ? block on left
-    this.add.image(436, GROUND_Y - 14, 'pipe_body');
-    this.add.image(436, GROUND_Y - 34, 'pipe_top');
+    // Mini diorama on floor: Pipe & Boss peek on right, Hero & ? block on left
+    this.add.image(442, GROUND_Y - 14, 'pipe_body');
+    this.add.image(442, GROUND_Y - 34, 'pipe_top');
+    const bossPeek = this.add.image(402, GROUND_Y - 18, 'boss_1').setScale(0.75);
+    this.tweens.add({
+      targets: bossPeek,
+      y: GROUND_Y - 23,
+      duration: 680,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
 
-    this.hero = this.add.image(56, GROUND_Y - 14, 'hero_idle').setScale(1.15);
-    this.qBlock = this.add.image(108, GROUND_Y - 62, 'block_q_active').setScale(0.85);
+    this.hero = this.add.image(46, GROUND_Y - 14, 'hero_idle').setScale(1.1);
+    this.qBlock = this.add.image(96, GROUND_Y - 56, 'block_q_active').setScale(0.78);
     this.add
-      .text(108, GROUND_Y - 62, '?', {
+      .text(96, GROUND_Y - 56, '?', {
         fontFamily: 'monospace',
-        fontSize: '18px',
+        fontSize: '16px',
         fontStyle: 'bold',
         color: '#78350F',
       })
@@ -82,8 +95,8 @@ export class TitleScene extends Phaser.Scene {
 
     this.tweens.add({
       targets: this.qBlock,
-      scaleX: 0.9,
-      scaleY: 0.9,
+      scaleX: 0.84,
+      scaleY: 0.84,
       duration: 700,
       yoyo: true,
       repeat: -1,
@@ -91,12 +104,12 @@ export class TitleScene extends Phaser.Scene {
 
     // Top-right mute toggle
     const muteBg = this.add
-      .rectangle(GAME_W - 26, 22, 36, 28, 0x1e293b, 0.78)
+      .rectangle(GAME_W - 24, 20, 34, 26, 0x1e293b, 0.82)
       .setStrokeStyle(2, 0xfef08a)
       .setInteractive({ useHandCursor: true });
     this.muteTxt = this.add
-      .text(GAME_W - 26, 22, this.ctrl.muted ? '🔇' : '🔊', {
-        fontSize: '14px',
+      .text(GAME_W - 24, 20, this.ctrl.muted ? '🔇' : '🔊', {
+        fontSize: '13px',
       })
       .setOrigin(0.5);
     muteBg.on('pointerdown', () => {
@@ -105,25 +118,24 @@ export class TitleScene extends Phaser.Scene {
       marioSfx.tap(muted);
     });
 
-    // Classic Super Mario-style Brick Title Plaque
+    // Classic Super Mario-style Brick Title Plaque (compact for 2x2 World Grid + Helper Pill)
     const plaque = this.add.graphics();
     plaque.fillStyle(0x78350f, 1);
-    plaque.fillRoundedRect(64, 16, 352, 74, 10);
+    plaque.fillRoundedRect(64, 10, 352, 58, 10);
     plaque.fillStyle(0xd97706, 1);
-    plaque.fillRoundedRect(68, 20, 344, 66, 8);
+    plaque.fillRoundedRect(68, 14, 344, 50, 8);
     plaque.fillStyle(0xfbbf24, 1);
-    plaque.fillRect(74, 23, 332, 4);
-    // Corner bolts
+    plaque.fillRect(74, 16, 332, 3);
     plaque.fillStyle(0x78350f, 1);
-    plaque.fillCircle(78, 30, 3);
-    plaque.fillCircle(402, 30, 3);
-    plaque.fillCircle(78, 76, 3);
-    plaque.fillCircle(402, 76, 3);
+    plaque.fillCircle(78, 22, 3);
+    plaque.fillCircle(402, 22, 3);
+    plaque.fillCircle(78, 56, 3);
+    plaque.fillCircle(402, 56, 3);
 
     this.add
-      .text(GAME_W / 2, 43, 'SUPER KIRA BROS', {
+      .text(GAME_W / 2, 31, 'SUPER KIRA BROS', {
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '27px',
+        fontSize: '24px',
         fontStyle: 'bold',
         color: '#FFFBEB',
         stroke: '#7C2D12',
@@ -134,44 +146,71 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(
         GAME_W / 2,
-        71,
-        isBm ? 'LOMPAT SIFIR KSSR • PILIH DUNIA' : 'MATH JUMP KSSR • SELECT WORLD',
+        54,
+        isBm ? 'LOMPAT SIFIR KSSR • PILIH DUNIA & LAWAN BOS' : 'MATH JUMP KSSR • SELECT WORLD & BOSS',
         {
           fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '11px',
+          fontSize: '10px',
           fontStyle: 'bold',
           color: '#FEF3C7',
         }
       )
       .setOrigin(0.5);
 
-    // 3 World Selection Cards
-    const cardW = 142;
-    const cardH = 102;
-    const startX = 90;
-    const gap = 150;
+    // 4 World Selection Cards in crisp 2x2 Grid (1-1, 1-2, 1-3, 1-4 Boss Castle)
+    const cardW = 204;
+    const cardH = 60;
+    const colXs = [132, 348];
+    const rowYs = [110, 178];
 
     MARIO_WORLDS.forEach((world, idx) => {
-      const cx = startX + idx * gap;
-      const cy = 154;
-      this.createWorldCard(world, cx, cy, cardW, cardH);
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      this.createWorldCard(world, colXs[col]!, rowYs[row]!, cardW, cardH);
     });
 
-    this.refreshSelectionVisuals();
+    // Mod Bimbingan Visual (Guided Helper Toggle for struggling learners)
+    this.guidedBg = this.add
+      .rectangle(GAME_W / 2, 225, 296, 22, 0x0f172a, 0.88)
+      .setStrokeStyle(2, 0x38bdf8)
+      .setInteractive({ useHandCursor: true });
+    this.guidedTxt = this.add
+      .text(GAME_W / 2, 225, '', {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#FEF9C3',
+      })
+      .setOrigin(0.5);
+    this.guidedBg.on('pointerdown', () => {
+      const on = this.ctrl.toggleGuidedMode();
+      marioSfx.hintSparkle(this.ctrl.muted);
+      this.refreshGuidedPill();
+      this.ctrl.announce(
+        isBm
+          ? on
+            ? 'Bantuan Gambar diaktifkan'
+            : 'Bantuan Gambar ditutup'
+          : on
+            ? 'Visual Helper enabled'
+            : 'Visual Helper disabled'
+      );
+    });
+    this.refreshGuidedPill();
 
-    // Big green Start Button
+    // Big Start Button
     const btnX = GAME_W / 2;
-    const btnY = 250;
-    const startShadow = this.add.rectangle(btnX, btnY + 4, 212, 46, 0x14532d).setOrigin(0.5);
-    const startBtn = this.add
-      .rectangle(btnX, btnY, 212, 44, 0x16a34a)
+    const btnY = 266;
+    const startShadow = this.add.rectangle(btnX, btnY + 4, 218, 42, 0x14532d).setOrigin(0.5);
+    this.startBtn = this.add
+      .rectangle(btnX, btnY, 218, 40, 0x16a34a)
       .setStrokeStyle(3, 0xfef08a)
       .setInteractive({ useHandCursor: true });
 
-    const startLabel = this.add
+    this.startLabel = this.add
       .text(btnX, btnY, isBm ? '▶  MULA LOMPAT!' : '▶  START JUMP!', {
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '18px',
+        fontSize: '17px',
         fontStyle: 'bold',
         color: '#FFFFFF',
         stroke: '#14532D',
@@ -179,14 +218,22 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    startBtn.on('pointerover', () => startBtn.setFillStyle(0x22c55e));
-    startBtn.on('pointerout', () => startBtn.setFillStyle(0x16a34a));
-    startBtn.on('pointerdown', () => {
-      startBtn.y = btnY + 2;
-      startLabel.y = btnY + 2;
+    this.startBtn.on('pointerover', () => {
+      const isBoss = this.ctrl.selectedWorldId === 'world-1-4';
+      this.startBtn.setFillStyle(isBoss ? 0xef4444 : 0x22c55e);
+    });
+    this.startBtn.on('pointerout', () => {
+      const isBoss = this.ctrl.selectedWorldId === 'world-1-4';
+      this.startBtn.setFillStyle(isBoss ? 0xdc2626 : 0x16a34a);
+    });
+    this.startBtn.on('pointerdown', () => {
+      this.startBtn.y = btnY + 2;
+      this.startLabel.y = btnY + 2;
       startShadow.setAlpha(0.7);
       this.launchSelectedWorld();
     });
+
+    this.refreshSelectionVisuals();
 
     // Compact controls reminder bar on ground
     this.add
@@ -194,11 +241,11 @@ export class TitleScene extends Phaser.Scene {
         GAME_W / 2,
         332,
         isBm
-          ? '← → Lari  •  SPACE/↑ Lompat  •  Tanduk Bongkah ? Untuk Buka Pintu!'
-          : '← → Run  •  SPACE/↑ Jump  •  Bonk ? Blocks to Open Gates!',
+          ? '← → Lari  •  SPACE/↑ Lompat  •  💡 Tekan H / Bantu Untuk Gambar Cara Kira!'
+          : '← → Run  •  SPACE/↑ Jump  •  💡 Press H / Help For Visual Math Aid!',
         {
           fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '11px',
+          fontSize: '10.5px',
           fontStyle: 'bold',
           color: '#FEF9C3',
           stroke: '#451A03',
@@ -215,6 +262,12 @@ export class TitleScene extends Phaser.Scene {
       activeAnswer: null,
       activeChoices: null,
       activeHint: null,
+      visualAidVisible: false,
+      visualAidKind: null,
+      bossActive: false,
+      bossHp: 0,
+      bossMaxHp: 0,
+      bossDefeated: false,
       lastEvent: 'title_ready',
     });
 
@@ -229,6 +282,12 @@ export class TitleScene extends Phaser.Scene {
         this.pickWorld('world-1-2');
       } else if (ev.key === '3') {
         this.pickWorld('world-1-3');
+      } else if (ev.key === '4') {
+        this.pickWorld('world-1-4');
+      } else if (ev.key === 'h' || ev.key === 'H') {
+        this.ctrl.toggleGuidedMode();
+        marioSfx.hintSparkle(this.ctrl.muted);
+        this.refreshGuidedPill();
       } else if (ev.key === 'm' || ev.key === 'M') {
         const muted = this.ctrl.toggleMuted();
         this.muteTxt.setText(muted ? '🔇' : '🔊');
@@ -241,6 +300,23 @@ export class TitleScene extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanupListeners, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.cleanupListeners, this);
+  }
+
+  private refreshGuidedPill(): void {
+    const isBm = this.ctrl.lang === 'bm';
+    const on = this.ctrl.guidedMode;
+    this.guidedBg
+      .setFillStyle(on ? 0x0c4a6e : 0x1e293b, 0.92)
+      .setStrokeStyle(2, on ? 0x38bdf8 : 0x64748b);
+    this.guidedTxt.setText(
+      isBm
+        ? on
+          ? '💡 Bantuan Gambar: AKTIF (Mesra Pemula)'
+          : '💡 Bantuan Gambar: TUTUP (Mod Cabaran)'
+        : on
+          ? '💡 Visual Helper: ON (Beginner Friendly)'
+          : '💡 Visual Helper: OFF (Challenge Mode)'
+    );
   }
 
   private cleanupListeners(): void {
@@ -262,18 +338,20 @@ export class TitleScene extends Phaser.Scene {
     const rec = this.ctrl.save.worlds[world.id];
 
     const container = this.add.container(cx, cy);
-    const bgFill = unlocked ? 0xffffff : 0xe2e8f0;
+    const bgFill = unlocked ? (world.isBossWorld ? 0xfef3c7 : 0xffffff) : 0xe2e8f0;
 
     const border = this.add
       .rectangle(0, 0, w, h, bgFill)
-      .setStrokeStyle(3, unlocked ? 0x1e293b : 0x475569);
+      .setStrokeStyle(3, unlocked ? (world.isBossWorld ? 0xdc2626 : 0x1e293b) : 0x475569);
 
-    // Header color band
-    const band = this.add.rectangle(0, -h / 2 + 15, w - 6, 26, world.skyInt);
+    // Left colored badge strip (50px wide)
+    const badgeW = 50;
+    const badgeX = -w / 2 + badgeW / 2 + 3;
+    const band = this.add.rectangle(badgeX, 0, badgeW, h - 6, world.skyInt);
     const codeTxt = this.add
-      .text(0, -h / 2 + 15, `${isBm ? 'DUNIA' : 'WORLD'} ${world.code}`, {
+      .text(badgeX, world.isBossWorld ? 7 : 0, world.code, {
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '12px',
+        fontSize: '14px',
         fontStyle: 'bold',
         color: '#FFFFFF',
         stroke: '#0F172A',
@@ -281,51 +359,65 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    const items: Phaser.GameObjects.GameObject[] = [border, band, codeTxt];
+
+    if (world.isBossWorld) {
+      const crown = this.add
+        .text(badgeX, -13, '👑', { fontSize: '13px' })
+        .setOrigin(0.5);
+      items.push(crown);
+    }
+
+    // Right info block (generous right padding so text never touches card border)
+    const textX = -w / 2 + badgeW + 9;
+    const titleStr = isBm ? world.titleBm : world.titleEn;
     const titleTxt = this.add
-      .text(0, -4, isBm ? world.titleBm : world.titleEn, {
+      .text(textX, -17, titleStr, {
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '12px',
+        fontSize: titleStr.length > 20 ? '10px' : '11px',
         fontStyle: 'bold',
         color: unlocked ? '#0F172A' : '#1E293B',
-        align: 'center',
-        wordWrap: { width: w - 12 },
       })
-      .setOrigin(0.5);
+      .setOrigin(0, 0.5);
+
+    const opLabel = world.isBossWorld
+      ? isBm
+        ? 'BOS: + − × ÷'
+        : 'BOSS: + − × ÷'
+      : world.ops
+          .map((o) => (o === 'add' ? '+' : o === 'sub' ? '−' : o === 'mul' ? '×' : '÷'))
+          .join('  ');
+
+    const opsTxt = this.add
+      .text(textX, 1, opLabel, {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: world.isBossWorld ? '#B91C1C' : '#475569',
+      })
+      .setOrigin(0, 0.5);
 
     const starStr = unlocked
       ? rec.cleared
-        ? `${'★'.repeat(rec.bestStars)}${'☆'.repeat(3 - rec.bestStars)}`
+        ? `${'★'.repeat(rec.bestStars)}${'☆'.repeat(3 - rec.bestStars)}  ${rec.bestScore}`
         : isBm
-          ? 'SIAP MAIN'
-          : 'READY'
+          ? '▶ SIAP MAIN'
+          : '▶ READY'
       : isBm
         ? '🔒 TERKUNCI'
         : '🔒 LOCKED';
 
     const statusTxt = this.add
-      .text(0, 25, starStr, {
+      .text(textX, 17, starStr, {
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: rec.cleared ? '16px' : '11px',
+        fontSize: '11px',
         fontStyle: 'bold',
         color: rec.cleared ? '#D97706' : unlocked ? '#15803D' : '#334155',
       })
-      .setOrigin(0.5);
+      .setOrigin(0, 0.5);
 
-    const bestTxt = this.add
-      .text(
-        0,
-        41,
-        rec.bestScore > 0 ? `${isBm ? 'Terbaik' : 'Best'}: ${rec.bestScore}` : world.ops.join(' • ').toUpperCase(),
-        {
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: '#334155',
-        }
-      )
-      .setOrigin(0.5);
-
-    container.add([border, band, codeTxt, titleTxt, statusTxt, bestTxt]);
+    items.push(titleTxt, opsTxt, statusTxt);
+    container.add(items);
 
     if (unlocked) {
       border.setInteractive({ useHandCursor: true });
@@ -346,6 +438,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private refreshSelectionVisuals(): void {
+    const isBm = this.ctrl.lang === 'bm';
     for (const world of MARIO_WORLDS) {
       const border = this.worldCardBorders.get(world.id);
       const container = this.worldCardContainers.get(world.id);
@@ -354,11 +447,25 @@ export class TitleScene extends Phaser.Scene {
       const unlocked = this.ctrl.isWorldUnlocked(world.id);
       if (isSelected) {
         border.setStrokeStyle(4, 0xfacc15);
-        container.setScale(1.04);
+        container.setScale(1.03);
       } else {
-        border.setStrokeStyle(2, unlocked ? 0x334155 : 0x64748b);
+        border.setStrokeStyle(2, unlocked ? (world.isBossWorld ? 0xdc2626 : 0x334155) : 0x64748b);
         container.setScale(1);
       }
+    }
+
+    if (this.startBtn && this.startLabel) {
+      const isBoss = this.ctrl.selectedWorldId === 'world-1-4';
+      this.startBtn.setFillStyle(isBoss ? 0xdc2626 : 0x16a34a);
+      this.startLabel.setText(
+        isBoss
+          ? isBm
+            ? '⚔  LAWAN BOS 1-4!'
+            : '⚔  FIGHT BOSS 1-4!'
+          : isBm
+            ? '▶  MULA LOMPAT!'
+            : '▶  START JUMP!'
+      );
     }
   }
 

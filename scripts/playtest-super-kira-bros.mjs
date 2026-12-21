@@ -160,6 +160,13 @@ const GATE_BLOCK_XS = [
   [2096, 2176, 2256],
 ];
 
+const BOSS_CASTLE_GATE_XS = [
+  [416, 496, 576],
+  [968, 1048, 1128],
+];
+
+const BOSS_ARENA_BLOCK_XS = [1496, 1576, 1656];
+
 async function run() {
   const previewProc = spawn(
     process.platform === 'win32' ? 'npx.cmd' : 'npx',
@@ -216,19 +223,19 @@ async function run() {
       const rightIdx = choices.indexOf(answer);
       const wrongIdx = choices.findIndex((c) => c !== answer);
 
-      // Gate 0: deliberately bonk WRONG block first to verify 0 penalty + KSSR hint!
+      // Gate 0: deliberately bonk WRONG block first to verify 0 penalty + CPA Visual Aid!
       if (g === 0) {
         const beforeWrongScore = (await moveToX(page, GATE_BLOCK_XS[0][wrongIdx], 8)).score;
         const afterWrong = await bonkBlockAt(page, GATE_BLOCK_XS[0][wrongIdx]);
         if (afterWrong.score < beforeWrongScore) {
           throw new Error(`Score decreased on wrong block: ${beforeWrongScore} -> ${afterWrong.score}`);
         }
-        if (!afterWrong.activeHint) {
+        if (!afterWrong.activeHint || !afterWrong.visualAidVisible) {
           throw new Error(
-            `Expected KSSR visual hint after bonking wrong block at Gate 0 (targetX=${GATE_BLOCK_XS[0][wrongIdx]}). Snap=${JSON.stringify(afterWrong)}`
+            `Expected KSSR Visual Aid & hint after bonking wrong block at Gate 0. Snap=${JSON.stringify(afterWrong)}`
           );
         }
-        await page.screenshot({ path: path.join(OUT_DIR, '03-desktop-wrong-hint.png') });
+        await page.screenshot({ path: path.join(OUT_DIR, '03-desktop-wrong-visual-aid.png') });
       }
 
       // Bonk RIGHT block (retry up to 3 times if Kira jumped past)
@@ -267,15 +274,97 @@ async function run() {
       throw new Error(`Expected World 1-2 unlocked after clearing 1-1, got ${JSON.stringify(savedAfterClear)}`);
     }
 
-    // Click/Enter Next World (1-2 Gua Sifir) to verify underground cavern loads cleanly!
+    // =====================================================
+    // 1B. WORLD 1-4 KUBU BOS RAJA ANGKA (FULL BOSS BATTLE!)
+    // =====================================================
+    await page.evaluate(() => {
+      const raw = JSON.parse(window.localStorage.getItem('super_kira_bros_v1') || '{}');
+      raw.unlockedWorlds = 4;
+      raw.guidedMode = true;
+      raw.weakQuestions = [{ op: 'mul', a: 4, b: 3, answer: 12, misses: 1 }];
+      window.localStorage.setItem('super_kira_bros_v1', JSON.stringify(raw));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    await waitForSnap(page, (s) => s.scene === 'TitleScene', 'TitleScene with Boss 1-4 unlocked');
+    await page.keyboard.press('4');
+    await page.waitForTimeout(180);
+    await page.screenshot({ path: path.join(OUT_DIR, '06-desktop-title-boss-selected.png') });
+
     await page.keyboard.press('Enter');
-    const w2Snap = await waitForSnap(
+    await waitForSnap(
       page,
-      (s) => s.scene === 'PlayScene' && s.worldId === 'world-1-2',
-      'World 1-2 Gua Sifir start'
+      (s) => s.scene === 'PlayScene' && s.worldId === 'world-1-4',
+      'World 1-4 Boss Castle start'
     );
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(OUT_DIR, '06-desktop-world-1-2.png') });
+    await page.waitForTimeout(240);
+
+    // Clear 2 Warm-Up Castle Gates
+    for (let g = 0; g < 2; g += 1) {
+      const pre = await page.evaluate(() => window.__SUPER_KIRA_BROS__);
+      const rightIdx = pre.activeChoices.indexOf(pre.activeAnswer);
+      let cleared = false;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const snap = await bonkBlockAt(page, BOSS_CASTLE_GATE_XS[g][rightIdx]);
+        if (snap.gatesCleared > g) {
+          cleared = true;
+          break;
+        }
+      }
+      if (!cleared) {
+        const latest = await page.evaluate(() => window.__SUPER_KIRA_BROS__);
+        throw new Error(`Failed to clear Boss Castle Warm-Up Gate ${g}. Latest=${JSON.stringify(latest)}`);
+      }
+    }
+
+    // Cross lava pit onto Raja Angka Boss Bridge (triggerX = 1442)
+    await moveToX(page, 1496, 14, 10000);
+    const bossStartSnap = await waitForSnap(
+      page,
+      (s) => s.bossActive === true && s.bossHp === 3,
+      'Boss Raja Angka activation',
+      10000
+    );
+    await page.waitForTimeout(420);
+    await page.screenshot({ path: path.join(OUT_DIR, '07-desktop-boss-arena.png') });
+
+    // Defeat Raja Angka (3 Phases = 3 Star Blasts!)
+    for (let phase = 0; phase < 3; phase += 1) {
+      const expectedHpAfter = 2 - phase;
+      // Wait for next phase choices to settle
+      const pre = await waitForSnap(
+        page,
+        (s) => s.bossActive && s.bossHp === 3 - phase && Array.isArray(s.activeChoices),
+        `Boss phase ${phase} ready`,
+        8000
+      );
+      const rightIdx = pre.activeChoices.indexOf(pre.activeAnswer);
+      let phaseDone = false;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        await bonkBlockAt(page, BOSS_ARENA_BLOCK_XS[rightIdx]);
+        await page.waitForTimeout(420);
+        const snap = await page.evaluate(() => window.__SUPER_KIRA_BROS__);
+        if (snap.bossHp <= expectedHpAfter || snap.bossDefeated || snap.scene === 'ResultScene') {
+          phaseDone = true;
+          break;
+        }
+      }
+      if (!phaseDone) {
+        const latest = await page.evaluate(() => window.__SUPER_KIRA_BROS__);
+        throw new Error(`Failed Boss Phase ${phase}. Latest=${JSON.stringify(latest)}`);
+      }
+      if (phase === 0) {
+        await page.screenshot({ path: path.join(OUT_DIR, '08-desktop-boss-hit.png') });
+      }
+    }
+
+    const bossResultSnap = await waitForSnap(
+      page,
+      (s) => s.scene === 'ResultScene' && s.worldId === 'world-1-4' && s.bossDefeated === true,
+      'Boss 1-4 Victory ResultScene',
+      12000
+    );
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: path.join(OUT_DIR, '09-desktop-boss-result.png') });
 
     await desktopCtx.close();
 
@@ -296,24 +385,27 @@ async function run() {
     await mPage.goto(GAME_URL, { waitUntil: 'networkidle' });
     await waitForSnap(mPage, (s) => s.scene === 'TitleScene', 'Mobile TitleScene');
     const mobileCanvas = await assertNonBlackCanvas(mPage, 'Mobile TitleScene');
-    await mPage.screenshot({ path: path.join(OUT_DIR, '07-mobile-title.png') });
+    await mPage.screenshot({ path: path.join(OUT_DIR, '10-mobile-title.png') });
 
-    // Check touch buttons >= 48px
-    for (const tid of ['mario-btn-left', 'mario-btn-right', 'mario-btn-jump']) {
+    // Check all 4 touch buttons >= 48px AND strictly inside 390px mobile viewport (zero horizontal clipping!)
+    for (const tid of ['mario-btn-left', 'mario-btn-right', 'mario-btn-help', 'mario-btn-jump']) {
       const b = await mPage.getByTestId(tid).boundingBox();
       if (!b || b.width < 48 || b.height < 48) {
         throw new Error(`Mobile touch button ${tid} smaller than 48px: ${JSON.stringify(b)}`);
       }
+      if (b.x < 0 || b.x + b.width > 388) {
+        throw new Error(`Mobile touch button ${tid} overflows 390px viewport: ${JSON.stringify(b)}`);
+      }
     }
 
-    // Tap canvas start button area or press Enter, then hold mobile right + jump buttons!
+    // Start game, move right + jump with mobile touch buttons, then test 💡 BANTU button!
     await mPage.keyboard.press('Enter');
     const mStart = await waitForSnap(mPage, (s) => s.scene === 'PlayScene', 'Mobile PlayScene');
 
     const rightBtn = mPage.getByTestId('mario-btn-right');
     const jumpBtn = mPage.getByTestId('mario-btn-jump');
     await rightBtn.dispatchEvent('pointerdown', { pointerType: 'touch' });
-    await mPage.waitForTimeout(500);
+    await mPage.waitForTimeout(650);
     await jumpBtn.dispatchEvent('pointerdown', { pointerType: 'touch' });
     await mPage.waitForTimeout(160);
     await jumpBtn.dispatchEvent('pointerup', { pointerType: 'touch' });
@@ -324,7 +416,7 @@ async function run() {
     if (mAfter.playerX <= mStart.playerX + 35) {
       throw new Error(`Mobile touch controls did not move player: ${mStart.playerX} -> ${mAfter.playerX}`);
     }
-    await mPage.screenshot({ path: path.join(OUT_DIR, '08-mobile-play.png') });
+    await mPage.screenshot({ path: path.join(OUT_DIR, '11-mobile-play.png') });
 
     await mobileCtx.close();
 
@@ -346,7 +438,12 @@ async function run() {
             stars: resultSnap.stars,
             unlockedWorlds: savedAfterClear.unlockedWorlds,
           },
-          world2Loaded: w2Snap.worldId,
+          boss14Result: {
+            bossActivated: bossStartSnap.bossActive,
+            bossDefeated: bossResultSnap.bossDefeated,
+            score: bossResultSnap.score,
+            stars: bossResultSnap.stars,
+          },
           mobilePlayerMoved: `${mStart.playerX} -> ${mAfter.playerX}`,
           consoleErrors: 0,
           pageErrors: 0,

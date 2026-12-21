@@ -3,10 +3,13 @@ import {
   isMarioWorldUnlocked,
   loadMarioSave,
   recordMarioStageClear,
+  recordWeakQuestionMiss,
+  resolveWeakQuestionMastered,
   saveMarioData,
 } from './storage';
 import type {
   MarioHostCallbacks,
+  MarioOp,
   MarioSaveData,
   MarioSnapshot,
   MarioStageResult,
@@ -34,6 +37,8 @@ export class SuperKiraBrosController {
     jump: false,
     jumpBufferedUntil: 0,
   };
+
+  helpRequestNonce = 0;
 
   snapshot: MarioSnapshot;
 
@@ -68,6 +73,14 @@ export class SuperKiraBrosController {
       stars: 0,
       unlockedWorlds: this.save.unlockedWorlds,
       muted: this.save.muted,
+      guidedMode: this.save.guidedMode,
+      visualAidVisible: false,
+      visualAidKind: null,
+      bossActive: false,
+      bossHp: 0,
+      bossMaxHp: 0,
+      bossDefeated: false,
+      weakQueueCount: this.save.weakQuestions.length,
       lastEvent: 'init',
     };
     this.publishSnapshot();
@@ -75,6 +88,36 @@ export class SuperKiraBrosController {
 
   get muted(): boolean {
     return this.save.muted;
+  }
+
+  get guidedMode(): boolean {
+    return this.save.guidedMode;
+  }
+
+  toggleGuidedMode(): boolean {
+    this.save = { ...this.save, guidedMode: !this.save.guidedMode };
+    saveMarioData(this.save);
+    this.snapshot.guidedMode = this.save.guidedMode;
+    this.publishSnapshot();
+    return this.save.guidedMode;
+  }
+
+  requestVisualHelp(): void {
+    this.helpRequestNonce += 1;
+  }
+
+  recordMissedQuestion(op: MarioOp, a: number, b: number, answer: number): void {
+    this.save = recordWeakQuestionMiss(this.save, op, a, b, answer);
+    this.snapshot.weakQueueCount = this.save.weakQuestions.length;
+    this.publishSnapshot();
+  }
+
+  markQuestionMastered(op: MarioOp, a: number, b: number): boolean {
+    const { nextSave, wasWeak } = resolveWeakQuestionMastered(this.save, op, a, b);
+    this.save = nextSave;
+    this.snapshot.weakQueueCount = this.save.weakQuestions.length;
+    this.publishSnapshot();
+    return wasWeak;
   }
 
   setMuted(muted: boolean, notifyHost = false): void {
@@ -145,6 +188,8 @@ export class SuperKiraBrosController {
       ...patch,
       unlockedWorlds: this.save.unlockedWorlds,
       muted: this.save.muted,
+      guidedMode: this.save.guidedMode,
+      weakQueueCount: this.save.weakQuestions.length,
     };
     this.publishSnapshot();
   }

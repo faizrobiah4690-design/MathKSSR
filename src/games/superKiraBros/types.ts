@@ -1,12 +1,12 @@
 import type { ArcadeDifficulty, Lang } from '../../types/math';
 
-export type MarioWorldId = 'world-1-1' | 'world-1-2' | 'world-1-3';
-export type MarioThemeId = 'sunny' | 'underground' | 'sunset';
+export type MarioWorldId = 'world-1-1' | 'world-1-2' | 'world-1-3' | 'world-1-4';
+export type MarioThemeId = 'sunny' | 'underground' | 'sunset' | 'castle';
 export type MarioOp = 'add' | 'sub' | 'mul' | 'div';
 
 export interface MarioWorldDef {
   id: MarioWorldId;
-  order: 1 | 2 | 3;
+  order: 1 | 2 | 3 | 4;
   code: string;
   titleBm: string;
   titleEn: string;
@@ -19,6 +19,37 @@ export interface MarioWorldDef {
   accentInt: number;
   accentHex: string;
   hillInt: number;
+  isBossWorld?: boolean;
+}
+
+export type VisualAidKind =
+  | 'add-dots'
+  | 'add-jump'
+  | 'sub-cross'
+  | 'sub-jump'
+  | 'mul-groups'
+  | 'mul-split'
+  | 'div-baskets'
+  | 'div-steps';
+
+export interface VisualAidModel {
+  kind: VisualAidKind;
+  caption: string;
+  formulaRecap: string;
+  a: number;
+  b: number;
+  answer: number;
+  groups?: number;
+  perGroup?: number;
+  steps?: string[];
+}
+
+export interface MarioWeakQuestion {
+  op: MarioOp;
+  a: number;
+  b: number;
+  answer: number;
+  misses: number;
 }
 
 export interface MarioQuestion {
@@ -32,6 +63,7 @@ export interface MarioQuestion {
   correctIndex: 0 | 1 | 2;
   hintBm: string;
   hintEn: string;
+  isReview?: boolean;
 }
 
 export interface PlatformSegment {
@@ -83,6 +115,32 @@ export interface BounceCloudDef {
   width: number;
 }
 
+export interface LavaZoneDef {
+  x: number;
+  width: number;
+}
+
+export interface TorchDef {
+  x: number;
+  y: number;
+}
+
+export interface BossArenaDef {
+  cameraLockX: number;
+  triggerX: number;
+  leftWallX: number;
+  rightLimitX: number;
+  blockXs: [number, number, number];
+  blockY: number;
+  bossSpawnX: number;
+  bossMinX: number;
+  bossMaxX: number;
+  bossHp: number;
+  axeX: number;
+  bridgeStartX: number;
+  bridgeTiles: number;
+}
+
 export interface StageLayout {
   worldId: MarioWorldId;
   worldWidth: number;
@@ -100,6 +158,9 @@ export interface StageLayout {
   enemies: EnemyDef[];
   gates: GateZoneDef[];
   bounceClouds: BounceCloudDef[];
+  lavaZones?: LavaZoneDef[];
+  torches?: TorchDef[];
+  bossArena?: BossArenaDef;
 }
 
 export interface MarioWorldRecord {
@@ -111,9 +172,12 @@ export interface MarioWorldRecord {
 
 export interface MarioSaveData {
   version: 1;
-  unlockedWorlds: number; // 1..3
+  unlockedWorlds: number; // 1..4
   totalCoins: number;
   muted: boolean;
+  guidedMode: boolean;
+  weakQuestions: MarioWeakQuestion[];
+  masteredWeakCount: number;
   worlds: Record<MarioWorldId, MarioWorldRecord>;
 }
 
@@ -128,6 +192,9 @@ export interface MarioStageResult {
   livesRemaining: number;
   stars: 1 | 2 | 3;
   unlockedNextWorldId: MarioWorldId | null;
+  bossDefeated?: boolean;
+  missedRecaps?: string[];
+  weakMasteredInStage?: number;
 }
 
 export interface VirtualInputState {
@@ -160,6 +227,14 @@ export interface MarioSnapshot {
   stars: number;
   unlockedWorlds: number;
   muted: boolean;
+  guidedMode: boolean;
+  visualAidVisible: boolean;
+  visualAidKind: VisualAidKind | null;
+  bossActive: boolean;
+  bossHp: number;
+  bossMaxHp: number;
+  bossDefeated: boolean;
+  weakQueueCount: number;
   lastEvent: string;
 }
 

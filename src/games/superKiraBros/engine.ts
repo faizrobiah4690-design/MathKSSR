@@ -1,17 +1,22 @@
-import type { ArcadeDifficulty } from '../../types/math';
+import type { ArcadeDifficulty, Lang } from '../../types/math';
 import type {
+  BossArenaDef,
   BounceCloudDef,
   CoinDef,
   EnemyDef,
   GateZoneDef,
+  LavaZoneDef,
   MarioOp,
   MarioQuestion,
+  MarioWeakQuestion,
   MarioWorldDef,
   MarioWorldId,
   MovingPlatformDef,
   PipeDef,
   PlatformSegment,
   StageLayout,
+  TorchDef,
+  VisualAidModel,
 } from './types';
 
 export const GAME_W = 480;
@@ -57,8 +62,8 @@ export const MARIO_WORLDS: MarioWorldDef[] = [
     id: 'world-1-3',
     order: 3,
     code: '1-3',
-    titleBm: 'Jambatan Bahagi & Campuran',
-    titleEn: 'Divide & Mixed Skybridge',
+    titleBm: 'Jambatan Bahagi & ★',
+    titleEn: 'Divide & Mix Bridge',
     subtitleBm: 'Lompat platform awan dengan cabaran ÷ & ★',
     subtitleEn: 'Leap sky platforms with ÷ & mixed challenges',
     theme: 'sunset',
@@ -68,6 +73,23 @@ export const MARIO_WORLDS: MarioWorldDef[] = [
     accentInt: 0xfacc15,
     accentHex: '#FACC15',
     hillInt: 0xc2410c,
+  },
+  {
+    id: 'world-1-4',
+    order: 4,
+    code: '1-4',
+    titleBm: 'Kubu Bos Raja Angka',
+    titleEn: 'King Number Boss Castle',
+    subtitleBm: 'Tewaskan Raja Angka dengan kuasa + − × ÷!',
+    subtitleEn: 'Defeat King Number using + − × ÷ power!',
+    theme: 'castle',
+    ops: ['add', 'sub', 'mul', 'div'],
+    skyHex: '#1B1035',
+    skyInt: 0x1b1035,
+    accentInt: 0xf97316,
+    accentHex: '#F97316',
+    hillInt: 0x2e1a4d,
+    isBossWorld: true,
   },
 ];
 
@@ -143,67 +165,48 @@ function buildThreeUniqueChoices(
   };
 }
 
-function generateSingleQuestion(
+function buildQuestionFromOperands(
   op: MarioOp,
-  difficulty: ArcadeDifficulty,
+  a: number,
+  b: number,
   index: number,
-  rng: () => number
+  rng: () => number,
+  isReview = false
 ): MarioQuestion {
-  let a = 0;
-  let b = 0;
   let answer = 0;
   let prompt = '';
   let hintBm = '';
   let hintEn = '';
 
   if (op === 'add') {
-    const maxVal = difficulty === 'easy' ? 15 : difficulty === 'medium' ? 35 : 65;
-    const minVal = difficulty === 'easy' ? 3 : difficulty === 'medium' ? 8 : 15;
-    a = randInt(rng, minVal, maxVal);
-    b = randInt(rng, 2, Math.max(6, Math.floor(maxVal * 0.6)));
     answer = a + b;
     prompt = `${a} + ${b} = ?`;
-    hintBm = `Petunjuk: Mula dari ${a}, tambah ${b} langkah ke hadapan.`;
-    hintEn = `Hint: Start at ${a}, count forward by ${b}.`;
+    hintBm = `Mula dari ${a}, tambah ${b} langkah ke hadapan.`;
+    hintEn = `Start at ${a}, count forward by ${b}.`;
   } else if (op === 'sub') {
-    const maxVal = difficulty === 'easy' ? 18 : difficulty === 'medium' ? 40 : 75;
-    const minVal = difficulty === 'easy' ? 7 : difficulty === 'medium' ? 15 : 24;
-    a = randInt(rng, minVal, maxVal);
-    b = randInt(rng, 2, Math.max(4, a - 1));
     answer = a - b;
     prompt = `${a} − ${b} = ?`;
-    hintBm = `Petunjuk: Dari ${a}, undur ${b} langkah. (${answer} + ${b} = ${a})`;
-    hintEn = `Hint: From ${a}, count back ${b}. (${answer} + ${b} = ${a})`;
+    hintBm = `Dari ${a}, undur ${b} langkah. (Semak: jawapan + ${b} = ${a})`;
+    hintEn = `From ${a}, count back ${b}. (Check: answer + ${b} = ${a})`;
   } else if (op === 'mul') {
-    const tableMin = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 3 : 4;
-    const tableMax = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 9 : 12;
-    const multMax = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 9 : 12;
-    a = randInt(rng, tableMin, tableMax);
-    b = randInt(rng, 2, multMax);
     answer = a * b;
     prompt = `${a} × ${b} = ?`;
     const sampleCount = Math.min(b, 5);
     const repeated = Array.from({ length: sampleCount }, () => `${a}`).join('+');
     const ellipsis = b > 5 ? '+...' : '';
-    hintBm = `Petunjuk: Sifir ${a} × ${b} = ${repeated}${ellipsis} (${b} kumpulan ${a}).`;
-    hintEn = `Hint: ${a} × ${b} = ${repeated}${ellipsis} (${b} groups of ${a}).`;
+    hintBm = `Sifir ${a} × ${b} = ${repeated}${ellipsis} (${b} kumpulan ${a}).`;
+    hintEn = `${a} × ${b} = ${repeated}${ellipsis} (${b} groups of ${a}).`;
   } else {
-    // Exact integer division
-    const divMin = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 3 : 4;
-    const divMax = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 9 : 12;
-    const qMax = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 9 : 12;
-    b = randInt(rng, divMin, divMax);
-    answer = randInt(rng, 2, qMax);
-    a = b * answer;
+    answer = Math.floor(a / Math.max(1, b));
     prompt = `${a} ÷ ${b} = ?`;
-    hintBm = `Petunjuk: Bahagi ${a} sama rata kepada ${b} kumpulan (? × ${b} = ${a}).`;
-    hintEn = `Hint: Split ${a} equally into ${b} groups (? × ${b} = ${a}).`;
+    hintBm = `Kongsi ${a} sama rata ke ${b} bakul (? × ${b} = ${a}).`;
+    hintEn = `Share ${a} equally into ${b} baskets (? × ${b} = ${a}).`;
   }
 
   const { choices, correctIndex } = buildThreeUniqueChoices(answer, op, a, b, rng);
 
   return {
-    id: `mq-${op}-${index}-${a}-${b}`,
+    id: `mq-${op}-${index}-${a}-${b}${isReview ? '-rev' : ''}`,
     op,
     a,
     b,
@@ -213,20 +216,267 @@ function generateSingleQuestion(
     correctIndex,
     hintBm,
     hintEn,
+    isReview,
+  };
+}
+
+function generateSingleQuestion(
+  op: MarioOp,
+  difficulty: ArcadeDifficulty,
+  index: number,
+  rng: () => number
+): MarioQuestion {
+  let a = 0;
+  let b = 0;
+
+  if (op === 'add') {
+    const maxVal = difficulty === 'easy' ? 12 : difficulty === 'medium' ? 32 : 60;
+    const minVal = difficulty === 'easy' ? 3 : difficulty === 'medium' ? 8 : 15;
+    a = randInt(rng, minVal, maxVal);
+    b = randInt(rng, 2, difficulty === 'easy' ? 8 : Math.max(6, Math.floor(maxVal * 0.55)));
+  } else if (op === 'sub') {
+    const maxVal = difficulty === 'easy' ? 16 : difficulty === 'medium' ? 38 : 70;
+    const minVal = difficulty === 'easy' ? 7 : difficulty === 'medium' ? 14 : 24;
+    a = randInt(rng, minVal, maxVal);
+    b = randInt(rng, 2, Math.max(4, Math.min(a - 1, difficulty === 'easy' ? 9 : a - 2)));
+  } else if (op === 'mul') {
+    const tableMin = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 3 : 4;
+    const tableMax = difficulty === 'easy' ? 5 : difficulty === 'medium' ? 9 : 12;
+    const multMax = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 9 : 12;
+    a = randInt(rng, tableMin, tableMax);
+    b = randInt(rng, 2, multMax);
+  } else {
+    const divMin = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 3 : 4;
+    const divMax = difficulty === 'easy' ? 5 : difficulty === 'medium' ? 9 : 12;
+    const qMax = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 9 : 12;
+    b = randInt(rng, divMin, divMax);
+    const quotient = randInt(rng, 2, qMax);
+    a = b * quotient;
+  }
+
+  return buildQuestionFromOperands(op, a, b, index, rng, false);
+}
+
+/**
+ * Generates an extra-approachable KSSR question for struggling learners when
+ * adaptive scaffolding steps down after consecutive misses.
+ */
+export function generateGentleQuestion(
+  op: MarioOp,
+  index: number,
+  seed: number = Date.now()
+): MarioQuestion {
+  const rng = createSeededRng(seed + index * 31 + 17);
+  if (op === 'add') {
+    const a = randInt(rng, 3, 9);
+    const b = randInt(rng, 2, 6);
+    return buildQuestionFromOperands('add', a, b, index, rng, false);
+  }
+  if (op === 'sub') {
+    const a = randInt(rng, 6, 14);
+    const b = randInt(rng, 2, Math.min(6, a - 2));
+    return buildQuestionFromOperands('sub', a, b, index, rng, false);
+  }
+  if (op === 'mul') {
+    const a = randInt(rng, 2, 5);
+    const b = randInt(rng, 2, 5);
+    return buildQuestionFromOperands('mul', a, b, index, rng, false);
+  }
+  const b = randInt(rng, 2, 5);
+  const quotient = randInt(rng, 2, 5);
+  return buildQuestionFromOperands('div', b * quotient, b, index, rng, false);
+}
+
+/**
+ * Builds a Concrete-Pictorial-Abstract (CPA) Visual Aid descriptor for a question.
+ * Never reveals the final answer directly so the child counts/reasons to discover it!
+ */
+export function buildVisualAid(q: MarioQuestion, lang: Lang): VisualAidModel {
+  const isBm = lang === 'bm';
+  const symbol = q.op === 'add' ? '+' : q.op === 'sub' ? '−' : q.op === 'mul' ? '×' : '÷';
+  let formulaRecap = `${q.a} ${symbol} ${q.b} = ${q.answer}`;
+
+  if (q.op === 'add') {
+    if (q.a <= 12 && q.b <= 12) {
+      return {
+        kind: 'add-dots',
+        caption: isBm
+          ? `Kira semua bintang: ${q.a} biru + ${q.b} hijau`
+          : `Count all stars: ${q.a} blue + ${q.b} green`,
+        formulaRecap,
+        a: q.a,
+        b: q.b,
+        answer: q.answer,
+      };
+    }
+    const tens = Math.floor(q.b / 10) * 10;
+    const ones = q.b % 10;
+    const steps: string[] = [String(q.a)];
+    if (tens > 0 && ones > 0) {
+      steps.push(`+${tens} → ${q.a + tens}`, `+${ones} → ?`);
+    } else {
+      steps.push(`+${q.b} → ?`);
+    }
+    return {
+      kind: 'add-jump',
+      caption: isBm
+        ? `Lompat puluh & sa dari ${q.a}: tambah ${tens > 0 && ones > 0 ? `${tens} lalu ${ones}` : q.b}`
+        : `Jump tens & ones from ${q.a}: add ${tens > 0 && ones > 0 ? `${tens} then ${ones}` : q.b}`,
+      formulaRecap,
+      a: q.a,
+      b: q.b,
+      answer: q.answer,
+      steps,
+    };
+  }
+
+  if (q.op === 'sub') {
+    if (q.a <= 20) {
+      return {
+        kind: 'sub-cross',
+        caption: isBm
+          ? `Ada ${q.a} bintang, pangkah ${q.b}. Kira baki yang terang!`
+          : `Start with ${q.a} stars, cross out ${q.b}. Count what stays!`,
+        formulaRecap,
+        a: q.a,
+        b: q.b,
+        answer: q.answer,
+      };
+    }
+    const tens = Math.floor(q.b / 10) * 10;
+    const ones = q.b % 10;
+    const steps: string[] = [String(q.a)];
+    if (tens > 0 && ones > 0) {
+      steps.push(`−${tens} → ${q.a - tens}`, `−${ones} → ?`);
+    } else {
+      steps.push(`−${q.b} → ?`);
+    }
+    return {
+      kind: 'sub-jump',
+      caption: isBm
+        ? `Undur langkah dari ${q.a}: tolak ${tens > 0 && ones > 0 ? `${tens} lalu ${ones}` : q.b}`
+        : `Step back from ${q.a}: subtract ${tens > 0 && ones > 0 ? `${tens} then ${ones}` : q.b}`,
+      formulaRecap,
+      a: q.a,
+      b: q.b,
+      answer: q.answer,
+      steps,
+    };
+  }
+
+  if (q.op === 'mul') {
+    const groups = Math.min(q.a, q.b);
+    const perGroup = Math.max(q.a, q.b);
+    if (groups <= 5) {
+      const rep = Array.from({ length: groups }, () => String(perGroup)).join('+');
+      formulaRecap = `${q.a} × ${q.b} = ${rep} = ${q.answer}`;
+    }
+    if (groups <= 6 && perGroup <= 8) {
+      const steps: string[] = [];
+      for (let i = 1; i <= groups; i += 1) {
+        steps.push(i === groups ? '?' : String(i * perGroup));
+      }
+      return {
+        kind: 'mul-groups',
+        caption: isBm
+          ? `${groups} kumpulan × ${perGroup} bintang — kira gandaan ${perGroup}!`
+          : `${groups} groups × ${perGroup} stars — skip-count by ${perGroup}!`,
+        formulaRecap,
+        a: q.a,
+        b: q.b,
+        answer: q.answer,
+        groups,
+        perGroup,
+        steps,
+      };
+    }
+    // Larger multiplication: break-apart into ×5 + remainder (KSSR distributive strategy)
+    const base = q.a;
+    const splitA = Math.min(5, q.b - 1);
+    const splitB = q.b - splitA;
+    const part1 = base * splitA;
+    const part2 = base * splitB;
+    return {
+      kind: 'mul-split',
+      caption: isBm
+        ? `Pecah Sifir: (${base}×${splitA}) + (${base}×${splitB}) = ${part1} + ${part2}`
+        : `Split Table: (${base}×${splitA}) + (${base}×${splitB}) = ${part1} + ${part2}`,
+      formulaRecap,
+      a: q.a,
+      b: q.b,
+      answer: q.answer,
+      steps: [`${base}×${splitA} = ${part1}`, `${base}×${splitB} = ${part2}`, `${part1} + ${part2} = ?`],
+    };
+  }
+
+  // Division
+  if (q.b <= 6 && q.answer <= 8) {
+    return {
+      kind: 'div-baskets',
+      caption: isBm
+        ? `Kongsi ${q.a} bintang sama rata ke ${q.b} bakul. Kira 1 bakul!`
+        : `Share ${q.a} stars equally into ${q.b} baskets. Count 1 basket!`,
+      formulaRecap: `${q.a} ÷ ${q.b} = ${q.answer}  (${q.answer} × ${q.b} = ${q.a})`,
+      a: q.a,
+      b: q.b,
+      answer: q.answer,
+      groups: q.b,
+      perGroup: q.answer,
+    };
+  }
+
+  // Larger division: skip-count ladder by divisor b toward dividend a
+  const previewCount = Math.min(4, Math.max(2, q.answer - 1));
+  const steps: string[] = [];
+  for (let i = 1; i <= previewCount; i += 1) {
+    steps.push(`${i}×${q.b}=${i * q.b}`);
+  }
+  steps.push(`?×${q.b}=${q.a}`);
+  return {
+    kind: 'div-steps',
+    caption: isBm
+      ? `Berapa kali ${q.b} untuk jadi ${q.a}? (? × ${q.b} = ${q.a})`
+      : `How many ${q.b}s make ${q.a}? (? × ${q.b} = ${q.a})`,
+    formulaRecap: `${q.a} ÷ ${q.b} = ${q.answer}  (${q.answer} × ${q.b} = ${q.a})`,
+    a: q.a,
+    b: q.b,
+    answer: q.answer,
+    steps,
   };
 }
 
 export function generateWorldQuestions(
   worldId: MarioWorldId,
   difficulty: ArcadeDifficulty,
-  seed: number = Date.now()
+  seed: number = Date.now(),
+  weakQuestions: MarioWeakQuestion[] = []
 ): MarioQuestion[] {
   const world = getMarioWorld(worldId);
   const rng = createSeededRng(seed + world.order * 97);
+  const totalCount = world.isBossWorld ? 5 : 4; // Boss Castle: 2 Warm-Up Gates + 3 Boss Phases
   const questions: MarioQuestion[] = [];
   const seenPrompts = new Set<string>();
 
-  for (let i = 0; i < 4; i += 1) {
+  // Weave up to 2 relevant weak questions for spaced mastery (prioritized in Boss Castle!)
+  const matchingWeak = weakQuestions.filter((w) => world.ops.includes(w.op)).slice(0, 2);
+  let weakCursor = 0;
+
+  for (let i = 0; i < totalCount; i += 1) {
+    // Inject review question on gate 1 / boss phase 1 so kids experience mastery boost!
+    const shouldInjectWeak =
+      weakCursor < matchingWeak.length && (world.isBossWorld ? i === 1 || i === 3 : i === 2);
+
+    if (shouldInjectWeak) {
+      const wq = matchingWeak[weakCursor]!;
+      weakCursor += 1;
+      const rev = buildQuestionFromOperands(wq.op, wq.a, wq.b, i, rng, true);
+      if (!seenPrompts.has(rev.prompt)) {
+        seenPrompts.add(rev.prompt);
+        questions.push(rev);
+        continue;
+      }
+    }
+
     const op = world.ops[i % world.ops.length]!;
     let q = generateSingleQuestion(op, difficulty, i, rng);
     let guard = 0;
@@ -248,6 +498,106 @@ export function buildStageLayout(worldId: MarioWorldId): StageLayout {
   const coins: CoinDef[] = [];
   const enemies: EnemyDef[] = [];
   const bounceClouds: BounceCloudDef[] = [];
+  const lavaZones: LavaZoneDef[] = [];
+  const torches: TorchDef[] = [];
+  let bossArena: BossArenaDef | undefined;
+
+  if (worldId === 'world-1-4') {
+    // World 1-4 Boss Castle: Obsidian fortress corridor -> 2 Warm-Up Gates -> Lava Bridge Boss Arena
+    platforms.push(
+      { x: 0, y: GROUND_Y, tiles: 24, kind: 'ground' }, // 0..768
+      { x: 864, y: GROUND_Y, tiles: 15, kind: 'ground' }, // 864..1344
+      { x: 1408, y: GROUND_Y, tiles: 1, kind: 'ground' }, // 1408..1440 arena entry stone
+      { x: 1856, y: GROUND_Y, tiles: 2, kind: 'ground' }, // 1856..1920 axe pedestal
+      // Brick stepping ledges (clear of pipe at x=288!)
+      { x: 144, y: 224, tiles: 3, kind: 'brick' }, // 144..240 (48px before pipe!)
+      { x: 784, y: 240, tiles: 2, kind: 'brick' } // safe stepping bridge over Lava Pit 1
+    );
+    lavaZones.push(
+      { x: 768, width: 96 },
+      { x: 1344, width: 64 },
+      { x: 1440, width: 416 } // Glowing lava moat beneath the collapsible Boss Bridge!
+    );
+    bounceClouds.push(
+      { x: 816, y: 342, width: 96 },
+      { x: 1376, y: 342, width: 80 }
+    );
+    pipes.push({ x: 288, heightTiles: 2 });
+    enemies.push(
+      { id: 'c1', x: 716, y: GROUND_Y - 14, minX: 676, maxX: 748, speed: 54 },
+      { id: 'c2', x: 1272, y: GROUND_Y - 14, minX: 1230, maxX: 1326, speed: 60 }
+    );
+    for (let tx = 112; tx <= 1840; tx += 192) {
+      torches.push({ x: tx, y: 174 });
+    }
+    const castleCoins: [number, number][] = [
+      [176, 184], [208, 174], [240, 184],
+      [304, 196],
+      [796, 196], [828, 196],
+      [1264, 240], [1296, 224], [1376, 214],
+      [1536, 248], [1616, 248], [1696, 248],
+    ];
+    for (const [cx, cy] of castleCoins) {
+      coins.push({ x: cx, y: cy });
+    }
+
+    const castleGates: GateZoneDef[] = [
+      {
+        index: 0,
+        triggerX: 344,
+        blockXs: [416, 496, 576],
+        blockY: 206,
+        barrierX: 648,
+        checkpointX: 372,
+      },
+      {
+        index: 1,
+        triggerX: 904,
+        blockXs: [968, 1048, 1128],
+        blockY: 206,
+        barrierX: 1200,
+        checkpointX: 924,
+      },
+    ];
+
+    bossArena = {
+      cameraLockX: 1420,
+      triggerX: 1442,
+      leftWallX: 1424,
+      rightLimitX: 1746,
+      blockXs: [1496, 1576, 1656],
+      blockY: 206,
+      bossSpawnX: 1812,
+      bossMinX: 1762,
+      bossMaxX: 1842,
+      bossHp: 3,
+      axeX: 1878,
+      bridgeStartX: 1440,
+      bridgeTiles: 13,
+    };
+
+    return {
+      worldId,
+      worldWidth: 1920,
+      worldHeight: GAME_H,
+      tileSize: TILE_SIZE,
+      groundY: GROUND_Y,
+      spawnX: 72,
+      spawnY: GROUND_Y - 28,
+      flagX: 1878,
+      castleX: 1900,
+      platforms,
+      movingPlatforms,
+      pipes,
+      coins,
+      enemies,
+      gates: castleGates,
+      bounceClouds,
+      lavaZones,
+      torches,
+      bossArena,
+    };
+  }
 
   if (worldId === 'world-1-1') {
     // Sunny Meadow: Continuous safe ground, classic pipes, brick ledges, 4 gates, flagpole

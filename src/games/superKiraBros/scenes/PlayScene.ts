@@ -2,9 +2,11 @@ import Phaser from 'phaser';
 import type { SuperKiraBrosController } from '../controller';
 import {
   buildStageLayout,
+  buildVisualAid,
   calculateStageStars,
   GAME_H,
   GAME_W,
+  generateGentleQuestion,
   generateWorldQuestions,
   getMarioWorld,
   TILE_SIZE,
@@ -18,6 +20,7 @@ import type {
   MarioWorldId,
   StageLayout,
 } from '../types';
+import { VisualAidPanel } from '../visualAid';
 
 interface QuestionBlockRuntime {
   gateIndex: number;
@@ -26,7 +29,7 @@ interface QuestionBlockRuntime {
   sprite: Phaser.Physics.Arcade.Image;
   label: Phaser.GameObjects.Text;
   baseY: number;
-  state: 'active' | 'wrong' | 'correct';
+  state: 'active' | 'wrong' | 'correct' | 'hinted';
   bonkCooldownUntil: number;
 }
 
@@ -37,6 +40,7 @@ interface GateRuntime {
   barrierSprites: Phaser.Physics.Arcade.Image[];
   solved: boolean;
   hadMistake: boolean;
+  wrongCount: number;
 }
 
 interface EnemyRuntime {
@@ -77,9 +81,30 @@ export class PlayScene extends Phaser.Scene {
   private enemies: EnemyRuntime[] = [];
   private movingPlats: MovingPlatRuntime[] = [];
   private bounceClouds: Phaser.Physics.Arcade.Image[] = [];
+  private torches: Phaser.GameObjects.Image[] = [];
 
-  private flagPennant!: Phaser.GameObjects.Image;
-  private flagZone!: Phaser.GameObjects.Zone;
+  private flagPennant?: Phaser.GameObjects.Image;
+  private flagZone?: Phaser.GameObjects.Zone;
+
+  // Boss Castle (World 1-4) runtime
+  private bossQuestions: MarioQuestion[] = [];
+  private bossBlocks: QuestionBlockRuntime[] = [];
+  private bossBridgePlanks: Phaser.Physics.Arcade.Image[] = [];
+  private bossSprite?: Phaser.Physics.Arcade.Sprite;
+  private kapakAxe?: Phaser.GameObjects.Image;
+  private fireballGroup?: Phaser.Physics.Arcade.Group;
+  private bossActive = false;
+  private bossDefeated = false;
+  private bossTransitioning = false;
+  private bossHp = 0;
+  private bossMaxHp = 0;
+  private bossPhaseIndex = 0;
+  private bossPhaseWrongCount = 0;
+  private bossPhaseHadMistake = false;
+  private bossDir: 1 | -1 = -1;
+  private bossNextAttackAt = 0;
+  private bossTelegraphing = false;
+  private bossNextHopAt = 0;
 
   // Input
   private keyState = { left: false, right: false, jump: false };
@@ -88,7 +113,7 @@ export class PlayScene extends Phaser.Scene {
   private keydownHandler?: (ev: KeyboardEvent) => void;
   private keyupHandler?: (ev: KeyboardEvent) => void;
 
-  // Gameplay state
+  // Gameplay & Pedagogy state
   private score = 0;
   private coins = 0;
   private lives = 3;
@@ -96,6 +121,10 @@ export class PlayScene extends Phaser.Scene {
   private stomps = 0;
   private gatesCleared = 0;
   private firstTryGates = 0;
+  private totalEncounters = 4;
+  private consecutiveMisses = 0;
+  private missedRecaps: string[] = [];
+  private weakMasteredInStage = 0;
   private checkpointX = 72;
   private powerUp = false;
   private invulnerableUntil = 0;
@@ -104,6 +133,9 @@ export class PlayScene extends Phaser.Scene {
   private lastSnapshotPush = 0;
   private currentHintText: string | null = null;
   private hintExpiresAt = 0;
+  private lastHelpNonce = 0;
+  private lastAutoAidKey: string | null = null;
+  private manualAidDismissedForKey: string | null = null;
 
   // HUD
   private hudScoreTxt!: Phaser.GameObjects.Text;
@@ -115,6 +147,7 @@ export class PlayScene extends Phaser.Scene {
   private mathBannerTxt!: Phaser.GameObjects.Text;
   private hintBannerBox!: Phaser.GameObjects.Container;
   private hintBannerTxt!: Phaser.GameObjects.Text;
+  private visualAid!: VisualAidPanel;
 
   constructor() {
     super('PlayScene');
@@ -135,6 +168,28 @@ export class PlayScene extends Phaser.Scene {
     this.enemies = [];
     this.movingPlats = [];
     this.bounceClouds = [];
+    this.torches = [];
+    this.bossQuestions = [];
+    this.bossBlocks = [];
+    this.bossBridgePlanks = [];
+    this.bossSprite = undefined;
+    this.kapakAxe = undefined;
+    this.fireballGroup = undefined;
+    this.flagPennant = undefined;
+    this.flagZone = undefined;
+    this.bossActive = false;
+    this.bossDefeated = false;
+    this.bossTransitioning = false;
+    this.bossMaxHp = this.layout.bossArena?.bossHp ?? 0;
+    this.bossHp = this.bossMaxHp;
+    this.bossPhaseIndex = 0;
+    this.bossPhaseWrongCount = 0;
+    this.bossPhaseHadMistake = false;
+    this.bossDir = -1;
+    this.bossNextAttackAt = 0;
+    this.bossTelegraphing = false;
+    this.bossNextHopAt = 0;
+
     this.score = 0;
     this.coins = 0;
     this.lives = 3;
@@ -142,6 +197,10 @@ export class PlayScene extends Phaser.Scene {
     this.stomps = 0;
     this.gatesCleared = 0;
     this.firstTryGates = 0;
+    this.totalEncounters = this.layout.gates.length + this.bossMaxHp;
+    this.consecutiveMisses = 0;
+    this.missedRecaps = [];
+    this.weakMasteredInStage = 0;
     this.checkpointX = this.layout.spawnX;
     this.powerUp = false;
     this.invulnerableUntil = 0;
@@ -150,6 +209,9 @@ export class PlayScene extends Phaser.Scene {
     this.lastSnapshotPush = 0;
     this.currentHintText = null;
     this.hintExpiresAt = 0;
+    this.lastHelpNonce = this.ctrl.helpRequestNonce;
+    this.lastAutoAidKey = null;
+    this.manualAidDismissedForKey = null;
     this.keyState = { left: false, right: false, jump: false };
     this.keyJumpBufferedUntil = 0;
     this.ctrl.clearVirtualControls();
@@ -164,12 +226,23 @@ export class PlayScene extends Phaser.Scene {
     // Static solids group
     this.solids = this.physics.add.staticGroup();
     this.buildPlatformsAndPipes();
-    this.buildMathGates();
+    const allQuestions = generateWorldQuestions(
+      this.worldDef.id,
+      this.ctrl.difficulty,
+      Date.now(),
+      this.ctrl.save.weakQuestions
+    );
+    this.buildMathGates(allQuestions.slice(0, this.layout.gates.length));
+    if (this.layout.bossArena) {
+      this.bossQuestions = allQuestions.slice(this.layout.gates.length);
+      this.buildBossArena();
+    } else {
+      this.buildFlagpoleAndCastle();
+    }
     this.buildMovingPlatforms();
     this.buildBounceClouds();
     this.buildCoins();
     this.buildEnemies();
-    this.buildFlagpoleAndCastle();
     this.buildPlayer();
     this.buildHud();
     this.setupPhysicsCollisions();
@@ -186,6 +259,46 @@ export class PlayScene extends Phaser.Scene {
 
   private buildBackgroundScenery(): void {
     const { theme, hillInt } = this.worldDef;
+
+    if (theme === 'castle') {
+      // Dark stone fortress pillars + warm lava glow horizon
+      const glow = this.add.graphics().setScrollFactor(0.15);
+      glow.fillStyle(0x7c2d12, 0.32);
+      glow.fillRect(0, 236, 960, 124);
+      glow.fillStyle(0xf97316, 0.14);
+      glow.fillRect(0, 272, 960, 88);
+
+      const pillars = this.add.graphics().setScrollFactor(0.35);
+      for (let i = 0; i < 12; i += 1) {
+        const px = 40 + i * 160;
+        pillars.fillStyle(0x2e1a4d, 0.85);
+        pillars.fillRect(px, 32, 38, 280);
+        pillars.fillStyle(0x3b2263, 0.7);
+        pillars.fillRect(px + 4, 32, 6, 280);
+        // Gothic arch window between pillars
+        pillars.fillStyle(0x0f0820, 0.85);
+        pillars.fillRoundedRect(px + 72, 112, 34, 52, 16);
+      }
+
+      // Wall torches in world space
+      if (this.layout.torches) {
+        for (const t of this.layout.torches) {
+          const img = this.add.image(t.x, t.y, 'torch_1').setDepth(2);
+          this.torches.push(img);
+        }
+      }
+
+      // Glowing animated lava zones
+      if (this.layout.lavaZones) {
+        for (const lz of this.layout.lavaZones) {
+          for (let lx = lz.x; lx < lz.x + lz.width; lx += TILE_SIZE) {
+            this.add.image(lx + TILE_SIZE / 2, this.layout.groundY + 24, 'lava_tile').setDepth(2);
+            this.add.image(lx + TILE_SIZE / 2, this.layout.groundY + 52, 'lava_tile').setDepth(2);
+          }
+        }
+      }
+      return;
+    }
 
     if (theme === 'underground') {
       // Twinkling cavern crystals / stars
@@ -262,9 +375,7 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private buildMathGates(): void {
-    const questions = generateWorldQuestions(this.worldDef.id, this.ctrl.difficulty);
-
+  private buildMathGates(questions: MarioQuestion[]): void {
     this.layout.gates.forEach((gateDef, idx) => {
       const question = questions[idx]!;
       const blocks: QuestionBlockRuntime[] = [];
@@ -330,8 +441,77 @@ export class PlayScene extends Phaser.Scene {
         barrierSprites,
         solved: false,
         hadMistake: false,
+        wrongCount: 0,
       });
     });
+  }
+
+  private buildBossArena(): void {
+    const arena = this.layout.bossArena;
+    if (!arena) return;
+
+    // Collapsible Mario 1-4 Bridge Planks suspended over the lava moat
+    for (let i = 0; i < arena.bridgeTiles; i += 1) {
+      const px = arena.bridgeStartX + i * TILE_SIZE + TILE_SIZE / 2;
+      const py = this.layout.groundY + 9;
+      const plank = this.solids.create(px, py, 'tile_bridge') as Phaser.Physics.Arcade.Image;
+      plank.setDepth(6);
+      plank.refreshBody();
+      this.bossBridgePlanks.push(plank);
+    }
+
+    // Golden Bridge Axe waiting on the far-right stone pedestal
+    this.kapakAxe = this.add.image(arena.axeX, this.layout.groundY - 26, 'kapak_axe').setDepth(14);
+    this.tweens.add({
+      targets: this.kapakAxe,
+      y: this.layout.groundY - 32,
+      duration: 640,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // 3 Boss ? Cannon Blocks (values refreshed per Boss Phase)
+    const firstQ = this.bossQuestions[0];
+    arena.blockXs.forEach((bx, cIdx) => {
+      const choiceIndex = cIdx as 0 | 1 | 2;
+      const val = firstQ ? firstQ.choices[choiceIndex] : 0;
+
+      const sprite = this.solids.create(
+        bx,
+        arena.blockY,
+        'block_q_active'
+      ) as Phaser.Physics.Arcade.Image;
+      sprite.setData('isBossBlock', true);
+      sprite.setData('choiceIndex', choiceIndex);
+      sprite.refreshBody();
+
+      const label = this.add
+        .text(bx, arena.blockY, String(val), {
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: val >= 100 ? '13px' : '15px',
+          fontStyle: 'bold',
+          color: '#451A03',
+          stroke: '#FEF9C3',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(12);
+
+      this.bossBlocks.push({
+        gateIndex: -1,
+        choiceIndex,
+        value: val,
+        sprite,
+        label,
+        baseY: arena.blockY,
+        state: 'active',
+        bonkCooldownUntil: 0,
+      });
+    });
+
+    // Fireball pool for Raja Angka's slow telegraphed orbs
+    this.fireballGroup = this.physics.add.group({ allowGravity: false });
   }
 
   private buildMovingPlatforms(): void {
@@ -465,6 +645,22 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(101);
 
+    // Visual Helper 💡 HUD toggle button
+    const helpBtn = this.add
+      .rectangle(GAME_W - 90, 16, 28, 22, 0xb45309, 0.95)
+      .setStrokeStyle(1.5, 0xfef08a)
+      .setScrollFactor(0)
+      .setDepth(101)
+      .setInteractive({ useHandCursor: true });
+    this.add
+      .text(GAME_W - 90, 16, '💡', { fontSize: '11px' })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(102);
+    helpBtn.on('pointerdown', () => {
+      this.handleManualVisualHelpToggle();
+    });
+
     // Mute button
     const muteBtn = this.add
       .rectangle(GAME_W - 56, 16, 28, 22, 0x334155, 0.9)
@@ -500,15 +696,15 @@ export class PlayScene extends Phaser.Scene {
       this.scene.start('TitleScene');
     });
 
-    // Active Math Equation Banner (positioned cleanly at y=54, well above ? blocks at y=206)
-    this.mathBannerBox = this.add.container(GAME_W / 2, 54).setScrollFactor(0).setDepth(95);
+    // Active Math Equation Banner (y=51, cleanly above Visual Aid & ? blocks)
+    this.mathBannerBox = this.add.container(GAME_W / 2, 51).setScrollFactor(0).setDepth(95);
     this.mathBannerBg = this.add
-      .rectangle(0, 0, 320, 32, 0xfffbeb, 0.96)
+      .rectangle(0, 0, 372, 30, 0xfffbeb, 0.96)
       .setStrokeStyle(3, 0xd97706);
     this.mathBannerTxt = this.add
       .text(0, 0, '', {
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '16px',
+        fontSize: '15px',
         fontStyle: 'bold',
         color: '#1E293B',
       })
@@ -516,8 +712,11 @@ export class PlayScene extends Phaser.Scene {
     this.mathBannerBox.add([this.mathBannerBg, this.mathBannerTxt]);
     this.mathBannerBox.setVisible(false);
 
-    // Friendly KSSR Hint Ribbon (y=84, shown briefly on wrong block bonk)
-    this.hintBannerBox = this.add.container(GAME_W / 2, 84).setScrollFactor(0).setDepth(95);
+    // Concrete-Pictorial-Abstract (CPA) Visual Math Scaffolding Panel (y=70..134)
+    this.visualAid = new VisualAidPanel(this, GAME_W / 2, 102);
+
+    // Compact fallback text hint banner (used only if Visual Aid is not visible)
+    this.hintBannerBox = this.add.container(GAME_W / 2, 84).setScrollFactor(0).setDepth(93);
     const hintBg = this.add
       .rectangle(0, 0, 412, 22, 0x1e293b, 0.92)
       .setStrokeStyle(2, 0xfacc15);
@@ -534,17 +733,22 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private setupPhysicsCollisions(): void {
-    // Player vs solids (also catches upward head-bonk on ? blocks)
+    // Player vs solids (also catches upward head-bonk on Gate & Boss ? blocks)
     this.physics.add.collider(this.player, this.solids, (_playerObj, solidObj) => {
       const solid = solidObj as Phaser.Physics.Arcade.Image;
+      const isBossBlock = Boolean(solid.getData('isBossBlock'));
       const gateIdx = solid.getData('gateIndex') as number | undefined;
       const choiceIdx = solid.getData('choiceIndex') as (0 | 1 | 2) | undefined;
-      if (gateIdx === undefined || choiceIdx === undefined) return;
+      if (choiceIdx === undefined || (!isBossBlock && gateIdx === undefined)) return;
 
       const body = this.player.body as Phaser.Physics.Arcade.Body;
       // Head bonk from underneath (player collided upwards with block bottom)
       if (body.blocked.up || body.touching.up || this.player.y > solid.y + 10) {
-        this.handleQuestionBlockHit(gateIdx, choiceIdx);
+        if (isBossBlock) {
+          this.handleBossBlockHit(choiceIdx);
+        } else if (gateIdx !== undefined) {
+          this.handleQuestionBlockHit(gateIdx, choiceIdx);
+        }
       }
     });
 
@@ -612,12 +816,24 @@ export class PlayScene extends Phaser.Scene {
       });
     }
 
-    // Flagpole victory zone
-    this.physics.add.overlap(this.player, this.flagZone, () => {
-      if (!this.victoryTriggered) {
-        this.triggerFlagpoleVictory();
-      }
-    });
+    // Boss Fireball overlap (World 1-4)
+    if (this.fireballGroup) {
+      this.physics.add.overlap(this.player, this.fireballGroup, (_p, fbObj) => {
+        const fb = fbObj as Phaser.Physics.Arcade.Image;
+        if (!fb.active || this.victoryTriggered) return;
+        fb.destroy();
+        this.applyGentlePlayerHurt(fb.x);
+      });
+    }
+
+    // Flagpole victory zone (Worlds 1-1..1-3)
+    if (this.flagZone) {
+      this.physics.add.overlap(this.player, this.flagZone, () => {
+        if (!this.victoryTriggered) {
+          this.triggerFlagpoleVictory();
+        }
+      });
+    }
   }
 
   private setupKeyboard(): void {
@@ -635,6 +851,8 @@ export class PlayScene extends Phaser.Scene {
           this.keyJumpBufferedUntil = performance.now() + JUMP_BUFFER_MS;
         }
         this.keyState.jump = true;
+      } else if ((ev.key === 'h' || ev.key === 'H') && !ev.repeat) {
+        this.handleManualVisualHelpToggle();
       } else if ((ev.key === 'm' || ev.key === 'M') && !ev.repeat) {
         const m = this.ctrl.toggleMuted();
         this.hudMuteTxt.setText(m ? '🔇' : '🔊');
@@ -674,6 +892,90 @@ export class PlayScene extends Phaser.Scene {
     this.ctrl.clearVirtualControls();
   }
 
+  private getCurrentActiveQuestion(): { key: string; question: MarioQuestion } | null {
+    if (this.bossActive && !this.bossDefeated) {
+      const q = this.bossQuestions[this.bossPhaseIndex];
+      return q ? { key: `boss-${this.bossPhaseIndex}`, question: q } : null;
+    }
+    const nextGate = this.getCurrentActiveGate();
+    if (nextGate && this.player.x >= nextGate.def.triggerX - 180) {
+      return { key: `gate-${nextGate.def.index}`, question: nextGate.question };
+    }
+    return null;
+  }
+
+  private handleManualVisualHelpToggle(): void {
+    const active = this.getCurrentActiveQuestion();
+    if (!active) return;
+
+    if (this.visualAid.isVisible) {
+      this.visualAid.hide();
+      this.manualAidDismissedForKey = active.key;
+      marioSfx.tap(this.ctrl.muted);
+    } else {
+      const aid = buildVisualAid(active.question, this.ctrl.lang);
+      this.visualAid.show(aid, 0x38bdf8);
+      this.manualAidDismissedForKey = null;
+      this.hintBannerBox.setVisible(false);
+      marioSfx.hintSparkle(this.ctrl.muted);
+      this.ctrl.announce(aid.caption);
+    }
+    this.publishState('visual_aid_toggled', true);
+  }
+
+  private recordMistakeForPedagogy(q: MarioQuestion): void {
+    this.consecutiveMisses += 1;
+    this.ctrl.recordMissedQuestion(q.op, q.a, q.b, q.answer);
+    const aid = buildVisualAid(q, this.ctrl.lang);
+    if (!this.missedRecaps.includes(aid.formulaRecap) && this.missedRecaps.length < 2) {
+      this.missedRecaps.push(aid.formulaRecap);
+    }
+    // Adaptive gentle step-down if child misses 2 in a row
+    if (this.consecutiveMisses >= 2) {
+      this.applyAdaptiveGentleStepDown();
+    }
+  }
+
+  private applyAdaptiveGentleStepDown(): void {
+    // Gently simplify the next untouched gate or boss phase so weak learners rebuild confidence
+    if (this.bossActive && this.bossPhaseIndex + 1 < this.bossQuestions.length) {
+      const nextIdx = this.bossPhaseIndex + 1;
+      const oldQ = this.bossQuestions[nextIdx];
+      if (oldQ) {
+        this.bossQuestions[nextIdx] = generateGentleQuestion(oldQ.op, nextIdx + 20);
+      }
+      return;
+    }
+    const nextUntouched = this.gates.find((g) => !g.solved && g.wrongCount === 0 && g !== this.getCurrentActiveGate());
+    if (nextUntouched) {
+      const gentle = generateGentleQuestion(nextUntouched.question.op, nextUntouched.def.index + 30);
+      nextUntouched.question = gentle;
+      nextUntouched.blocks.forEach((b, idx) => {
+        const val = gentle.choices[idx as 0 | 1 | 2];
+        b.value = val;
+        b.label.setText(String(val));
+      });
+    }
+  }
+
+  private highlightCorrectBlockScaffold(
+    blocks: QuestionBlockRuntime[],
+    correctIndex: 0 | 1 | 2
+  ): void {
+    const target = blocks[correctIndex];
+    if (!target || target.state === 'correct' || target.state === 'hinted') return;
+    target.state = 'hinted';
+    target.sprite.setTexture('block_q_hint');
+    target.label.setColor('#064E3B');
+    const isBm = this.ctrl.lang === 'bm';
+    this.spawnFloatingText(
+      target.sprite.x,
+      target.sprite.y + 28,
+      isBm ? '▲ CUBA INI!' : '▲ TRY THIS!',
+      '#4ADE80'
+    );
+  }
+
   private handleQuestionBlockHit(gateIndex: number, choiceIndex: 0 | 1 | 2): void {
     const gate = this.gates[gateIndex];
     if (!gate || gate.solved) return;
@@ -704,9 +1006,24 @@ export class PlayScene extends Phaser.Scene {
         this.firstTryGates += 1;
       }
       this.streak += 1;
+      this.consecutiveMisses = 0;
       this.checkpointX = gate.def.checkpointX;
 
-      const points = 150 + Math.min(this.streak - 1, 4) * 30;
+      let points = 150 + Math.min(this.streak - 1, 4) * 30;
+      let bonusTag = this.streak >= 2 ? `  x${this.streak}!` : '';
+      if (gate.question.isReview) {
+        const mastered = this.ctrl.markQuestionMastered(
+          gate.question.op,
+          gate.question.a,
+          gate.question.b
+        );
+        if (mastered) {
+          this.weakMasteredInStage += 1;
+          points += 100;
+          bonusTag = isBm ? '  DAH FAHAM! 🌟' : '  MASTERED! 🌟';
+        }
+      }
+
       this.addScore(points);
       this.coins += 2;
       block.state = 'correct';
@@ -718,13 +1035,14 @@ export class PlayScene extends Phaser.Scene {
       this.spawnFloatingText(
         block.sprite.x,
         block.sprite.y - 26,
-        `+${points}${this.streak >= 2 ? `  x${this.streak}!` : ''}`,
+        `+${points}${bonusTag}`,
         '#86EFAC'
       );
 
-      // Clear any active hint
+      // Clear active hint & Visual Aid cleanly
       this.currentHintText = null;
       this.hintBannerBox.setVisible(false);
+      this.visualAid.hide();
 
       // Shatter locked barrier bricks so player runs forward!
       this.shatterGateBarrier(gate);
@@ -743,7 +1061,11 @@ export class PlayScene extends Phaser.Scene {
       // Flash celebratory banner briefly
       this.mathBannerBg.setFillStyle(0x16a34a, 0.96).setStrokeStyle(3, 0xfef08a);
       this.mathBannerTxt
-        .setText(isBm ? `✓ BETUL! ${gate.question.prompt.replace('?', String(gate.question.answer))}` : `✓ CORRECT! ${gate.question.prompt.replace('?', String(gate.question.answer))}`)
+        .setText(
+          isBm
+            ? `✓ BETUL! ${gate.question.prompt.replace('?', String(gate.question.answer))}`
+            : `✓ CORRECT! ${gate.question.prompt.replace('?', String(gate.question.answer))}`
+        )
         .setColor('#FFFFFF');
 
       this.ctrl.announce(
@@ -754,8 +1076,9 @@ export class PlayScene extends Phaser.Scene {
       this.refreshHud();
       this.publishState('gate_cleared', true);
     } else {
-      // Friendly KSSR wrong block: 0 score penalty, dim block, display helpful visual hint
+      // Friendly KSSR wrong block: 0 score penalty, dim block, open Pictorial Visual Aid!
       gate.hadMistake = true;
+      gate.wrongCount += 1;
       this.streak = 0;
       block.state = 'wrong';
       block.sprite.setTexture('block_q_wrong');
@@ -764,21 +1087,354 @@ export class PlayScene extends Phaser.Scene {
       marioSfx.blockWrong(this.ctrl.muted);
       this.cameras.main.shake(90, 0.003);
 
+      this.recordMistakeForPedagogy(gate.question);
+
+      const aidModel = buildVisualAid(gate.question, this.ctrl.lang);
+      this.visualAid.show(aidModel, 0xfacc15);
+      this.manualAidDismissedForKey = null;
+
       const hintStr = isBm ? gate.question.hintBm : gate.question.hintEn;
       this.currentHintText = hintStr;
-      this.hintExpiresAt = now + 7500;
-      this.hintBannerTxt.setText(hintStr);
-      this.hintBannerBox.setVisible(true);
+      this.hintExpiresAt = now + 9000;
+      this.hintBannerBox.setVisible(false);
+
+      // On 2nd wrong bonk on same gate, softly illuminate the correct block so child never feels stuck!
+      if (gate.wrongCount >= 2) {
+        this.highlightCorrectBlockScaffold(gate.blocks, gate.question.correctIndex);
+      }
 
       this.spawnFloatingText(
         block.sprite.x,
         block.sprite.y - 24,
-        isBm ? 'Cuba lagi!' : 'Try again!',
+        isBm ? 'Tengok gambar! 💡' : 'See diagram! 💡',
         '#FDE68A'
       );
-      this.ctrl.announce(hintStr);
+      this.ctrl.announce(aidModel.caption);
       this.publishState('block_wrong_hint', true);
     }
+  }
+
+  private activateBossFight(): void {
+    const arena = this.layout.bossArena;
+    if (!arena || this.bossActive) return;
+
+    this.bossActive = true;
+    this.bossDefeated = false;
+    this.bossTransitioning = false;
+    this.bossPhaseIndex = 0;
+    this.bossPhaseWrongCount = 0;
+    this.bossPhaseHadMistake = false;
+    this.checkpointX = arena.leftWallX + 44;
+
+    // Smoothly frame the entire Boss Throne Arena inside the 480px viewport
+    this.cameras.main.stopFollow();
+    this.cameras.main.pan(arena.cameraLockX + GAME_W / 2, GAME_H / 2, 340, 'Sine.easeOut');
+
+    // Spawn Raja Angka!
+    this.bossSprite = this.physics.add.sprite(arena.bossSpawnX, this.layout.groundY - 26, 'boss_1');
+    this.bossSprite.setDepth(18);
+    this.bossSprite.setSize(38, 40);
+    this.bossSprite.setOffset(5, 4);
+    this.physics.add.collider(this.bossSprite, this.solids);
+
+    marioSfx.bossRoar(this.ctrl.muted);
+    this.cameras.main.shake(170, 0.006);
+
+    const now = performance.now();
+    this.bossNextAttackAt = now + 2800;
+    this.bossNextHopAt = now + 1800;
+    this.loadBossPhaseBlocks(0);
+
+    const isBm = this.ctrl.lang === 'bm';
+    this.spawnFloatingText(
+      arena.bossSpawnX,
+      this.layout.groundY - 62,
+      isBm ? '👑 RAJA ANGKA!' : '👑 KING NUMBER!',
+      '#FACC15'
+    );
+    this.ctrl.announce(
+      isBm
+        ? 'Raja Angka muncul! Tanduk bongkah ? yang betul untuk menembak Bintang!'
+        : 'King Number appears! Bonk the right ? block to fire a Star Blast!'
+    );
+    this.publishState('boss_start', true);
+  }
+
+  private loadBossPhaseBlocks(phaseIdx: number): void {
+    const q = this.bossQuestions[phaseIdx];
+    if (!q) return;
+
+    this.bossPhaseWrongCount = 0;
+    this.bossPhaseHadMistake = false;
+    this.lastAutoAidKey = null;
+    this.manualAidDismissedForKey = null;
+
+    this.bossBlocks.forEach((b, idx) => {
+      const val = q.choices[idx as 0 | 1 | 2];
+      b.value = val;
+      b.state = 'active';
+      b.sprite.setTexture('block_q_active');
+      b.label.setText(String(val));
+      b.label.setFontSize(val >= 100 ? '13px' : '15px');
+      b.label.setColor('#451A03');
+      this.tweens.add({
+        targets: [b.sprite, b.label],
+        scaleX: 1.12,
+        scaleY: 1.12,
+        duration: 130,
+        yoyo: true,
+      });
+    });
+
+    if (this.ctrl.guidedMode) {
+      const aid = buildVisualAid(q, this.ctrl.lang);
+      this.visualAid.show(aid, 0x38bdf8);
+      this.lastAutoAidKey = `boss-${phaseIdx}`;
+    } else {
+      this.visualAid.hide();
+    }
+  }
+
+  private handleBossBlockHit(choiceIndex: 0 | 1 | 2): void {
+    if (!this.bossActive || this.bossDefeated || this.bossTransitioning) return;
+    const q = this.bossQuestions[this.bossPhaseIndex];
+    const block = this.bossBlocks[choiceIndex];
+    if (!q || !block) return;
+
+    const now = performance.now();
+    if (now < block.bonkCooldownUntil) return;
+    block.bonkCooldownUntil = now + 350;
+
+    this.tweens.add({
+      targets: [block.sprite, block.label],
+      y: block.baseY - 10,
+      duration: 85,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+    });
+
+    const isBm = this.ctrl.lang === 'bm';
+    if (choiceIndex === q.correctIndex) {
+      this.bossTransitioning = true;
+      this.gatesCleared += 1;
+      if (!this.bossPhaseHadMistake) {
+        this.firstTryGates += 1;
+      }
+      this.streak += 1;
+      this.consecutiveMisses = 0;
+
+      let points = 250 + Math.min(this.streak - 1, 4) * 30;
+      let bonusTag = '';
+      if (q.isReview) {
+        const mastered = this.ctrl.markQuestionMastered(q.op, q.a, q.b);
+        if (mastered) {
+          this.weakMasteredInStage += 1;
+          points += 100;
+          bonusTag = isBm ? ' DAH FAHAM! 🌟' : ' MASTERED! 🌟';
+        }
+      }
+
+      this.addScore(points);
+      this.coins += 3;
+      block.state = 'correct';
+      block.sprite.setTexture('block_q_correct');
+      block.label.setColor('#FFFFFF');
+      this.currentHintText = null;
+      this.visualAid.hide();
+
+      marioSfx.blockCorrect(this.ctrl.muted);
+      this.spawnSparkBurst(block.sprite.x, block.sprite.y - 16, 10);
+
+      // Launch golden Bola Bintang (Star Blast) directly from ? block into Raja Angka!
+      const blast = this.add.image(block.sprite.x, block.sprite.y - 18, 'star_blast').setDepth(32);
+      const targetX = this.bossSprite?.x ?? 1812;
+      const targetY = (this.bossSprite?.y ?? this.layout.groundY - 26) - 4;
+
+      this.tweens.add({
+        targets: blast,
+        x: targetX,
+        y: targetY,
+        angle: 360,
+        duration: 270,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          blast.destroy();
+          this.bossHp = Math.max(0, this.bossHp - 1);
+          marioSfx.bossHit(this.ctrl.muted);
+          this.cameras.main.shake(150, 0.007);
+          this.spawnSparkBurst(targetX, targetY, 16);
+
+          if (this.bossSprite) {
+            this.bossSprite.setTexture('boss_hurt');
+            this.bossSprite.setVelocityY(-180);
+          }
+
+          this.spawnFloatingText(
+            Math.min(targetX - 18, 1815),
+            targetY - 30,
+            `${isBm ? 'PADU!' : 'BOOM!'} ${q.prompt.replace('?', String(q.answer))}${bonusTag}`,
+            '#FEF08A'
+          );
+
+          this.refreshHud();
+          this.publishState('boss_hit', true);
+
+          if (this.bossHp <= 0) {
+            this.triggerBossVictory();
+          } else {
+            this.time.delayedCall(540, () => {
+              if (this.victoryTriggered) return;
+              this.bossPhaseIndex += 1;
+              this.bossTransitioning = false;
+              this.loadBossPhaseBlocks(this.bossPhaseIndex);
+              this.publishState('boss_next_phase', true);
+            });
+          }
+        },
+      });
+    } else {
+      this.bossPhaseHadMistake = true;
+      this.bossPhaseWrongCount += 1;
+      this.streak = 0;
+      block.state = 'wrong';
+      block.sprite.setTexture('block_q_wrong');
+      block.label.setColor('#1E293B');
+
+      marioSfx.blockWrong(this.ctrl.muted);
+      this.cameras.main.shake(80, 0.003);
+
+      this.recordMistakeForPedagogy(q);
+      const aidModel = buildVisualAid(q, this.ctrl.lang);
+      this.visualAid.show(aidModel, 0xfacc15);
+      this.manualAidDismissedForKey = null;
+
+      const hintStr = isBm ? q.hintBm : q.hintEn;
+      this.currentHintText = hintStr;
+      this.hintExpiresAt = now + 9500;
+
+      if (this.bossPhaseWrongCount >= 2) {
+        this.highlightCorrectBlockScaffold(this.bossBlocks, q.correctIndex);
+      }
+
+      this.spawnFloatingText(
+        block.sprite.x,
+        block.sprite.y - 24,
+        isBm ? 'Tengok gambar! 💡' : 'See diagram! 💡',
+        '#FDE68A'
+      );
+      this.ctrl.announce(aidModel.caption);
+      this.publishState('boss_wrong_hint', true);
+    }
+  }
+
+  private triggerBossVictory(): void {
+    const arena = this.layout.bossArena;
+    if (!arena || this.victoryTriggered) return;
+
+    this.victoryTriggered = true;
+    this.bossDefeated = true;
+    const isBm = this.ctrl.lang === 'bm';
+
+    // Clear active fireballs safely
+    this.fireballGroup?.clear(true, true);
+    this.visualAid.hide();
+    this.hintBannerBox.setVisible(false);
+
+    marioSfx.bossDefeat(this.ctrl.muted);
+    this.addScore(400 + this.lives * 50);
+    this.refreshHud();
+
+    this.mathBannerBg.setFillStyle(0x16a34a, 0.96).setStrokeStyle(3, 0xfef08a);
+    this.mathBannerTxt
+      .setText(isBm ? '👑 RAJA ANGKA TEWAS! SYABAS JUARA!' : '👑 KING NUMBER DEFEATED! CHAMPION!')
+      .setColor('#FFFFFF');
+    this.mathBannerBox.setVisible(true);
+
+    // Classic Mario 1-4 Finale: Super Star strikes the Golden Kapak Jambatan & collapses the bridge under Raja Angka!
+    if (this.kapakAxe) {
+      this.spawnSparkBurst(this.kapakAxe.x, this.kapakAxe.y, 16);
+      this.tweens.add({
+        targets: this.kapakAxe,
+        angle: -360,
+        scale: 1.4,
+        alpha: 0,
+        duration: 420,
+      });
+    }
+
+    // Drop bridge planks under Raja Angka (right half of bridge: x >= 1728), keeping Kira's left bridge solid!
+    const bossPlanks = this.bossBridgePlanks.filter((p) => p.x >= 1728);
+    bossPlanks.forEach((plank, idx) => {
+      this.time.delayedCall(idx * 55, () => {
+        plank.disableBody(true, false);
+        this.tweens.add({
+          targets: plank,
+          y: GAME_H + 40,
+          angle: idx % 2 === 0 ? 40 : -40,
+          alpha: 0,
+          duration: 360,
+          ease: 'Quad.easeIn',
+        });
+      });
+    });
+
+    if (this.bossSprite) {
+      const bBody = this.bossSprite.body as Phaser.Physics.Arcade.Body;
+      bBody.enable = false;
+      this.bossSprite.setTexture('boss_hurt');
+      this.spawnFloatingText(
+        this.bossSprite.x - 16,
+        this.bossSprite.y - 34,
+        isBm ? 'ALAMAK! HEBATNYA!' : 'WHOA! SO SMART!',
+        '#FDE68A'
+      );
+      this.tweens.add({
+        targets: this.bossSprite,
+        y: GAME_H + 54,
+        angle: 340,
+        duration: 760,
+        delay: 140,
+        ease: 'Quad.easeIn',
+      });
+    }
+
+    // Drop gleaming Golden Trophy Star + Castle Fireworks!
+    const trophy = this.add.image(arena.cameraLockX + GAME_W / 2, 130, 'trophy_star').setDepth(35).setScale(0.3);
+    this.tweens.add({
+      targets: trophy,
+      y: this.layout.groundY - 46,
+      scale: 1.35,
+      duration: 580,
+      delay: 260,
+      ease: 'Back.easeOut',
+    });
+
+    this.time.delayedCall(450, () => {
+      this.spawnSparkBurst(arena.cameraLockX + 140, 120, 14);
+      this.spawnSparkBurst(arena.cameraLockX + 340, 110, 14);
+    });
+
+    this.time.delayedCall(1280, () => {
+      const stars = calculateStageStars(this.firstTryGates, this.totalEncounters, this.lives);
+      this.ctrl.recordStageClear({
+        worldId: this.worldDef.id,
+        worldCode: this.worldDef.code,
+        score: this.score,
+        coins: this.coins,
+        stomps: this.stomps,
+        firstTryGates: this.firstTryGates,
+        totalGates: this.totalEncounters,
+        livesRemaining: this.lives,
+        stars,
+        unlockedNextWorldId: null,
+        bossDefeated: true,
+        missedRecaps: [...this.missedRecaps],
+        weakMasteredInStage: this.weakMasteredInStage,
+      });
+      this.scene.start('ResultScene');
+    });
+
+    this.publishState('boss_defeated', true);
   }
 
   private shatterGateBarrier(gate: GateRuntime): void {
@@ -837,8 +1493,12 @@ export class PlayScene extends Phaser.Scene {
     }
 
     // Side bump — gentle invulnerability & shield heart loss
+    this.applyGentlePlayerHurt(enemy.sprite.x);
+  }
+
+  private applyGentlePlayerHurt(sourceX: number): void {
     const now = performance.now();
-    if (now < this.invulnerableUntil) return;
+    if (now < this.invulnerableUntil || this.victoryTriggered) return;
     this.invulnerableUntil = now + 1500;
 
     marioSfx.hurt(this.ctrl.muted);
@@ -857,11 +1517,11 @@ export class PlayScene extends Phaser.Scene {
     } else {
       this.lives = Math.max(0, this.lives - 1);
       this.streak = 0;
-      const pushDir = this.player.x < enemy.sprite.x ? -1 : 1;
+      const pushDir = this.player.x < sourceX ? -1 : 1;
       this.player.setVelocity(pushDir * 140, -240);
 
       if (this.lives <= 0) {
-        // Gentle checkpoint recovery (kid-friendly!)
+        // Gentle checkpoint recovery (kid-friendly, never resets Boss HP!)
         this.lives = 3;
         this.player.setPosition(this.checkpointX, this.layout.groundY - 40);
         this.player.setVelocity(0, 0);
@@ -900,16 +1560,19 @@ export class PlayScene extends Phaser.Scene {
       .setColor('#FFFFFF');
     this.mathBannerBox.setVisible(true);
     this.hintBannerBox.setVisible(false);
+    this.visualAid.hide();
 
     this.spawnFloatingText(this.layout.flagX, this.player.y - 24, `+${heightBonus}`, '#FEF08A');
 
     // Slide hero + flag down pole
-    this.tweens.add({
-      targets: this.flagPennant,
-      y: this.layout.groundY - 34,
-      duration: 620,
-      ease: 'Sine.easeInOut',
-    });
+    if (this.flagPennant) {
+      this.tweens.add({
+        targets: this.flagPennant,
+        y: this.layout.groundY - 34,
+        duration: 620,
+        ease: 'Sine.easeInOut',
+      });
+    }
 
     this.tweens.add({
       targets: this.player,
@@ -932,7 +1595,7 @@ export class PlayScene extends Phaser.Scene {
             this.player.setVisible(false);
             const stars = calculateStageStars(
               this.firstTryGates,
-              this.gates.length,
+              this.totalEncounters,
               this.lives
             );
             this.ctrl.recordStageClear({
@@ -942,10 +1605,12 @@ export class PlayScene extends Phaser.Scene {
               coins: this.coins,
               stomps: this.stomps,
               firstTryGates: this.firstTryGates,
-              totalGates: this.gates.length,
+              totalGates: this.totalEncounters,
               livesRemaining: this.lives,
               stars,
               unlockedNextWorldId: null,
+              missedRecaps: [...this.missedRecaps],
+              weakMasteredInStage: this.weakMasteredInStage,
             });
             this.scene.start('ResultScene');
           },
@@ -995,15 +1660,15 @@ export class PlayScene extends Phaser.Scene {
         fontStyle: 'bold',
         color,
         stroke: '#0F172A',
-        strokeThickness: 4,
+        strokeThickness: 5,
       })
       .setOrigin(0.5)
-      .setDepth(45);
+      .setDepth(55);
 
     this.tweens.add({
       targets: txt,
       y: y - 24,
-      duration: 540,
+      duration: 720,
       ease: 'Quad.easeOut',
       onComplete: () => {
         this.tweens.add({
@@ -1027,30 +1692,80 @@ export class PlayScene extends Phaser.Scene {
 
   private updateMathBanner(now: number): void {
     if (this.victoryTriggered) return;
+    const isBm = this.ctrl.lang === 'bm';
+
+    // Boss Arena Banner (World 1-4)
+    if (this.bossActive && !this.bossDefeated) {
+      const q = this.bossQuestions[this.bossPhaseIndex];
+      if (q) {
+        const hearts = '♥'.repeat(this.bossHp) + '♡'.repeat(Math.max(0, this.bossMaxHp - this.bossHp));
+        const reviewTag = q.isReview ? '★ ' : '';
+        this.mathBannerBg.setFillStyle(0x450a0a, 0.96).setStrokeStyle(3, 0xfacc15);
+        this.mathBannerTxt
+          .setText(`👑 ${isBm ? 'RAJA ANGKA' : 'BOSS'} ${hearts}  •  ${reviewTag}${q.prompt}`)
+          .setColor('#FEF9C3');
+        this.mathBannerBox.setVisible(true);
+
+        const aidKey = `boss-${this.bossPhaseIndex}`;
+        if (
+          this.ctrl.guidedMode &&
+          !this.bossTransitioning &&
+          !this.visualAid.isVisible &&
+          this.lastAutoAidKey !== aidKey &&
+          this.manualAidDismissedForKey !== aidKey
+        ) {
+          this.visualAid.show(buildVisualAid(q, this.ctrl.lang), 0x38bdf8);
+          this.lastAutoAidKey = aidKey;
+        }
+      }
+      return;
+    }
 
     const nextGate = this.getCurrentActiveGate();
     if (!nextGate) {
-      const isBm = this.ctrl.lang === 'bm';
-      this.mathBannerBg.setFillStyle(0x16a34a, 0.94).setStrokeStyle(3, 0xfef08a);
-      this.mathBannerTxt
-        .setText(isBm ? '🏁 LARI KE TIANG BENDERA!' : '🏁 RACE TO THE FLAGPOLE!')
-        .setColor('#FFFFFF');
-      this.mathBannerBox.setVisible(true);
+      this.visualAid.hide();
+      if (this.layout.bossArena) {
+        this.mathBannerBg.setFillStyle(0x991b1b, 0.95).setStrokeStyle(3, 0xfacc15);
+        this.mathBannerTxt
+          .setText(isBm ? '⚔ MARA KE JAMBATAN RAJA ANGKA!' : '⚔ ADVANCE TO KING NUMBER BRIDGE!')
+          .setColor('#FEF9C3');
+        this.mathBannerBox.setVisible(true);
+      } else {
+        this.mathBannerBg.setFillStyle(0x16a34a, 0.94).setStrokeStyle(3, 0xfef08a);
+        this.mathBannerTxt
+          .setText(isBm ? '🏁 LARI KE TIANG BENDERA!' : '🏁 RACE TO THE FLAGPOLE!')
+          .setColor('#FFFFFF');
+        this.mathBannerBox.setVisible(true);
+      }
       return;
     }
 
     const nearGate = this.player.x >= nextGate.def.triggerX - 180;
     if (nearGate) {
-      const isBm = this.ctrl.lang === 'bm';
+      const reviewTag = nextGate.question.isReview
+        ? isBm
+          ? '★ ULANGKAJI: '
+          : '★ REVIEW: '
+        : `${isBm ? 'TANDUK' : 'BONK'} ? :  `;
       this.mathBannerBg.setFillStyle(0xfffbeb, 0.96).setStrokeStyle(3, 0xd97706);
       this.mathBannerTxt
-        .setText(
-          `${isBm ? 'TANDUK' : 'BONK'} ? :  ${nextGate.question.prompt}`
-        )
+        .setText(`${reviewTag}${nextGate.question.prompt}`)
         .setColor('#1E293B');
       this.mathBannerBox.setVisible(true);
+
+      const aidKey = `gate-${nextGate.def.index}`;
+      if (
+        this.ctrl.guidedMode &&
+        !this.visualAid.isVisible &&
+        this.lastAutoAidKey !== aidKey &&
+        this.manualAidDismissedForKey !== aidKey
+      ) {
+        this.visualAid.show(buildVisualAid(nextGate.question, this.ctrl.lang), 0x38bdf8);
+        this.lastAutoAidKey = aidKey;
+      }
     } else {
       this.mathBannerBox.setVisible(false);
+      this.visualAid.hide();
     }
 
     if (this.currentHintText && now > this.hintExpiresAt) {
@@ -1065,6 +1780,9 @@ export class PlayScene extends Phaser.Scene {
     this.lastSnapshotPush = now;
 
     const activeGate = this.getCurrentActiveGate();
+    const activeBossQ =
+      this.bossActive && !this.bossDefeated ? this.bossQuestions[this.bossPhaseIndex] ?? null : null;
+    const activeQ = activeBossQ ?? activeGate?.question ?? null;
     const body = this.player?.body as Phaser.Physics.Arcade.Body | undefined;
 
     this.ctrl.updateSnapshot({
@@ -1075,19 +1793,96 @@ export class PlayScene extends Phaser.Scene {
       lives: this.lives,
       streak: this.streak,
       stomps: this.stomps,
-      gateIndex: activeGate ? activeGate.def.index : this.gates.length,
+      gateIndex: activeGate ? activeGate.def.index : this.gates.length + this.bossPhaseIndex,
       gatesCleared: this.gatesCleared,
-      totalGates: this.gates.length,
-      activePrompt: activeGate ? activeGate.question.prompt : null,
-      activeAnswer: activeGate ? activeGate.question.answer : null,
-      activeChoices: activeGate ? [...activeGate.question.choices] : null,
+      totalGates: this.totalEncounters,
+      activePrompt: activeQ ? activeQ.prompt : null,
+      activeAnswer: activeQ ? activeQ.answer : null,
+      activeChoices: activeQ ? [...activeQ.choices] : null,
       activeHint: this.currentHintText,
       playerX: Math.round(this.player?.x ?? 0),
       playerY: Math.round(this.player?.y ?? 0),
       onGround: Boolean(body?.blocked.down || body?.touching.down),
       powerUp: this.powerUp,
       finished: this.victoryTriggered,
+      visualAidVisible: this.visualAid?.isVisible ?? false,
+      visualAidKind: this.visualAid?.currentKind ?? null,
+      bossActive: this.bossActive,
+      bossHp: this.bossHp,
+      bossMaxHp: this.bossMaxHp,
+      bossDefeated: this.bossDefeated,
       lastEvent,
+    });
+  }
+
+  private updateBossArena(now: number): void {
+    const arena = this.layout.bossArena;
+    if (!arena) return;
+
+    if (!this.bossActive && this.player.x >= arena.triggerX) {
+      this.activateBossFight();
+    }
+
+    if (!this.bossActive) return;
+
+    // Keep Kira comfortably inside the Boss Arena bridge zone
+    if (this.player.x < arena.leftWallX + 12) {
+      this.player.x = arena.leftWallX + 12;
+    }
+    if (!this.bossDefeated && this.player.x > arena.rightLimitX) {
+      this.player.x = arena.rightLimitX;
+    }
+
+    if (this.bossDefeated || !this.bossSprite) return;
+
+    // Patrol & playful mini-hop for Raja Angka
+    if (this.bossSprite.x <= arena.bossMinX) this.bossDir = 1;
+    if (this.bossSprite.x >= arena.bossMaxX) this.bossDir = -1;
+    this.bossSprite.setVelocityX(this.bossDir * 44);
+
+    const bBody = this.bossSprite.body as Phaser.Physics.Arcade.Body;
+    if ((bBody.blocked.down || bBody.touching.down) && now >= this.bossNextHopAt) {
+      this.bossSprite.setVelocityY(-215);
+      this.bossNextHopAt = now + 2300;
+    }
+
+    if (!this.bossTransitioning) {
+      const bTex = Math.floor(this.animClock / 260) % 2 === 0 ? 'boss_1' : 'boss_2';
+      this.bossSprite.setTexture(bTex);
+    }
+
+    // Telegraphed slow Fireball attack (gentle 3.5s cadence for kids!)
+    if (!this.bossTransitioning && now >= this.bossNextAttackAt - 600 && !this.bossTelegraphing) {
+      this.bossTelegraphing = true;
+      this.bossSprite.setTint(0xfacc15);
+    }
+    if (!this.bossTransitioning && now >= this.bossNextAttackAt) {
+      this.bossTelegraphing = false;
+      this.bossSprite.clearTint();
+      this.bossNextAttackAt = now + 3500;
+      if (this.fireballGroup) {
+        const fb = this.fireballGroup.create(
+          this.bossSprite.x - 24,
+          this.layout.groundY - 14,
+          'boss_fireball'
+        ) as Phaser.Physics.Arcade.Image;
+        (fb.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
+        fb.setVelocityX(-112);
+        fb.setDepth(22);
+        marioSfx.fireball(this.ctrl.muted);
+      }
+    }
+
+    // Cleanup off-screen fireballs
+    this.fireballGroup?.children.each((child) => {
+      const fb = child as Phaser.Physics.Arcade.Image;
+      if (fb.active) {
+        fb.angle -= 6;
+        if (fb.x < arena.cameraLockX - 24) {
+          fb.destroy();
+        }
+      }
+      return true;
     });
   }
 
@@ -1097,6 +1892,12 @@ export class PlayScene extends Phaser.Scene {
     const now = performance.now();
     const dt = delta / 1000;
     this.animClock += delta;
+
+    // 0. Check React external 💡 BANTU button requests
+    if (this.ctrl.helpRequestNonce !== this.lastHelpNonce) {
+      this.lastHelpNonce = this.ctrl.helpRequestNonce;
+      this.handleManualVisualHelpToggle();
+    }
 
     // 1. Update moving platforms & carry player gently if standing on top
     for (const mp of this.movingPlats) {
@@ -1161,8 +1962,9 @@ export class PlayScene extends Phaser.Scene {
       });
     }
 
-    // 3. Forgiving underside head-bonk detector (so slight horizontal graze still registers!)
+    // 3. Forgiving underside head-bonk detector (Gate & Boss ? blocks)
     if (body.velocity.y < -40) {
+      let bonked = false;
       for (const gate of this.gates) {
         if (gate.solved) continue;
         for (const block of gate.blocks) {
@@ -1171,6 +1973,21 @@ export class PlayScene extends Phaser.Scene {
           const blockBottom = block.baseY + 18;
           if (dx <= 20 && headY <= blockBottom + 6 && headY >= block.baseY - 6) {
             this.handleQuestionBlockHit(gate.def.index, block.choiceIndex);
+            this.player.setVelocityY(40);
+            bonked = true;
+            break;
+          }
+        }
+        if (bonked) break;
+      }
+
+      if (!bonked && this.bossActive && !this.bossDefeated && !this.bossTransitioning) {
+        for (const block of this.bossBlocks) {
+          const dx = Math.abs(this.player.x - block.sprite.x);
+          const headY = this.player.y - 13;
+          const blockBottom = block.baseY + 18;
+          if (dx <= 20 && headY <= blockBottom + 6 && headY >= block.baseY - 6) {
+            this.handleBossBlockHit(block.choiceIndex);
             this.player.setVelocityY(40);
             break;
           }
@@ -1216,6 +2033,18 @@ export class PlayScene extends Phaser.Scene {
         if (b.state === 'active') b.sprite.setTexture(qTex);
       }
     }
+    if (this.bossActive && !this.bossDefeated) {
+      for (const b of this.bossBlocks) {
+        if (b.state === 'active') b.sprite.setTexture(qTex);
+      }
+    }
+
+    if (this.torches.length > 0) {
+      const tTex = Math.floor(this.animClock / 190) % 2 === 0 ? 'torch_1' : 'torch_2';
+      for (const t of this.torches) {
+        t.setTexture(tTex);
+      }
+    }
 
     const enemyTex = Math.floor(this.animClock / 200) % 2 === 0 ? 'enemy_1' : 'enemy_2';
     for (const enemy of this.enemies) {
@@ -1227,6 +2056,7 @@ export class PlayScene extends Phaser.Scene {
       enemy.sprite.setFlipX(enemy.dir > 0);
     }
 
+    this.updateBossArena(now);
     this.updateMathBanner(now);
     this.publishState('tick');
   }

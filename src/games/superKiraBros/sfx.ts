@@ -124,4 +124,44 @@ export const marioSfx = {
     if (muted) return;
     playTone(620, 740, 0.045, 'triangle', 0.05);
   },
+
+  hintSparkle(muted: boolean): void {
+    if (muted) return;
+    playTone(587, 587, 0.06, 'triangle', 0.055, 0);
+    playTone(880, 1047, 0.12, 'triangle', 0.06, 0.055);
+  },
+
+  bossRoar(muted: boolean): void {
+    if (muted) return;
+    playTone(150, 72, 0.28, 'sawtooth', 0.085, 0);
+    playTone(110, 58, 0.34, 'square', 0.075, 0.14);
+  },
+
+  fireball(muted: boolean): void {
+    if (muted) return;
+    playTone(460, 180, 0.16, 'sawtooth', 0.045, 0);
+  },
+
+  bossHit(muted: boolean): void {
+    if (muted) return;
+    playTone(740, 1280, 0.09, 'square', 0.07, 0);
+    playTone(220, 90, 0.18, 'sawtooth', 0.085, 0.08);
+    playTone(659, 988, 0.14, 'triangle', 0.07, 0.18);
+  },
+
+  bossDefeat(muted: boolean): void {
+    if (muted) return;
+    const fanfare: [number, number, number][] = [
+      [523, 0.09, 0],
+      [659, 0.09, 0.09],
+      [784, 0.09, 0.18],
+      [1047, 0.12, 0.27],
+      [988, 0.08, 0.40],
+      [1047, 0.12, 0.49],
+      [1319, 0.32, 0.62],
+    ];
+    for (const [freq, dur, delay] of fanfare) {
+      playTone(freq, freq, dur, 'square', 0.065, delay);
+    }
+  },
 };

@@ -1,9 +1,18 @@
-import type { MarioSaveData, MarioStageResult, MarioWorldId, MarioWorldRecord } from './types';
+import type {
+  MarioOp,
+  MarioSaveData,
+  MarioStageResult,
+  MarioWeakQuestion,
+  MarioWorldId,
+  MarioWorldRecord,
+} from './types';
 import { MARIO_WORLDS } from './engine';
 
 export const MARIO_STORAGE_KEY = 'super_kira_bros_v1';
 
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const VALID_OPS = new Set<MarioOp>(['add', 'sub', 'mul', 'div']);
+const MAX_WEAK_QUESTIONS = 6;
 
 function emptyRecord(): MarioWorldRecord {
   return {
@@ -20,10 +29,14 @@ export function createDefaultMarioSave(): MarioSaveData {
     unlockedWorlds: 1,
     totalCoins: 0,
     muted: false,
+    guidedMode: true,
+    weakQuestions: [],
+    masteredWeakCount: 0,
     worlds: {
       'world-1-1': emptyRecord(),
       'world-1-2': emptyRecord(),
       'world-1-3': emptyRecord(),
+      'world-1-4': emptyRecord(),
     },
   };
 }
@@ -31,6 +44,36 @@ export function createDefaultMarioSave(): MarioSaveData {
 function clampNonNegInt(val: unknown, max = 999999): number {
   if (typeof val !== 'number' || !Number.isFinite(val)) return 0;
   return Math.max(0, Math.min(max, Math.floor(val)));
+}
+
+function sanitizeWeakQuestions(raw: unknown): MarioWeakQuestion[] {
+  if (!Array.isArray(raw)) return [];
+  const out: MarioWeakQuestion[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const r = item as Record<string, unknown>;
+    const op = typeof r.op === 'string' && VALID_OPS.has(r.op as MarioOp) ? (r.op as MarioOp) : null;
+    if (!op) continue;
+    const a = clampNonNegInt(r.a, 200);
+    const b = clampNonNegInt(r.b, 200);
+    if (op === 'div' && (b === 0 || a % b !== 0)) continue;
+    if (op === 'sub' && b > a) continue;
+    const answer =
+      op === 'add' ? a + b : op === 'sub' ? a - b : op === 'mul' ? a * b : Math.floor(a / b);
+    const key = `${op}:${a}:${b}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      op,
+      a,
+      b,
+      answer,
+      misses: Math.max(1, clampNonNegInt(r.misses, 99) || 1),
+    });
+    if (out.length >= MAX_WEAK_QUESTIONS) break;
+  }
+  return out;
 }
 
 export function loadMarioSave(): MarioSaveData {
@@ -51,6 +94,9 @@ export function loadMarioSave(): MarioSaveData {
     );
     next.totalCoins = clampNonNegInt(obj.totalCoins);
     next.muted = Boolean(obj.muted);
+    next.guidedMode = typeof obj.guidedMode === 'boolean' ? obj.guidedMode : true;
+    next.weakQuestions = sanitizeWeakQuestions(obj.weakQuestions);
+    next.masteredWeakCount = clampNonNegInt(obj.masteredWeakCount);
 
     if (obj.worlds && typeof obj.worlds === 'object' && !Array.isArray(obj.worlds)) {
       const worldsObj = obj.worlds as Record<string, unknown>;
@@ -73,6 +119,49 @@ export function loadMarioSave(): MarioSaveData {
   } catch {
     return fallback;
   }
+}
+
+export function recordWeakQuestionMiss(
+  save: MarioSaveData,
+  op: MarioOp,
+  a: number,
+  b: number,
+  answer: number
+): MarioSaveData {
+  const existingIdx = save.weakQuestions.findIndex((q) => q.op === op && q.a === a && q.b === b);
+  let nextList: MarioWeakQuestion[];
+  if (existingIdx >= 0) {
+    const existing = save.weakQuestions[existingIdx]!;
+    nextList = [
+      { ...existing, misses: Math.min(99, existing.misses + 1) },
+      ...save.weakQuestions.filter((_, idx) => idx !== existingIdx),
+    ];
+  } else {
+    nextList = [{ op, a, b, answer, misses: 1 }, ...save.weakQuestions].slice(
+      0,
+      MAX_WEAK_QUESTIONS
+    );
+  }
+  const nextSave: MarioSaveData = { ...save, weakQuestions: nextList };
+  saveMarioData(nextSave);
+  return nextSave;
+}
+
+export function resolveWeakQuestionMastered(
+  save: MarioSaveData,
+  op: MarioOp,
+  a: number,
+  b: number
+): { nextSave: MarioSaveData; wasWeak: boolean } {
+  const exists = save.weakQuestions.some((q) => q.op === op && q.a === a && q.b === b);
+  if (!exists) return { nextSave: save, wasWeak: false };
+  const nextSave: MarioSaveData = {
+    ...save,
+    weakQuestions: save.weakQuestions.filter((q) => !(q.op === op && q.a === a && q.b === b)),
+    masteredWeakCount: save.masteredWeakCount + 1,
+  };
+  saveMarioData(nextSave);
+  return { nextSave, wasWeak: true };
 }
 
 export function saveMarioData(data: MarioSaveData): void {

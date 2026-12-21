@@ -43,20 +43,28 @@ export class ResultScene extends Phaser.Scene {
     card.lineStyle(4, 0xd97706, 1);
     card.strokeRoundedRect(42, 22, 396, 306, 14);
 
-    // Header pill
+    // Header pill (extra royal celebration when Boss Raja Angka is defeated!)
+    const headerTitle = res.bossDefeated
+      ? isBm
+        ? '👑 RAJA ANGKA TEWAS! JUARA!'
+        : '👑 KING NUMBER DEFEATED!'
+      : isBm
+        ? `DUNIA ${res.worldCode} TAMAT!`
+        : `WORLD ${res.worldCode} CLEAR!`;
+
     this.add
-      .text(
-        GAME_W / 2,
-        48,
-        isBm ? `DUNIA ${res.worldCode} TAMAT!` : `WORLD ${res.worldCode} CLEAR!`,
-        {
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '22px',
-          fontStyle: 'bold',
-          color: '#15803D',
-        }
-      )
+      .text(GAME_W / 2, 46, headerTitle, {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: res.bossDefeated ? '19px' : '22px',
+        fontStyle: 'bold',
+        color: res.bossDefeated ? '#B45309' : '#15803D',
+      })
       .setOrigin(0.5);
+
+    if (res.bossDefeated) {
+      this.add.image(76, 52, 'trophy_star').setScale(0.95);
+      this.add.image(404, 52, 'trophy_star').setScale(0.95);
+    }
 
     // Animated 1-3 Stars
     for (let i = 0; i < 3; i += 1) {
@@ -121,26 +129,60 @@ export class ResultScene extends Phaser.Scene {
         .setOrigin(0.5);
     });
 
-    // Newly unlocked world banner
+    // Newly unlocked world OR pedagogical memory recap ribbon
+    const recapText =
+      res.missedRecaps && res.missedRecaps.length > 0
+        ? isBm
+          ? `💡 Ingat Konsep: ${res.missedRecaps[0]}`
+          : `💡 Remember: ${res.missedRecaps[0]}`
+        : (res.weakMasteredInStage ?? 0) > 0
+          ? isBm
+            ? `🌟 Hebat! Kamu kuasai ${res.weakMasteredInStage} soalan ulangkaji!`
+            : `🌟 Awesome! Mastered ${res.weakMasteredInStage} review question(s)!`
+          : null;
+
     if (res.unlockedNextWorldId) {
       const nextDef = getMarioWorld(res.unlockedNextWorldId);
       this.add
-        .rectangle(GAME_W / 2, 228, 344, 26, 0xdcfce7)
+        .rectangle(GAME_W / 2, 224, 360, 24, 0xdcfce7)
         .setStrokeStyle(2, 0x16a34a);
       this.add
         .text(
           GAME_W / 2,
-          228,
+          224,
           isBm
             ? `🔓 DUNIA ${nextDef.code} DIBUKA: ${nextDef.titleBm}!`
             : `🔓 WORLD ${nextDef.code} UNLOCKED: ${nextDef.titleEn}!`,
           {
             fontFamily: 'system-ui, -apple-system, sans-serif',
-            fontSize: '11px',
+            fontSize: '10.5px',
             fontStyle: 'bold',
             color: '#14532D',
           }
         )
+        .setOrigin(0.5);
+    } else if (recapText) {
+      this.add
+        .rectangle(GAME_W / 2, 224, 360, 24, 0xe0f2fe)
+        .setStrokeStyle(2, 0x0284c7);
+      this.add
+        .text(GAME_W / 2, 224, recapText, {
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: '10.5px',
+          fontStyle: 'bold',
+          color: '#0C4A6E',
+        })
+        .setOrigin(0.5);
+    }
+
+    if (res.unlockedNextWorldId && recapText) {
+      this.add
+        .text(GAME_W / 2, 248, recapText, {
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#0369A1',
+        })
         .setOrigin(0.5);
     }
 
@@ -238,6 +280,9 @@ export class ResultScene extends Phaser.Scene {
       coins: res.coins,
       stars: res.stars,
       finished: true,
+      bossDefeated: Boolean(res.bossDefeated),
+      visualAidVisible: false,
+      visualAidKind: null,
       lastEvent: 'result_ready',
     });
 
