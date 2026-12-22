@@ -28,6 +28,22 @@ function createMat(
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
 
+function createFurMat(
+  color: string,
+  roughness = 0.76,
+  sheenColor = '#FFF3E2',
+  sheen = 0.78,
+): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color,
+    roughness,
+    metalness: 0.0,
+    sheen,
+    sheenRoughness: 0.58,
+    sheenColor: new THREE.Color(sheenColor),
+  });
+}
+
 function disposeObjectSubtree(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
@@ -170,17 +186,35 @@ export function createCatRig(spec: CatSpec, accessory: CatAccessoryId = 'none'):
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
 
-  const coatMat = createMat(spec.coatColor, 0.78);
-  const patternMat = createMat(spec.patternColor, 0.8);
-  const bellyMat = createMat(spec.bellyColor, 0.84);
-  const innerEarMat = createMat(spec.earInnerColor, 0.82);
-  const eyeMat = new THREE.MeshStandardMaterial({
+  const sheenTint = spec.id === 'bintang' ? '#E9D5FF' : '#FFF4E0';
+  const coatMat = createFurMat(spec.coatColor, 0.74, sheenTint, 0.85);
+  const patternMat = createFurMat(spec.patternColor, 0.78, sheenTint, 0.72);
+  const bellyMat = createFurMat(spec.bellyColor, 0.8, '#FFFFFF', 0.9);
+  const innerEarMat = createFurMat(spec.earInnerColor, 0.82, '#FFE4E6', 0.65);
+  const earPuffMat = createFurMat(spec.bellyColor, 0.86, '#FFFDF9', 0.95);
+  const toeBeanMat = createMat('#F9A8D4', 0.45);
+  const eyeMat = new THREE.MeshPhysicalMaterial({
     color: spec.eyeColor,
-    roughness: 0.08,
-    metalness: 0.15,
+    roughness: 0.05,
+    metalness: 0.08,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.04,
+    reflectivity: 0.95,
   });
-  const sparkleMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
-  const noseMat = createMat('#F472B6', 0.42);
+  const irisGlowMat = new THREE.MeshBasicMaterial({
+    color: spec.id === 'bintang' ? '#FDE68A' : spec.id === 'matcha' ? '#A7F3D0' : '#FCD34D',
+    transparent: true,
+    opacity: 0.48,
+  });
+  const sparkleMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', toneMapped: false });
+  const noseMat = new THREE.MeshPhysicalMaterial({
+    color: '#F472B6',
+    roughness: 0.34,
+    metalness: 0.02,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.25,
+  });
+  const mouthMat = createMat('#5B3A32', 0.7);
   const whiskerMat = new THREE.MeshBasicMaterial({ color: '#3E322C' });
 
   // Plump seated body
@@ -197,19 +231,30 @@ export function createCatRig(spec: CatSpec, accessory: CatAccessoryId = 'none'):
   belly.position.set(0, 0.29, 0.205);
   bodyPivot.add(belly);
 
-  // Cute chunky paws
-  const pawPositions: [number, number, number, boolean][] = [
-    [-0.145, 0.075, 0.22, spec.id === 'bintang'],
-    [0.145, 0.075, 0.22, spec.id === 'bintang'],
-    [-0.22, 0.095, -0.05, false],
-    [0.22, 0.095, -0.05, false],
+  // Cute chunky paws with sculpted toes
+  const pawPositions: [number, number, number, boolean, boolean][] = [
+    [-0.145, 0.075, 0.22, spec.id === 'bintang', true],
+    [0.145, 0.075, 0.22, spec.id === 'bintang', true],
+    [-0.22, 0.095, -0.05, false, false],
+    [0.22, 0.095, -0.05, false, false],
   ];
-  for (const [px, py, pz, whiteSock] of pawPositions) {
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), whiteSock ? bellyMat : coatMat);
-    paw.scale.set(0.95, 0.72, 1.25);
+  for (const [px, py, pz, whiteSock, isFront] of pawPositions) {
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 14), whiteSock ? bellyMat : coatMat);
+    paw.scale.set(0.98, 0.72, 1.26);
     paw.position.set(px, py, pz);
     paw.castShadow = true;
     bodyPivot.add(paw);
+    if (isFront) {
+      for (const tx of [-0.036, 0, 0.036]) {
+        const toe = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), whiteSock ? bellyMat : coatMat);
+        toe.position.set(px + tx, py - 0.015, pz + 0.088 + (tx === 0 ? 0.012 : 0));
+        bodyPivot.add(toe);
+      }
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), toeBeanMat);
+      pad.scale.set(1.2, 0.7, 0.5);
+      pad.position.set(px, py - 0.038, pz + 0.092);
+      bodyPivot.add(pad);
+    }
   }
 
   // Articulated curled wagging tail
@@ -263,22 +308,47 @@ export function createCatRig(spec: CatSpec, accessory: CatAccessoryId = 'none'):
   head.receiveShadow = true;
   headPivot.add(head);
 
-  // Cute puffy cheeks
+  // Plush contoured Pixar cheeks + soft rounded muzzle whisker pads + rosy blush
+  const muzzleMat = spec.id === 'bintang' || spec.id === 'mochi' ? bellyMat : coatMat;
   for (const side of [-1, 1]) {
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), spec.id === 'bintang' ? bellyMat : coatMat);
-    cheek.scale.set(1.15, 0.86, 0.8);
-    cheek.position.set(side * 0.165, -0.055, 0.19);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.125, 18, 14), spec.id === 'bintang' ? bellyMat : coatMat);
+    cheek.scale.set(1.18, 0.88, 0.84);
+    cheek.position.set(side * 0.165, -0.055, 0.186);
     headPivot.add(cheek);
 
-    // Rosy blush dot
-    const blush = new THREE.Mesh(
-      new THREE.SphereGeometry(0.042, 10, 8),
-      new THREE.MeshBasicMaterial({ color: '#FDA4AF', transparent: true, opacity: 0.65 }),
+    // Sculpted plush muzzle cushion (forms adorable :3 snout contour)
+    const muzzlePad = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 12), muzzleMat);
+    muzzlePad.scale.set(1.16, 0.88, 0.9);
+    muzzlePad.position.set(side * 0.056, -0.068, 0.242);
+    headPivot.add(muzzlePad);
+
+    // Soft layered rosy blush glow
+    const blushOuter = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 12, 10),
+      new THREE.MeshBasicMaterial({ color: '#FBCFE8', transparent: true, opacity: 0.36 }),
     );
-    blush.scale.set(1.2, 0.75, 0.3);
-    blush.position.set(side * 0.195, -0.04, 0.255);
-    headPivot.add(blush);
+    blushOuter.scale.set(1.3, 0.82, 0.25);
+    blushOuter.position.set(side * 0.195, -0.042, 0.252);
+    const blush = new THREE.Mesh(
+      new THREE.SphereGeometry(0.036, 10, 8),
+      new THREE.MeshBasicMaterial({ color: '#FB7185', transparent: true, opacity: 0.56 }),
+    );
+    blush.scale.set(1.25, 0.72, 0.25);
+    blush.position.set(side * 0.195, -0.042, 0.258);
+    headPivot.add(blushOuter, blush);
   }
+  // Tiny soft chin puff uniting the muzzle pads
+  const chinPuff = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 10), muzzleMat);
+  chinPuff.scale.set(1.2, 0.72, 0.8);
+  chinPuff.position.set(0, -0.105, 0.232);
+  headPivot.add(chinPuff);
+
+  // Cute forehead tuft fluff for extra animated-film silhouette
+  const foreheadTuft = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), coatMat);
+  foreheadTuft.scale.set(0.85, 1.15, 0.65);
+  foreheadTuft.position.set(0, 0.245, 0.145);
+  foreheadTuft.rotation.x = 0.25;
+  headPivot.add(foreheadTuft);
 
   // Head pattern patch for mochi/matcha/bintang
   if (spec.id === 'mochi' || spec.id === 'matcha') {
@@ -287,23 +357,42 @@ export function createCatRig(spec: CatSpec, accessory: CatAccessoryId = 'none'):
     headSpot.position.set(0.13, 0.16, 0.09);
     headPivot.add(headSpot);
   } else if (spec.id === 'bintang') {
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), bellyMat);
-    muzzle.scale.set(1.15, 0.85, 0.8);
-    muzzle.position.set(0, -0.06, 0.215);
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 12), bellyMat);
+    muzzle.scale.set(1.18, 0.85, 0.78);
+    muzzle.position.set(0, -0.06, 0.21);
     headPivot.add(muzzle);
   }
 
-  // Ears (Matcha is an adorable gentle fold ear!)
+  // Ears with sculpted fluffy inner ear tufts (Matcha stays an adorable gentle fold ear!)
   const makeEar = (side: -1 | 1): THREE.Group => {
     const earGroup = new THREE.Group();
     earGroup.position.set(side * 0.21, 0.22, -0.02);
-    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.21, 4), side === 1 && spec.id === 'mochi' ? patternMat : coatMat);
+    const outer = new THREE.Mesh(
+      new THREE.ConeGeometry(0.115, 0.22, 6),
+      side === 1 && spec.id === 'mochi' ? patternMat : coatMat,
+    );
+    outer.scale.set(1.0, 1.0, 0.68);
     outer.rotation.y = Math.PI * 0.25;
     outer.castShadow = true;
-    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.14, 4), innerEarMat);
+    const earTip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.032, 10, 8),
+      side === 1 && spec.id === 'mochi' ? patternMat : coatMat,
+    );
+    earTip.position.set(0, 0.098, 0);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.15, 6), innerEarMat);
+    inner.scale.set(1.0, 1.0, 0.55);
     inner.rotation.y = Math.PI * 0.25;
-    inner.position.set(0, -0.015, 0.035);
-    earGroup.add(outer, inner);
+    inner.position.set(0, -0.014, 0.032);
+
+    // Sculpted fluffy ear-tuft puffs tucked right at the ear base
+    const puffA = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), earPuffMat);
+    puffA.scale.set(1.2, 0.78, 0.7);
+    puffA.position.set(side * -0.022, -0.048, 0.058);
+    const puffB = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), earPuffMat);
+    puffB.scale.set(1.1, 0.85, 0.65);
+    puffB.position.set(side * 0.02, -0.06, 0.062);
+
+    earGroup.add(outer, earTip, inner, puffA, puffB);
 
     if (spec.id === 'matcha') {
       earGroup.rotation.z = side * -0.78;
@@ -319,22 +408,32 @@ export function createCatRig(spec: CatSpec, accessory: CatAccessoryId = 'none'):
   const leftEar = makeEar(-1);
   const rightEar = makeEar(1);
 
-  // Glossy eyes + sparkles + blinking eyelids
+  // Glossy animated-film eyes + lower iris glow + dual crisp white specular catchlights + blinking eyelids
   const makeEye = (side: -1 | 1) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 12), eyeMat);
-    eye.scale.set(0.92, 1.12, 0.58);
-    eye.position.set(side * 0.115, 0.035, 0.258);
+    const cx = side * 0.115;
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.058, 18, 16), eyeMat);
+    eye.scale.set(0.94, 1.14, 0.62);
+    eye.position.set(cx, 0.038, 0.256);
     headPivot.add(eye);
 
-    const sparkleBig = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 8), sparkleMat);
-    sparkleBig.position.set(side * 0.115 + 0.016, 0.056, 0.286);
-    const sparkleSmall = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), sparkleMat);
-    sparkleSmall.position.set(side * 0.115 - 0.015, 0.018, 0.285);
+    // Subtle warm crescent bounce glow in lower iris (Pixar soulfulness!)
+    const lowerGlow = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), irisGlowMat);
+    lowerGlow.scale.set(1.25, 0.62, 0.4);
+    lowerGlow.position.set(cx, 0.012, 0.282);
+    headPivot.add(lowerGlow);
+
+    // Dual crisp white specular catchlights aligned to studio key light direction
+    const sparkleBig = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 10), sparkleMat);
+    sparkleBig.scale.set(1.05, 1.18, 0.65);
+    sparkleBig.position.set(cx + 0.018, 0.062, 0.289);
+    const sparkleSmall = new THREE.Mesh(new THREE.SphereGeometry(0.01, 10, 10), sparkleMat);
+    sparkleSmall.scale.set(1.0, 1.0, 0.65);
+    sparkleSmall.position.set(cx - 0.017, 0.018, 0.288);
     headPivot.add(sparkleBig, sparkleSmall);
 
-    const eyelid = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), coatMat);
-    eyelid.scale.set(1.05, 0.1, 0.68);
-    eyelid.position.set(side * 0.115, 0.075, 0.262);
+    const eyelid = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 12), coatMat);
+    eyelid.scale.set(1.06, 0.1, 0.7);
+    eyelid.position.set(cx, 0.078, 0.262);
     eyelid.visible = false;
     headPivot.add(eyelid);
     return eyelid;
@@ -342,11 +441,21 @@ export function createCatRig(spec: CatSpec, accessory: CatAccessoryId = 'none'):
   const leftEyelid = makeEye(-1);
   const rightEyelid = makeEye(1);
 
-  // Tiny pink nose + whiskers
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), noseMat);
-  nose.scale.set(1.2, 0.8, 0.65);
-  nose.position.set(0, -0.02, 0.292);
+  // Tiny glossy heart-like pink nose + delicate :3 smile + whiskers
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), noseMat);
+  nose.scale.set(1.26, 0.82, 0.68);
+  nose.position.set(0, -0.022, 0.296);
   headPivot.add(nose);
+
+  for (const side of [-1, 1]) {
+    const smileArc = new THREE.Mesh(
+      new THREE.TorusGeometry(0.024, 0.0055, 6, 12, Math.PI * 0.85),
+      mouthMat,
+    );
+    smileArc.rotation.z = Math.PI + (side === -1 ? 0.15 : 0.3);
+    smileArc.position.set(side * 0.022, -0.056, 0.292);
+    headPivot.add(smileArc);
+  }
 
   for (const side of [-1, 1]) {
     for (const [dy, rotZ] of [[-0.028, 0.14], [-0.055, -0.1]] as const) {

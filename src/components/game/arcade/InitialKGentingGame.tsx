@@ -393,6 +393,18 @@ export function InitialKGentingGame({
     controllerRef.current?.setMinimapCanvas(minimapCanvasRef.current);
   }, [phase]);
 
+  // Smoothly pan lobby hero car left out from behind right drawer (Tetapan / Garaj / Carta)
+  useEffect(() => {
+    if (!rewardGate.unlocked) return;
+    if (phase !== 'lobby') {
+      controllerRef.current?.setLobbyDrawerOffset(0);
+      return;
+    }
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
+    const offset = !isDesktop ? 0 : drawer !== 'none' ? 1.05 : -0.78;
+    controllerRef.current?.setLobbyDrawerOffset(offset);
+  }, [drawer, phase, isTouchViewport, rewardGate.unlocked]);
+
   // Sync ArcadeGameShell difficulty prop into controller
   useEffect(() => {
     setConfig((prev) => {
@@ -993,10 +1005,10 @@ export function InitialKGentingGame({
       {/* ==================== LOBBY OVERLAY ==================== */}
       {!webglError && phase === 'lobby' && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-3 sm:p-5">
-          {/* Subtle left scrim to keep right/center open for the 3D car showcase */}
+          {/* Subtle left scrim to keep hero car & Genting vista bright and clear */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-full bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-transparent sm:w-[70%]"
+            className="pointer-events-none absolute inset-y-0 left-0 w-full bg-gradient-to-r from-slate-950/78 via-slate-950/34 to-transparent sm:w-[48%]"
           />
 
           {/* Top Bar: Racing stripe eyebrow + Star Pill */}

@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { InitialKAudioEngine } from './audio';
 import {
   createCarMesh,
@@ -29,11 +34,40 @@ import type {
   InputState,
   PhysicsState,
   RunCompletePayload,
+  SceneWeather,
   TrackData,
   TrackSample,
 } from './types';
 import { VfxSystem } from './vfx';
 import { buildWorld, type WorldBuildResult } from './worldMesh';
+
+const SOFTWARE_RENDER_SCALE = 0.55;
+
+const WEATHER_ENV_INTENSITY: Record<SceneWeather, number> = {
+  day: 0.72,
+  sunset: 0.68,
+  night: 0.52,
+  rain: 0.68,
+};
+
+const WEATHER_BLOOM_STRENGTH: Record<SceneWeather, number> = {
+  day: 0.08,
+  sunset: 0.12,
+  night: 0.28,
+  rain: 0.14,
+};
+
+function detectSoftwareWebGL(renderer: THREE.WebGLRenderer): boolean {
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    if (!dbg) return false;
+    const gpu = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+    return /swiftshader|llvmpipe|software/i.test(gpu);
+  } catch {
+    return false;
+  }
+}
 
 const CAMERA_CYCLE: CameraMode[] = ['chase-close', 'chase-far', 'hood'];
 const EMPTY_INPUT: InputState = {
@@ -75,6 +109,17 @@ export class InitialKSceneController {
   private renderer: THREE.WebGLRenderer | null = null;
   private scene: THREE.Scene | null = null;
   private camera: THREE.PerspectiveCamera | null = null;
+  private envRenderTarget: THREE.WebGLRenderTarget | null = null;
+  private composer: EffectComposer | null = null;
+  private composerRenderTarget: THREE.WebGLRenderTarget | null = null;
+  private renderPass: RenderPass | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
+  private outputPass: OutputPass | null = null;
+  private lobbyKeyLight: THREE.DirectionalLight | null = null;
+  private lobbyRimLight: THREE.DirectionalLight | null = null;
+  private lobbyDrawerOffsetTarget = 0;
+  private lobbyDrawerOffsetCurrent = 0;
+  private isSoftwareRenderer = false;
   private timer: THREE.Timer | null = null;
   private textures: TextureLibrary | null = null;
   private world: WorldBuildResult | null = null;
@@ -122,6 +167,8 @@ export class InitialKSceneController {
   private readonly tmpCamTarget = new THREE.Vector3();
   private readonly tmpCamPos = new THREE.Vector3();
   private readonly tmpLookAt = new THREE.Vector3();
+  private readonly tmpViewDir = new THREE.Vector3();
+  private readonly tmpCamRight = new THREE.Vector3();
   private readonly tmpQuat = new THREE.Quaternion();
   private readonly tmpYawQuat = new THREE.Quaternion();
   private readonly smoothCamPos = new THREE.Vector3();
@@ -168,11 +215,14 @@ export class InitialKSceneController {
         powerPreference: 'high-performance',
         alpha: false,
       });
-      renderer.setPixelRatio(getPixelRatioCap(this.activeQuality));
-      renderer.setSize(width, height, false);
+      this.isSoftwareRenderer = detectSoftwareWebGL(renderer);
+      const initW = this.isSoftwareRenderer ? Math.max(320, Math.round(width * SOFTWARE_RENDER_SCALE)) : width;
+      const initH = this.isSoftwareRenderer ? Math.max(200, Math.round(height * SOFTWARE_RENDER_SCALE)) : height;
+      renderer.setPixelRatio(this.isSoftwareRenderer ? 1 : getPixelRatioCap(this.activeQuality));
+      renderer.setSize(initW, initH, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.08;
+      renderer.toneMappingExposure = 0.94;
       renderer.shadowMap.enabled = false; // Crisp fast rendering on mobile & SwiftShader
       renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -191,6 +241,29 @@ export class InitialKSceneController {
       scene.background = new THREE.Color('#0f172a');
       this.scene = scene;
 
+      // Procedural Studio/Sky IBL (PMREMGenerator + RoomEnvironment) for glossy clearcoat reflections!
+      try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const roomEnv = new RoomEnvironment();
+        this.envRenderTarget = pmrem.fromScene(roomEnv, 0.04);
+        scene.environment = this.envRenderTarget.texture;
+        scene.environmentIntensity = WEATHER_ENV_INTENSITY[this.config.scene];
+        roomEnv.dispose();
+        pmrem.dispose();
+      } catch {
+        // Fallback gracefully if PMREM fails on restricted WebGL context
+      }
+
+      // Dedicated warm key + cool/magenta rim lights for flattering lobby car hero framing
+      const lobbyKey = new THREE.DirectionalLight(0xfff1dc, 2.35);
+      lobbyKey.name = 'lobby-key-light';
+      const lobbyRim = new THREE.DirectionalLight(0xa5c8ff, 1.35);
+      lobbyRim.name = 'lobby-rim-light';
+      scene.add(lobbyKey, lobbyKey.target, lobbyRim, lobbyRim.target);
+      this.lobbyKeyLight = lobbyKey;
+      this.lobbyRimLight = lobbyRim;
+
       const camera = new THREE.PerspectiveCamera(62, width / height, 0.35, 1300);
       this.camera = camera;
 
@@ -205,6 +278,8 @@ export class InitialKSceneController {
       this.rebuildPlayerCar();
       this.rebuildPoliceCar();
       this.rebuildVfx();
+      this.rebuildComposer(width, height);
+      this.applyEnvironmentAndBloom(this.config.scene);
 
       // Immediate first placement
       this.syncVehicleTransforms(0.016);
@@ -239,6 +314,97 @@ export class InitialKSceneController {
     this.scene.add(world.group);
     this.nightFactor = world.setWeather(this.config.scene);
     this.world = world;
+    this.applyEnvironmentAndBloom(this.config.scene);
+  }
+
+  private applyEnvironmentAndBloom(weather: SceneWeather): void {
+    if (this.scene) {
+      this.scene.environmentIntensity = WEATHER_ENV_INTENSITY[weather];
+    }
+    if (this.bloomPass) {
+      this.bloomPass.strength = WEATHER_BLOOM_STRENGTH[weather];
+    }
+    if (this.lobbyKeyLight && this.lobbyRimLight) {
+      if (weather === 'sunset') {
+        this.lobbyKeyLight.color.set('#ffe4c4');
+        this.lobbyKeyLight.intensity = 0.92;
+        this.lobbyRimLight.color.set('#e9d5ff');
+        this.lobbyRimLight.intensity = 0.42;
+      } else if (weather === 'night') {
+        this.lobbyKeyLight.color.set('#dbeafe');
+        this.lobbyKeyLight.intensity = 0.78;
+        this.lobbyRimLight.color.set('#fdba74');
+        this.lobbyRimLight.intensity = 0.6;
+      } else if (weather === 'rain') {
+        this.lobbyKeyLight.color.set('#e2e8f0');
+        this.lobbyKeyLight.intensity = 0.82;
+        this.lobbyRimLight.color.set('#7dd3fc');
+        this.lobbyRimLight.intensity = 0.42;
+      } else {
+        this.lobbyKeyLight.color.set('#fff8eb');
+        this.lobbyKeyLight.intensity = 0.88;
+        this.lobbyRimLight.color.set('#93c5fd');
+        this.lobbyRimLight.intensity = 0.34;
+      }
+    }
+  }
+
+  private disposeComposer(): void {
+    this.renderPass?.dispose?.();
+    this.bloomPass?.dispose?.();
+    this.outputPass?.dispose?.();
+    this.composerRenderTarget?.dispose();
+    this.composer?.dispose?.();
+    this.renderPass = null;
+    this.bloomPass = null;
+    this.outputPass = null;
+    this.composerRenderTarget = null;
+    this.composer = null;
+  }
+
+  private rebuildComposer(width: number, height: number): void {
+    this.disposeComposer();
+    if (!this.renderer || !this.scene || !this.camera) return;
+    // Hardware GPUs get full EffectComposer + quarter-res selective bloom;
+    // software rasterizers (SwiftShader/llvmpipe CI) fall back to crisp direct ACES rendering.
+    if (this.activeQuality === 'low' || this.isSoftwareRenderer) return;
+
+    try {
+      const rt = new THREE.WebGLRenderTarget(width, height, {
+        type: THREE.HalfFloatType,
+      });
+      const pr = this.isSoftwareRenderer ? 1 : getPixelRatioCap(this.activeQuality);
+      const qW = Math.max(1, Math.floor(width / 4));
+      const qH = Math.max(1, Math.floor(height / 4));
+      const composer = new EffectComposer(this.renderer, rt);
+      composer.setPixelRatio(pr);
+      composer.setSize(width, height);
+
+      const renderPass = new RenderPass(this.scene, this.camera);
+      // Threshold 1.58 ensures ONLY true HDR emissives (>1.6) bloom — zero clearcoat/guardrail flare!
+      // Quarter-res Gaussian blur is visually indistinguishable and 4x faster on mobile & SwiftShader.
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(qW, qH),
+        WEATHER_BLOOM_STRENGTH[this.config.scene],
+        0.34,
+        1.58
+      );
+      const outputPass = new OutputPass();
+
+      composer.addPass(renderPass);
+      composer.addPass(bloomPass);
+      composer.addPass(outputPass);
+      bloomPass.setSize(qW, qH);
+
+      this.composerRenderTarget = rt;
+      this.renderPass = renderPass;
+      this.bloomPass = bloomPass;
+      this.outputPass = outputPass;
+      this.composer = composer;
+    } catch {
+      // Graceful fallback to direct renderer.render when HalfFloat / composer isn't supported
+      this.disposeComposer();
+    }
   }
 
   private rebuildPlayerCar(): void {
@@ -304,10 +470,20 @@ export class InitialKSceneController {
     if (this.disposed || !this.renderer || !this.camera) return;
     const width = Math.max(240, this.container.clientWidth || 800);
     const height = Math.max(200, this.container.clientHeight || 480);
+    const pr = this.isSoftwareRenderer ? 1 : getPixelRatioCap(this.activeQuality);
+    const renderW = this.isSoftwareRenderer ? Math.max(320, Math.round(width * SOFTWARE_RENDER_SCALE)) : width;
+    const renderH = this.isSoftwareRenderer ? Math.max(200, Math.round(height * SOFTWARE_RENDER_SCALE)) : height;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(getPixelRatioCap(this.activeQuality));
-    this.renderer.setSize(width, height, false);
+    this.renderer.setPixelRatio(pr);
+    this.renderer.setSize(renderW, renderH, false);
+    if (this.composer) {
+      this.composer.setPixelRatio(pr);
+      this.composer.setSize(width, height);
+    }
+    if (this.bloomPass) {
+      this.bloomPass.setSize(Math.max(1, Math.floor(width / 4)), Math.max(1, Math.floor(height / 4)));
+    }
   };
 
   private isInputElementFocused(): boolean {
@@ -461,7 +637,7 @@ export class InitialKSceneController {
     }
 
     if (this.phase === 'lobby') {
-      this.lobbyAngle += dt * (this.reducedMotion ? 0.08 : 0.24);
+      this.lobbyAngle += dt * (this.reducedMotion ? 0.14 : 0.42);
     } else if (this.phase === 'countdown') {
       this.countdownTimer -= dt;
       const step = Math.max(0, Math.ceil(this.countdownTimer));
@@ -563,7 +739,11 @@ export class InitialKSceneController {
     );
 
     this.drawMinimap();
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
 
     // Emit HUD snapshots ~20Hz during racing, slower in lobby
     const interval = this.phase === 'racing' || this.phase === 'countdown' ? 50 : 250;
@@ -573,7 +753,13 @@ export class InitialKSceneController {
   };
 
   private syncVehicleTransforms(dt: number): void {
-    const sample = sampleTrackAtDistance(this.track, this.physics.s);
+    // During lobby showcase, park the hero car along the scenic opening overlook (s=110)
+    // so lush tropical trees, W-beam guardrails, streetlights & Genting ridges frame behind it!
+    const visualS =
+      this.phase === 'lobby'
+        ? Math.min(110, this.track.totalLengthM * 0.05)
+        : this.physics.s;
+    const sample = sampleTrackAtDistance(this.track, visualS);
     this.tmpRight.set(sample.right[0], sample.right[1], sample.right[2]).normalize();
     this.tmpUp.set(sample.up[0], sample.up[1], sample.up[2]).normalize();
     this.tmpFwd.set(sample.tangent[0], sample.tangent[1], sample.tangent[2]).normalize();
@@ -652,12 +838,20 @@ export class InitialKSceneController {
     const isLookBack = this.phase === 'racing' && merged.lookBack;
 
     let targetFov = 62;
-    if (this.phase === 'lobby') {
-      // Dramatic rotating hero showcase framing player's car & pagoda overlook!
-      const radius = 6.9;
-      const elevation = 2.15;
-      const ox = Math.sin(this.lobbyAngle) * radius;
-      const oz = Math.cos(this.lobbyAngle) * radius;
+    const isLobby = this.phase === 'lobby';
+    if (this.lobbyKeyLight && this.lobbyRimLight) {
+      this.lobbyKeyLight.visible = isLobby;
+      this.lobbyRimLight.visible = isLobby;
+    }
+
+    if (isLobby) {
+      // Flattering 3/4 front-left hero showcase framing glossy clearcoat car curves & Genting vista!
+      const sweep = this.reducedMotion ? 0 : Math.sin(this.lobbyAngle) * 0.22;
+      const heroAzimuth = -0.62 + sweep; // negative sin -> car's left flank, positive cos -> car's front nose
+      const radius = 6.2;
+      const elevation = 1.66;
+      const ox = Math.sin(heroAzimuth) * radius;
+      const oz = Math.cos(heroAzimuth) * radius;
       this.tmpCamPos
         .copy(this.tmpPos)
         .addScaledVector(this.tmpRight, ox)
@@ -665,8 +859,41 @@ export class InitialKSceneController {
         .addScaledVector(this.tmpUp, elevation);
       this.tmpLookAt
         .copy(this.tmpPos)
-        .addScaledVector(this.tmpUp, 1.05);
-      targetFov = 50;
+        .addScaledVector(this.tmpUp, 0.84);
+
+      // Smooth lateral pan (positive offsetX shifts hero car LEFT into open space when right drawer opens)
+      const panLerp = snap ? 1 : 1 - Math.exp(-7.5 * dt);
+      this.lobbyDrawerOffsetCurrent = THREE.MathUtils.lerp(
+        this.lobbyDrawerOffsetCurrent,
+        this.lobbyDrawerOffsetTarget,
+        panLerp
+      );
+      if (Math.abs(this.lobbyDrawerOffsetCurrent) > 0.002) {
+        this.tmpViewDir.copy(this.tmpLookAt).sub(this.tmpCamPos).normalize();
+        this.tmpCamRight.crossVectors(this.tmpViewDir, this.tmpUp).normalize();
+        this.tmpCamPos.addScaledVector(this.tmpCamRight, this.lobbyDrawerOffsetCurrent);
+        this.tmpLookAt.addScaledVector(this.tmpCamRight, this.lobbyDrawerOffsetCurrent);
+      }
+
+      // Position warm key & rim lights around hero car so clearcoat paint gleams (never silhouetted!)
+      if (this.lobbyKeyLight && this.lobbyRimLight) {
+        this.lobbyKeyLight.position
+          .copy(this.tmpPos)
+          .addScaledVector(this.tmpRight, -8)
+          .addScaledVector(this.tmpFwd, 9)
+          .addScaledVector(this.tmpUp, 6.5);
+        this.lobbyKeyLight.target.position.copy(this.tmpPos);
+        this.lobbyKeyLight.target.updateMatrixWorld();
+
+        this.lobbyRimLight.position
+          .copy(this.tmpPos)
+          .addScaledVector(this.tmpRight, 8)
+          .addScaledVector(this.tmpFwd, -7)
+          .addScaledVector(this.tmpUp, 4.5);
+        this.lobbyRimLight.target.position.copy(this.tmpPos);
+        this.lobbyRimLight.target.updateMatrixWorld();
+      }
+      targetFov = 44;
     } else if (isLookBack) {
       // Look straight back at rear cabin & pursuing highway police!
       this.tmpCamPos
@@ -916,6 +1143,15 @@ export class InitialKSceneController {
     this.minimapCanvas = canvas;
   }
 
+  /**
+   * Smoothly pans the lobby hero camera laterally in screen space.
+   * Positive offsetX shifts the car LEFT into open viewport space when a right-side drawer opens;
+   * negative offsetX frames the car RIGHT of the left title panel.
+   */
+  setLobbyDrawerOffset(offsetX: number): void {
+    this.lobbyDrawerOffsetTarget = Number.isFinite(offsetX) ? THREE.MathUtils.clamp(offsetX, -2.2, 2.2) : 0;
+  }
+
   updateConfig(partial: Partial<GameRunConfig>): void {
     const prev = this.config;
     this.config = { ...this.config, ...partial };
@@ -945,6 +1181,7 @@ export class InitialKSceneController {
       this.rebuildVfx();
     } else if (sceneChanged && this.world) {
       this.nightFactor = this.world.setWeather(this.config.scene);
+      this.applyEnvironmentAndBloom(this.config.scene);
     }
 
     if (carChanged) {
@@ -958,7 +1195,11 @@ export class InitialKSceneController {
     }
 
     if (qualityChanged && this.renderer) {
-      this.renderer.setPixelRatio(getPixelRatioCap(this.activeQuality));
+      const width = Math.max(240, this.container.clientWidth || 800);
+      const height = Math.max(200, this.container.clientHeight || 480);
+      this.renderer.setPixelRatio(this.isSoftwareRenderer ? 1 : getPixelRatioCap(this.activeQuality));
+      this.rebuildComposer(width, height);
+      this.applyEnvironmentAndBloom(this.config.scene);
       this.onResize();
     }
 
@@ -1120,6 +1361,25 @@ export class InitialKSceneController {
     }
     this.textures?.dispose();
     this.textures = null;
+
+    this.disposeComposer();
+
+    if (this.lobbyKeyLight) {
+      this.scene?.remove(this.lobbyKeyLight, this.lobbyKeyLight.target);
+      this.lobbyKeyLight.dispose();
+      this.lobbyKeyLight = null;
+    }
+    if (this.lobbyRimLight) {
+      this.scene?.remove(this.lobbyRimLight, this.lobbyRimLight.target);
+      this.lobbyRimLight.dispose();
+      this.lobbyRimLight = null;
+    }
+
+    if (this.envRenderTarget) {
+      if (this.scene) this.scene.environment = null;
+      this.envRenderTarget.dispose();
+      this.envRenderTarget = null;
+    }
 
     if (this.renderer) {
       this.renderer.dispose();

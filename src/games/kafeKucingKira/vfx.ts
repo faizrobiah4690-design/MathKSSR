@@ -55,6 +55,7 @@ export function createKafeVfxSystem(atlas: KafeTextureAtlas): KafeVfxSystem {
   const heartPool: SpriteParticle[] = [];
   const starPool: SpriteParticle[] = [];
   const steamPool: SpriteParticle[] = [];
+  const motePool: SpriteParticle[] = [];
   const confettiPool: ConfettiParticle[] = [];
 
   const ownedMaterials: THREE.Material[] = [];
@@ -99,6 +100,28 @@ export function createKafeVfxSystem(atlas: KafeTextureAtlas): KafeVfxSystem {
   heartPool.push(...makeSpritePool(atlas.heartSprite, 20, THREE.NormalBlending));
   starPool.push(...makeSpritePool(atlas.starSprite, 28, THREE.AdditiveBlending));
   steamPool.push(...makeSpritePool(atlas.steamSprite, 16, THREE.NormalBlending));
+  motePool.push(...makeSpritePool(atlas.glowSprite, 18, THREE.AdditiveBlending));
+
+  // Pre-seed cozy floating sunbeam dust motes drifting across the arched window lounge
+  for (let i = 0; i < motePool.length; i++) {
+    const p = motePool[i];
+    p.active = true;
+    p.age = (i / motePool.length) * 6.0;
+    p.life = 5.5 + (i % 4) * 1.1;
+    p.vx = 0.06 + (i % 3) * 0.025;
+    p.vy = 0.045 + ((i * 3) % 5) * 0.015;
+    p.vz = ((i % 2) === 0 ? 1 : -1) * 0.035;
+    p.baseScale = 0.055 + (i % 3) * 0.028;
+    p.growScale = 0.025;
+    p.gravity = 0;
+    p.rotSpeed = 0;
+    p.sprite.position.set(
+      -4.7 + (i * 0.71) % 3.6,
+      0.85 + ((i * 1.37) % 2.45),
+      -0.9 + ((i * 1.91) % 3.1),
+    );
+    p.sprite.visible = true;
+  }
 
   const confettiGeo = new THREE.PlaneGeometry(0.11, 0.065);
   ownedGeometries.push(confettiGeo);
@@ -284,6 +307,29 @@ export function createKafeVfxSystem(atlas: KafeTextureAtlas): KafeVfxSystem {
     updateSpritePool(heartPool, time, dt, 0.28, 0.96);
     updateSpritePool(starPool, time, dt, 0.12, 1.0);
     updateSpritePool(steamPool, time, dt, 0.14, 0.42);
+
+    // Respawn gentle floating golden dust motes seamlessly inside sunbeam zone
+    for (let i = 0; i < motePool.length; i++) {
+      const p = motePool[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        p.age = 0;
+        p.sprite.position.set(
+          -4.9 + ((i * 0.53 + Math.sin(time + i)) % 3.0 + 3.0) % 3.0,
+          0.7 + ((i * 0.41) % 1.9),
+          -0.8 + ((i * 0.89) % 2.8),
+        );
+      }
+      const t = p.age / p.life;
+      p.sprite.position.x += (p.vx + Math.sin(time * 0.9 + p.wobbleSeed) * 0.04) * dt;
+      p.sprite.position.y += (p.vy + Math.cos(time * 1.1 + p.wobbleSeed) * 0.03) * dt;
+      p.sprite.position.z += p.vz * dt;
+      const fade = Math.sin(t * Math.PI);
+      const twinkle = 0.65 + 0.35 * Math.sin(time * 2.6 + p.wobbleSeed * 2.1);
+      p.sprite.material.opacity = fade * twinkle * 0.28;
+      p.sprite.scale.setScalar(p.baseScale + p.growScale * fade);
+      p.sprite.visible = true;
+    }
 
     for (const c of confettiPool) {
       if (!c.active) continue;

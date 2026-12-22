@@ -291,8 +291,18 @@ export function LabirinNomborGame({
         </div>
       </section>
 
-      {/* Maze Board */}
-      <section className="mx-auto w-full max-w-[440px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 shadow-[var(--shadow-sm)] sm:p-4">
+      {/* Maze Board — Lush Mossy Garden Backing & Beveled River-Stone Pads */}
+      <section
+        style={{
+          backgroundImage: [
+            'radial-gradient(circle at 18% 22%, rgba(74,222,128,0.22) 0%, transparent 45%)',
+            'radial-gradient(circle at 84% 78%, rgba(251,191,36,0.18) 0%, transparent 44%)',
+            'linear-gradient(155deg, #1b4332 0%, #164e3b 52%, #0f3d2e 100%)',
+          ].join(','),
+          boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.28), 0 8px 20px rgba(6,40,28,0.25)',
+        }}
+        className="mx-auto w-full max-w-[440px] rounded-2xl border-2 border-[#34d399]/50 p-2.5 sm:p-4"
+      >
         <div
           role="grid"
           aria-label={lang === 'bm' ? 'Grid labirin nombor' : 'Number maze grid'}
@@ -322,18 +332,27 @@ export function LabirinNomborGame({
                       ? `Petak baris ${cell.r + 1} lajur ${cell.c + 1}, nombor ${cell.value}${isGoal ? ', penamat' : ''}`
                       : `Row ${cell.r + 1} column ${cell.c + 1}, number ${cell.value}${isGoal ? ', finish' : ''}`
                   }
-                  className={`relative flex aspect-square min-w-0 items-center justify-center rounded-lg border-2 font-display font-extrabold tabular-nums transition-transform active:scale-95 sm:rounded-xl ${
+                  style={{
+                    boxShadow: isCurrent
+                      ? '0 0 0 2px rgba(251,191,36,0.65), inset 0 2px 2px rgba(255,255,255,0.45), 0 4px 10px rgba(0,0,0,0.3)'
+                      : isGoal
+                        ? '0 0 12px rgba(251,191,36,0.55), inset 0 2px 3px rgba(255,255,255,0.55)'
+                        : isVisited
+                          ? 'inset 0 2px 2px rgba(255,255,255,0.35), 0 2px 0 rgba(6,78,59,0.55)'
+                          : 'inset 0 2px 2px rgba(255,255,255,0.32), 0 3px 0 rgba(15,23,42,0.35)',
+                  }}
+                  className={`relative flex aspect-square min-w-0 items-center justify-center rounded-xl border-2 font-display font-extrabold tabular-nums transition-transform active:scale-95 sm:rounded-2xl ${
                     isCurrent
-                      ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-[var(--shadow-sm)]'
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
                       : isWrong
                         ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] scale-95'
                         : isVisited
                           ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                           : isGoal
-                            ? 'border-dashed border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                            ? 'border-[#f59e0b] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
                             : isAdjacent
-                              ? 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] opacity-85'
+                              ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] opacity-90'
                   } ${maze.size === 6 ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'}`}
                 >
                   {isCurrent ? (

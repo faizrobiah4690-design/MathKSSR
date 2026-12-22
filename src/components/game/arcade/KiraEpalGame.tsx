@@ -1,5 +1,5 @@
 import { CheckCircle2, HelpCircle, RotateCcw, Sparkles } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { generateKiraEpalRounds } from '../../../data/earlyGamesEngine';
 import { pickText } from '../../../i18n/ui';
 import type { ArcadeDifficulty, AvatarId, BilingualText, Lang } from '../../../types/math';
@@ -71,40 +71,77 @@ function AppleGlyph({
   y: number;
   radius?: number;
 }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const bodyId = `apple-${uid}`;
+  const leafId = `leaf-${uid}`;
+  const r = radius;
+  // Authentic plump apple silhouette with top & bottom gentle lobes
+  const d = `M0 ${-r * 0.68}
+    C${r * 0.42} ${-r * 1.05} ${r * 1.08} ${-r * 0.62} ${r * 1.0} ${r * 0.14}
+    C${r * 0.94} ${r * 0.72} ${r * 0.44} ${r * 1.06} ${r * 0.08} ${r * 0.88}
+    C${-r * 0.04} ${r * 0.83} ${-r * 0.04} ${r * 0.83} ${-r * 0.12} ${r * 0.88}
+    C${-r * 0.48} ${r * 1.06} ${-r * 0.96} ${r * 0.72} ${-r * 1.0} ${r * 0.14}
+    C${-r * 1.08} ${-r * 0.62} ${-r * 0.42} ${-r * 1.05} 0 ${-r * 0.68} Z`;
   return (
     <g transform={`translate(${x}, ${y})`}>
-      {/* Apple body */}
-      <circle
-        cx="0"
-        cy="2"
-        r={radius}
-        fill="var(--danger)"
-        stroke="var(--text-primary)"
-        strokeWidth="1.6"
-      />
-      {/* Highlight */}
-      <ellipse
-        cx={-radius * 0.34}
-        cy={-radius * 0.22}
-        rx={radius * 0.24}
-        ry={radius * 0.34}
-        fill="var(--bg-surface)"
+      <defs>
+        <radialGradient id={bodyId} cx="34%" cy="30%" r="72%">
+          <stop offset="0%" stopColor="#ff7b72" />
+          <stop offset="38%" stopColor="#e53935" />
+          <stop offset="78%" stopColor="#b71c1c" />
+          <stop offset="100%" stopColor="#7f1d1d" />
+        </radialGradient>
+        <linearGradient id={leafId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#86efac" />
+          <stop offset="55%" stopColor="#16a34a" />
+          <stop offset="100%" stopColor="#14532d" />
+        </linearGradient>
+      </defs>
+      {/* Subtle grounded/canopy shadow */}
+      <ellipse cx="0" cy={r * 0.96} rx={r * 0.56} ry={r * 0.18} fill="rgba(40,12,8,0.28)" />
+      {/* Plump glossy apple body */}
+      <path d={d} fill={`url(#${bodyId})`} stroke="#7f1d1d" strokeWidth="1.2" strokeLinejoin="round" />
+      {/* Warm bounce rim light at bottom-right */}
+      <path
+        d={`M${r * 0.25} ${r * 0.66} Q${r * 0.65} ${r * 0.52} ${r * 0.74} ${r * 0.08}`}
+        fill="none"
+        stroke="#fca5a5"
+        strokeWidth="1.5"
+        strokeLinecap="round"
         opacity="0.45"
       />
-      {/* Stem */}
+      {/* Crisp specular dewdrop highlight */}
+      <ellipse
+        cx={-r * 0.36}
+        cy={-r * 0.22}
+        rx={r * 0.24}
+        ry={r * 0.34}
+        fill="#ffffff"
+        opacity="0.58"
+        transform={`rotate(-22 ${-r * 0.36} ${-r * 0.22})`}
+      />
+      <circle cx={-r * 0.22} cy={r * 0.22} r={r * 0.11} fill="#ffffff" opacity="0.55" />
+      {/* Woody curved stem */}
       <path
-        d={`M0 ${-radius + 3} Q2 ${-radius - 5} 4 ${-radius - 6}`}
-        stroke="var(--accent-amber)"
-        strokeWidth="2.4"
+        d={`M0 ${-r * 0.64} Q${r * 0.12} ${-r * 1.12} ${r * 0.26} ${-r * 1.24}`}
+        stroke="#6d4c2f"
+        strokeWidth="2.5"
         strokeLinecap="round"
         fill="none"
       />
-      {/* Leaf */}
+      {/* Curved veined green leaf */}
       <path
-        d={`M2 ${-radius - 1} Q11 ${-radius - 7} 13 ${-radius + 1} Q6 ${-radius + 4} 2 ${-radius - 1} Z`}
-        fill="var(--brand-primary)"
-        stroke="var(--brand-strong)"
-        strokeWidth="1"
+        d={`M${r * 0.1} ${-r * 0.92} Q${r * 0.68} ${-r * 1.32} ${r * 0.88} ${-r * 0.86} Q${r * 0.44} ${-r * 0.62} ${r * 0.1} ${-r * 0.92} Z`}
+        fill={`url(#${leafId})`}
+        stroke="#14532d"
+        strokeWidth="0.9"
+      />
+      <path
+        d={`M${r * 0.18} ${-r * 0.92} Q${r * 0.48} ${-r * 1.0} ${r * 0.72} ${-r * 0.88}`}
+        stroke="#dcfce7"
+        strokeWidth="0.8"
+        fill="none"
+        opacity="0.7"
       />
     </g>
   );
@@ -139,6 +176,7 @@ export function KiraEpalGame({
 
   const timerRef = useRef<number | null>(null);
   const currentRound = rounds[roundIdx] ?? rounds[0];
+  const svgUid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -360,39 +398,89 @@ export function KiraEpalGame({
           </div>
           <svg
             viewBox="0 0 360 230"
-            className="h-auto w-full max-w-[360px] select-none"
+            className="h-auto w-full max-w-[360px] select-none overflow-hidden rounded-xl border border-[var(--border-subtle)]"
             role="group"
             aria-label={
               lang === 'bm' ? 'Pokok epal interaktif' : 'Interactive apple tree'
             }
           >
-            {/* Soft meadow hill */}
-            <ellipse cx="180" cy="218" rx="150" ry="18" fill="var(--brand-soft)" />
-            {/* Trunk */}
+            <defs>
+              <linearGradient id={`sky-${svgUid}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#bae6fd" />
+                <stop offset="55%" stopColor="#e0f2fe" />
+                <stop offset="100%" stopColor="#fef9c3" />
+              </linearGradient>
+              <radialGradient id={`sun-${svgUid}`} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#fef08a" stopOpacity="0.95" />
+                <stop offset="65%" stopColor="#fde047" stopOpacity="0.32" />
+                <stop offset="100%" stopColor="#fde047" stopOpacity="0" />
+              </radialGradient>
+              <linearGradient id={`meadow-${svgUid}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#86efac" />
+                <stop offset="100%" stopColor="#22c55e" />
+              </linearGradient>
+              <linearGradient id={`trunk-${svgUid}`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#5b3417" />
+                <stop offset="42%" stopColor="#8f5728" />
+                <stop offset="100%" stopColor="#4a2810" />
+              </linearGradient>
+              <radialGradient id={`leafpuff-${svgUid}`} cx="36%" cy="28%" r="72%">
+                <stop offset="0%" stopColor="#4ade80" />
+                <stop offset="52%" stopColor="#16a34a" />
+                <stop offset="100%" stopColor="#14532d" />
+              </radialGradient>
+              <radialGradient id={`leafdark-${svgUid}`} cx="50%" cy="40%" r="65%">
+                <stop offset="0%" stopColor="#15803d" />
+                <stop offset="100%" stopColor="#0f3d21" />
+              </radialGradient>
+            </defs>
+            {/* Layered sunlit orchard sky */}
+            <rect x="0" y="0" width="360" height="230" fill={`url(#sky-${svgUid})`} />
+            <circle cx="54" cy="40" r="46" fill={`url(#sun-${svgUid})`} />
+            <circle cx="54" cy="40" r="16" fill="#fef08a" opacity="0.9" />
+            {/* Soft clouds */}
+            <g fill="#ffffff" opacity="0.72">
+              <ellipse cx="298" cy="42" rx="28" ry="11" />
+              <ellipse cx="316" cy="36" rx="18" ry="10" />
+              <ellipse cx="280" cy="44" rx="16" ry="8" />
+              <ellipse cx="102" cy="32" rx="19" ry="7" />
+            </g>
+            {/* Distant rolling orchard hills */}
+            <path d="M0 196 Q90 164 190 192 T360 184 V230 H0 Z" fill="#bbf7d0" />
+            <path d="M0 206 Q110 180 220 202 T360 196 V230 H0 Z" fill={`url(#meadow-${svgUid})`} />
+            {/* Ground shadow under tree */}
+            <ellipse cx="180" cy="214" rx="88" ry="10" fill="rgba(20,83,45,0.28)" />
+            {/* Bark Trunk with curved roots */}
             <path
-              d="M162 214 Q166 170 160 142 H200 Q194 170 198 214 Z"
-              fill="var(--accent-amber)"
-              stroke="var(--text-primary)"
-              strokeWidth="2"
+              d="M150 216 Q165 204 162 142 H198 Q195 204 210 216 Q192 211 180 215 Q168 211 150 216 Z"
+              fill={`url(#trunk-${svgUid})`}
+              stroke="#3b1f0b"
+              strokeWidth="1.6"
               strokeLinejoin="round"
             />
             <path
-              d="M174 205 Q176 184 174 166"
-              stroke="var(--accent-amber-soft)"
-              strokeWidth="2.5"
+              d="M172 206 Q175 180 173 158 M187 202 Q184 182 186 164"
+              stroke="#c78b50"
+              strokeWidth="2"
               strokeLinecap="round"
-              opacity="0.55"
+              opacity="0.45"
+              fill="none"
             />
-            {/* Lush layered canopy */}
-            <circle cx="115" cy="122" r="46" fill="var(--brand-primary)" opacity="0.92" />
-            <circle cx="245" cy="124" r="46" fill="var(--brand-primary)" opacity="0.92" />
-            <circle cx="180" cy="86" r="56" fill="var(--brand-primary)" />
-            <circle cx="145" cy="116" r="48" fill="var(--brand-strong)" opacity="0.22" />
-            <circle cx="215" cy="116" r="48" fill="var(--brand-strong)" opacity="0.22" />
-            <circle cx="180" cy="118" r="52" fill="var(--brand-primary)" />
-            {/* Subtle highlight puffs */}
-            <ellipse cx="155" cy="54" rx="22" ry="10" fill="var(--bg-surface)" opacity="0.16" />
-            <ellipse cx="212" cy="70" rx="16" ry="7" fill="var(--bg-surface)" opacity="0.14" />
+            {/* Shaded rear canopy clusters */}
+            <circle cx="110" cy="128" r="46" fill={`url(#leafdark-${svgUid})`} />
+            <circle cx="250" cy="128" r="46" fill={`url(#leafdark-${svgUid})`} />
+            <circle cx="180" cy="136" r="52" fill={`url(#leafdark-${svgUid})`} />
+            {/* Sunlit mid & top foliage puffs */}
+            <circle cx="116" cy="116" r="44" fill={`url(#leafpuff-${svgUid})`} />
+            <circle cx="244" cy="118" r="44" fill={`url(#leafpuff-${svgUid})`} />
+            <circle cx="180" cy="82" r="56" fill={`url(#leafpuff-${svgUid})`} />
+            <circle cx="152" cy="108" r="44" fill={`url(#leafpuff-${svgUid})`} />
+            <circle cx="212" cy="108" r="42" fill={`url(#leafpuff-${svgUid})`} />
+            {/* Dappled sunlit leaf highlight clusters */}
+            <ellipse cx="146" cy="54" rx="22" ry="9" fill="#bbf7d0" opacity="0.42" transform="rotate(-14 146 54)" />
+            <ellipse cx="206" cy="58" rx="18" ry="8" fill="#dcfce7" opacity="0.34" transform="rotate(12 206 58)" />
+            <ellipse cx="102" cy="96" rx="14" ry="6" fill="#bbf7d0" opacity="0.28" transform="rotate(-24 102 96)" />
+            <ellipse cx="252" cy="98" rx="13" ry="6" fill="#dcfce7" opacity="0.26" transform="rotate(20 252 98)" />
 
             {/* Apples on the tree */}
             {treeIds.map((appleId, idx) => {
@@ -443,23 +531,47 @@ export function KiraEpalGame({
                 : 'Interactive apple basket'
             }
           >
+            <defs>
+              <pattern id={`rattan-${svgUid}`} width="20" height="16" patternUnits="userSpaceOnUse">
+                <rect width="20" height="16" fill="#d9a15b" />
+                <rect x="0" y="0" width="10" height="8" rx="2" fill="#e6b775" stroke="#8a541d" strokeWidth="0.9" />
+                <rect x="10" y="0" width="10" height="8" rx="2" fill="#c78942" stroke="#8a541d" strokeWidth="0.9" />
+                <rect x="-5" y="8" width="10" height="8" rx="2" fill="#c78942" stroke="#8a541d" strokeWidth="0.9" />
+                <rect x="5" y="8" width="10" height="8" rx="2" fill="#e6b775" stroke="#8a541d" strokeWidth="0.9" />
+                <rect x="15" y="8" width="10" height="8" rx="2" fill="#c78942" stroke="#8a541d" strokeWidth="0.9" />
+              </pattern>
+              <linearGradient id={`basket-shade-${svgUid}`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#4a280b" stopOpacity="0.42" />
+                <stop offset="30%" stopColor="#ffffff" stopOpacity="0.14" />
+                <stop offset="72%" stopColor="#ffffff" stopOpacity="0.02" />
+                <stop offset="100%" stopColor="#3d1e07" stopOpacity="0.48" />
+              </linearGradient>
+              <linearGradient id={`rim-${svgUid}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#f1ca8b" />
+                <stop offset="50%" stopColor="#c5843c" />
+                <stop offset="100%" stopColor="#7a4515" />
+              </linearGradient>
+            </defs>
             {/* Ground shadow */}
-            <ellipse cx="160" cy="144" rx="108" ry="9" fill="var(--bg-subtle)" />
-            {/* Basket handle */}
+            <ellipse cx="160" cy="144" rx="108" ry="8" fill="rgba(56,30,10,0.2)" />
+            {/* Twisted rattan handle */}
             <path
-              d="M72 86 Q160 -2 248 86"
+              d="M72 86 Q160 -4 248 86"
               fill="none"
-              stroke="var(--accent-amber)"
-              strokeWidth="8"
+              stroke="#8c531b"
+              strokeWidth="10"
               strokeLinecap="round"
             />
             <path
-              d="M72 86 Q160 -2 248 86"
+              d="M72 86 Q160 -4 248 86"
               fill="none"
-              stroke="var(--text-primary)"
-              strokeWidth="1.5"
-              opacity="0.35"
+              stroke="#e5b46e"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray="10 6"
             />
+            {/* Interior dark basket back */}
+            <ellipse cx="160" cy="84" rx="98" ry="12" fill="#5b3413" opacity="0.65" />
 
             {/* Apples seated inside the basket behind front rim */}
             {basketIds.map((appleId, idx) => {
@@ -489,33 +601,32 @@ export function KiraEpalGame({
               );
             })}
 
-            {/* Woven basket front body */}
+            {/* Woven rattan basket front body */}
             <path
-              d="M58 84 H262 L238 140 H82 Z"
-              fill="var(--accent-amber-soft)"
-              stroke="var(--accent-amber)"
-              strokeWidth="3"
+              d="M58 84 H262 L238 140 Q160 146 82 140 Z"
+              fill={`url(#rattan-${svgUid})`}
+              stroke="#6b3b12"
+              strokeWidth="2.8"
               strokeLinejoin="round"
             />
-            {/* Horizontal weave lines */}
-            <line x1="64" y1="102" x2="256" y2="102" stroke="var(--accent-amber)" strokeWidth="2" opacity="0.55" />
-            <line x1="72" y1="121" x2="248" y2="121" stroke="var(--accent-amber)" strokeWidth="2" opacity="0.55" />
-            {/* Vertical weave lines */}
-            <line x1="104" y1="84" x2="112" y2="140" stroke="var(--accent-amber)" strokeWidth="2" opacity="0.45" />
-            <line x1="140" y1="84" x2="144" y2="140" stroke="var(--accent-amber)" strokeWidth="2" opacity="0.45" />
-            <line x1="180" y1="84" x2="176" y2="140" stroke="var(--accent-amber)" strokeWidth="2" opacity="0.45" />
-            <line x1="216" y1="84" x2="208" y2="140" stroke="var(--accent-amber)" strokeWidth="2" opacity="0.45" />
-            {/* Rim */}
-            <rect
-              x="52"
-              y="78"
-              width="216"
-              height="12"
-              rx="6"
-              fill="var(--accent-amber)"
-              stroke="var(--text-primary)"
-              strokeWidth="1.5"
+            {/* Cylindrical volume shading over weave */}
+            <path
+              d="M58 84 H262 L238 140 Q160 146 82 140 Z"
+              fill={`url(#basket-shade-${svgUid})`}
+              pointerEvents="none"
             />
+            {/* Braided rattan rim */}
+            <rect
+              x="51"
+              y="77"
+              width="218"
+              height="13"
+              rx="6.5"
+              fill={`url(#rim-${svgUid})`}
+              stroke="#5b310e"
+              strokeWidth="1.6"
+            />
+            <line x1="64" y1="83.5" x2="256" y2="83.5" stroke="#fef3c7" strokeWidth="1.2" strokeDasharray="8 6" opacity="0.55" />
           </svg>
 
           {/* Count readout — hidden until Check Answer */}

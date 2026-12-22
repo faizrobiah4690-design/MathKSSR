@@ -8,6 +8,7 @@ import {
   createMuteButton,
   createTactileButton,
   drawBackdropPattern,
+  drawGlossyCard,
   FONT_BODY,
   FONT_DISPLAY,
   GAME_W,
@@ -44,12 +45,9 @@ export class TitleScene extends Phaser.Scene {
       }
     );
 
-    // Top-left KSSR badge
+    // Top-left glossy KSSR badge
     const badgeBg = this.add.graphics();
-    badgeBg.fillStyle(PALETTE.emeraldSoft, 1);
-    badgeBg.fillRoundedRect(18, 18, 170, 34, 17);
-    badgeBg.lineStyle(1.5, PALETTE.emerald, 0.35);
-    badgeBg.strokeRoundedRect(18, 18, 170, 34, 17);
+    drawGlossyCard(badgeBg, 18, 18, 170, 34, 17, PALETTE.emeraldSoft, PALETTE.emerald, 0.08);
     this.add
       .text(103, 35, isBm ? 'KSSR Tahun 1–6' : 'KSSR Year 1–6', {
         fontFamily: FONT_BODY,
@@ -59,7 +57,13 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    // Procedural Cute Kira-Bot Mascot Emblem
+    // Grounded soft shadow beneath mascot
+    const mascotShadow = this.add
+      .image(GAME_W / 2, 182, 'shadow_ellipse')
+      .setScale(1.45, 0.95)
+      .setAlpha(0.75);
+
+    // Procedural Illustrated Kira-Bot Mascot Emblem
     const mascot = this.buildMascotEmblem(GAME_W / 2, 134);
     if (!prefersReducedMotion()) {
       this.tweens.add({
@@ -70,22 +74,32 @@ export class TitleScene extends Phaser.Scene {
         repeat: -1,
         ease: 'Sine.easeInOut',
       });
+      this.tweens.add({
+        targets: mascotShadow,
+        scaleX: 1.2,
+        alpha: 0.45,
+        duration: 1500,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
     }
 
-    // Floating pixel stars around mascot
+    // Floating faceted star medals & diamond sparkles around mascot
     const starPositions = [
-      { x: 96, y: 102, scale: 1.0 },
-      { x: GAME_W - 96, y: 108, scale: 0.9 },
-      { x: 118, y: 164, scale: 0.7 },
-      { x: GAME_W - 114, y: 160, scale: 0.75 },
+      { x: 94, y: 102, scale: 1.0, tex: 'px_star' },
+      { x: GAME_W - 94, y: 108, scale: 0.9, tex: 'px_star' },
+      { x: 118, y: 164, scale: 0.85, tex: 'px_spark' },
+      { x: GAME_W - 114, y: 160, scale: 0.9, tex: 'px_spark' },
     ];
     for (const sp of starPositions) {
-      const s = this.add.image(sp.x, sp.y, 'px_star').setScale(sp.scale).setAlpha(0.88);
+      const s = this.add.image(sp.x, sp.y, sp.tex).setScale(sp.scale).setAlpha(0.92);
+      if (sp.tex === 'px_spark') s.setTint(0xfbbf24);
       if (!prefersReducedMotion()) {
         this.tweens.add({
           targets: s,
-          angle: { from: -10, to: 10 },
-          scale: { from: sp.scale * 0.9, to: sp.scale * 1.1 },
+          angle: { from: -12, to: 12 },
+          scale: { from: sp.scale * 0.88, to: sp.scale * 1.12 },
           duration: 1300 + Math.floor(sp.x * 3),
           yoyo: true,
           repeat: -1,
@@ -118,16 +132,13 @@ export class TitleScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    // High-contrast Stats Summary Card
+    // Glossy High-Contrast Stats Summary Card
     const cardX = 20;
     const cardY = 276;
     const cardW = GAME_W - 40;
     const cardH = 196;
     const card = this.add.graphics();
-    card.fillStyle(PALETTE.cardWhite, 1);
-    card.fillRoundedRect(cardX, cardY, cardW, cardH, 20);
-    card.lineStyle(2, PALETTE.cardBorder, 1);
-    card.strokeRoundedRect(cardX, cardY, cardW, cardH, 20);
+    drawGlossyCard(card, cardX, cardY, cardW, cardH, 20, PALETTE.cardWhite, PALETTE.cardBorder, 0.12);
 
     const bestScore = getHighestScoreAcrossModes(save);
     const masteredCount = getMasteredSifirCount(save);
@@ -176,14 +187,19 @@ export class TitleScene extends Phaser.Scene {
     card.lineStyle(1, PALETTE.cardBorder, 1);
     card.lineBetween(cardX + 16, cardY + 76, cardX + cardW - 16, cardY + 76);
 
-    // Sifir 2–12 Mastery Strip
+    // Sifir 2–12 Mastery Strip with tactile glossy pills
     this.add
-      .text(cardX + 16, cardY + 90, isBm ? 'Rekod Sifir 2–12 (Disimpan Automatik):' : 'Sifir 2–12 Mastery (Auto-Saved):', {
-        fontFamily: FONT_BODY,
-        fontSize: '12px',
-        fontStyle: 'bold',
-        color: PALETTE.ink,
-      })
+      .text(
+        cardX + 16,
+        cardY + 90,
+        isBm ? 'Rekod Sifir 2–12 (Disimpan Automatik):' : 'Sifir 2–12 Mastery (Auto-Saved):',
+        {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: PALETTE.ink,
+        }
+      )
       .setOrigin(0, 0.5);
 
     const pillW = 26;
@@ -201,13 +217,23 @@ export class TitleScene extends Phaser.Scene {
           : attempts > 0
             ? PALETTE.amber
             : PALETTE.softSurface;
+      const pillShadow =
+        attempts >= 3 && pct >= 80
+          ? PALETTE.emeraldDark
+          : attempts > 0
+            ? PALETTE.amberDark
+            : PALETTE.cardBorder;
       const pillText = attempts > 0 ? '#FFFFFF' : PALETTE.mutedInk;
 
       const px = startX + idx * (pillW + pillGap);
       const py = cardY + 124;
       const g = this.add.graphics();
+      g.fillStyle(pillShadow, 0.45);
+      g.fillRoundedRect(px - pillW / 2, py - 14, pillW, 32, 8);
       g.fillStyle(pillFill, 1);
       g.fillRoundedRect(px - pillW / 2, py - 16, pillW, 32, 8);
+      g.fillStyle(0xffffff, attempts > 0 ? 0.25 : 0.6);
+      g.fillRoundedRect(px - pillW / 2 + 2, py - 14, pillW - 4, 10, 5);
 
       this.add
         .text(px, py, String(tbl), {
@@ -283,7 +309,9 @@ export class TitleScene extends Phaser.Scene {
       .text(
         GAME_W / 2,
         652,
-        isBm ? 'Sentuh skrin atau guna Enter / A (Kembara) / Numpad' : 'Tap screen or press Enter / A (Adventure) / Numpad',
+        isBm
+          ? 'Sentuh skrin atau guna Enter / A (Kembara) / Numpad'
+          : 'Tap screen or press Enter / A (Adventure) / Numpad',
         {
           fontFamily: FONT_BODY,
           fontSize: '12px',
@@ -308,37 +336,65 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.ctrl.publishSnapshot({ scene: 'title' });
-    this.ctrl.announce(isBm ? 'Kira Cerdas sedia dimainkan. Tekan Mula Main.' : 'Kira Cerdas ready.');
+    this.ctrl.announce(
+      isBm ? 'Kira Cerdas sedia dimainkan. Tekan Mula Main.' : 'Kira Cerdas ready.'
+    );
   }
 
   private buildMascotEmblem(x: number, y: number): Phaser.GameObjects.Container {
     const c = this.add.container(x, y);
     const g = this.add.graphics();
-    // Outer soft halo
-    g.fillStyle(PALETTE.emeraldSoft, 1);
-    g.fillCircle(0, 0, 52);
-    // Cute rounded bot head
+    // Layered soft glowing emerald halo
+    g.fillStyle(PALETTE.emeraldSoft, 0.7);
+    g.fillCircle(0, 0, 56);
+    g.fillStyle(0xa7f3d0, 0.6);
+    g.fillCircle(0, 0, 46);
+    // Ear pods
+    g.fillStyle(PALETTE.emeraldDark, 1);
+    g.fillRoundedRect(-42, -12, 10, 22, 5);
+    g.fillRoundedRect(32, -12, 10, 22, 5);
+    // 3-tone shaded bot head
+    g.fillStyle(PALETTE.emeraldDark, 1);
+    g.fillRoundedRect(-36, -28, 72, 62, 21);
     g.fillStyle(PALETTE.emerald, 1);
-    g.fillRoundedRect(-36, -30, 72, 60, 20);
-    // Antenna
-    g.lineStyle(4, PALETTE.amber, 1);
-    g.lineBetween(0, -30, 0, -44);
+    g.fillRoundedRect(-36, -31, 72, 59, 20);
+    // Glossy crown sheen
+    g.fillStyle(0x34d399, 0.45);
+    g.fillRoundedRect(-30, -28, 60, 16, 12);
+    // Antenna with glowing gold orb
+    g.lineStyle(4, PALETTE.amberDark, 1);
+    g.lineBetween(0, -30, 0, -45);
+    g.fillStyle(0xfef08a, 0.45);
+    g.fillCircle(0, -47, 11);
     g.fillStyle(PALETTE.gold, 1);
-    g.fillCircle(0, -46, 6);
-    // Visor screen
+    g.fillCircle(0, -47, 6.5);
+    g.fillStyle(0xffffff, 0.85);
+    g.fillCircle(-2, -49, 2);
+    // Glossy glass visor screen
+    g.fillStyle(0xe2e8f0, 1);
+    g.fillRoundedRect(-26, -17, 52, 28, 11);
     g.fillStyle(0xffffff, 1);
     g.fillRoundedRect(-25, -16, 50, 26, 10);
-    // Happy eyes
+    // Diagonal glass reflection
+    g.fillStyle(0xbae6fd, 0.25);
+    g.fillTriangle(-20, -15, -2, -15, -20, 4);
+    // Expressive eyes with dual catchlights
     g.fillStyle(PALETTE.inkHex, 1);
-    g.fillCircle(-11, -4, 4.5);
-    g.fillCircle(11, -4, 4.5);
+    g.fillCircle(-11, -4, 4.8);
+    g.fillCircle(11, -4, 4.8);
     g.fillStyle(0xffffff, 1);
-    g.fillCircle(-9.5, -5.5, 1.5);
-    g.fillCircle(12.5, -5.5, 1.5);
-    // Smile arc
+    g.fillCircle(-9.5, -5.8, 1.8);
+    g.fillCircle(12.5, -5.8, 1.8);
+    g.fillCircle(-12.2, -2.5, 0.9);
+    g.fillCircle(9.8, -2.5, 0.9);
+    // Soft rosy cheeks
+    g.fillStyle(0xfb7185, 0.35);
+    g.fillEllipse(-17, 4, 8, 5);
+    g.fillEllipse(17, 4, 8, 5);
+    // Warm smile arc
     g.lineStyle(3, PALETTE.emeraldDark, 1);
     g.beginPath();
-    g.arc(0, 14, 9, 0.15 * Math.PI, 0.85 * Math.PI, false);
+    g.arc(0, 13, 9, 0.15 * Math.PI, 0.85 * Math.PI, false);
     g.strokePath();
     c.add(g);
     return c;

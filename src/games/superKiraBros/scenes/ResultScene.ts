@@ -29,17 +29,63 @@ export class ResultScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor(worldDef.skyHex);
 
-    // Subtle celebration background backdrop
-    this.add.image(68, 60, 'cloud_bg').setAlpha(0.75);
-    this.add.image(404, 72, 'cloud_bg').setAlpha(0.75);
-    this.add.image(424, GAME_H - 48, 'castle_tex').setAlpha(0.55);
+    // Rich vertical gradient backdrop matching the cleared world theme
+    const sky = this.add.graphics();
+    const gradTop =
+      worldDef.theme === 'castle'
+        ? 0x1e1038
+        : worldDef.theme === 'underground'
+          ? 0x0f172a
+          : worldDef.theme === 'sunset'
+            ? 0x9a3412
+            : 0x2563eb;
+    const gradBot =
+      worldDef.theme === 'castle'
+        ? 0x7f1d1d
+        : worldDef.theme === 'underground'
+          ? 0x1e3a8a
+          : worldDef.theme === 'sunset'
+            ? 0xfde047
+            : 0xfef9c3;
+    const cTop = Phaser.Display.Color.ValueToColor(gradTop);
+    const cBot = Phaser.Display.Color.ValueToColor(gradBot);
+    const bands = 18;
+    for (let i = 0; i < bands; i += 1) {
+      const col = Phaser.Display.Color.Interpolate.ColorWithColor(
+        cTop,
+        cBot,
+        bands - 1,
+        i
+      );
+      sky.fillStyle(Phaser.Display.Color.GetColor(col.r, col.g, col.b), 1);
+      sky.fillRect(0, (i * GAME_H) / bands, GAME_W, Math.ceil(GAME_H / bands) + 1);
+    }
 
-    // Victory Card
+    // Soft celebratory sunburst halo behind the victory card
+    sky.fillStyle(0xfef9c3, 0.16);
+    sky.fillCircle(GAME_W / 2, 110, 148);
+    sky.fillStyle(0xffffff, 0.12);
+    sky.fillCircle(GAME_W / 2, 110, 96);
+
+    // Distant silhouette ridges + clouds + castle
+    sky.fillStyle(worldDef.hillInt, 0.35);
+    sky.fillTriangle(0, GAME_H, 100, 220, 240, GAME_H);
+    sky.fillTriangle(260, GAME_H, 390, 200, GAME_W, GAME_H);
+    this.add.image(68, 56, 'cloud_bg').setAlpha(0.75);
+    this.add.image(404, 68, 'cloud_bg').setAlpha(0.72);
+    this.add.image(424, GAME_H - 48, 'castle_tex').setAlpha(0.6);
+
+    // Glossy beveled Victory Card
     const card = this.add.graphics();
-    card.fillStyle(0x0f172a, 0.3);
-    card.fillRoundedRect(46, 28, 392, 306, 14);
+    card.fillStyle(0x0f172a, 0.34);
+    card.fillRoundedRect(46, 28, 392, 306, 15);
     card.fillStyle(0xfffbeb, 1);
     card.fillRoundedRect(42, 22, 396, 306, 14);
+    // Warm top specular band
+    card.fillStyle(0xfef3c7, 0.8);
+    card.fillRoundedRect(45, 25, 390, 46, 12);
+    card.fillStyle(0xffffff, 0.65);
+    card.fillRoundedRect(48, 26, 384, 14, 8);
     card.lineStyle(4, 0xd97706, 1);
     card.strokeRoundedRect(42, 22, 396, 306, 14);
 
@@ -66,7 +112,8 @@ export class ResultScene extends Phaser.Scene {
       this.add.image(404, 52, 'trophy_star').setScale(0.95);
     }
 
-    // Animated 1-3 Stars
+    // Animated 1-3 Faceted Stars
+    const reduced = prefersReducedMotion();
     for (let i = 0; i < 3; i += 1) {
       const earned = i < res.stars;
       const sx = GAME_W / 2 + (i - 1) * 44;
@@ -79,9 +126,9 @@ export class ResultScene extends Phaser.Scene {
           strokeThickness: 3,
         })
         .setOrigin(0.5)
-        .setScale(prefersReducedMotion() ? 1 : 0.2);
+        .setScale(reduced ? 1 : 0.2);
 
-      if (!prefersReducedMotion()) {
+      if (!reduced) {
         this.tweens.add({
           targets: starTxt,
           scale: 1,
@@ -89,10 +136,22 @@ export class ResultScene extends Phaser.Scene {
           delay: 90 + i * 110,
           ease: 'Back.easeOut',
         });
+        if (earned) {
+          const sp = this.add.image(sx + 12, 74, 'ambient_sparkle').setScale(0.8).setAlpha(0);
+          this.tweens.add({
+            targets: sp,
+            alpha: { from: 0, to: 0.9 },
+            scale: { from: 0.4, to: 1.2 },
+            duration: 650,
+            delay: 260 + i * 160,
+            yoyo: true,
+            repeat: -1,
+          });
+        }
       }
     }
 
-    // Score & Stats Grid
+    // Score & Stats Grid with glossy highlight caps
     const stats = [
       { label: isBm ? 'SKOR' : 'SCORE', value: String(res.score), color: '#1D4ED8' },
       { label: isBm ? 'SYILING' : 'COINS', value: `🪙 ${res.coins}`, color: '#B45309' },
@@ -110,9 +169,11 @@ export class ResultScene extends Phaser.Scene {
       const sx = 148 + col * 184;
       const sy = 140 + row * 48;
 
+      this.add.rectangle(sx, sy + 2, 168, 40, 0xd97706, 0.2);
       this.add
         .rectangle(sx, sy, 168, 40, 0xfef3c7)
         .setStrokeStyle(2, 0xf59e0b);
+      this.add.rectangle(sx, sy - 10, 162, 12, 0xffffff, 0.45);
       this.add
         .text(sx, sy - 9, st.label, {
           fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -188,7 +249,7 @@ export class ResultScene extends Phaser.Scene {
         .setOrigin(0.5);
     }
 
-    // Action Buttons
+    // Glossy Action Buttons
     const btnY = 282;
     const makeBtn = (
       x: number,
@@ -198,10 +259,12 @@ export class ResultScene extends Phaser.Scene {
       label: string,
       onClick: () => void
     ) => {
+      this.add.rectangle(x, btnY + 3, w, 40, 0x0f172a, 0.28);
       const bg = this.add
         .rectangle(x, btnY, w, 40, fill)
         .setStrokeStyle(2, 0x1e293b)
         .setInteractive({ useHandCursor: true });
+      this.add.rectangle(x, btnY - 9, w - 6, 12, 0xffffff, 0.22);
       this.add
         .text(x, btnY, label, {
           fontFamily: 'system-ui, -apple-system, sans-serif',

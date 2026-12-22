@@ -1,5 +1,5 @@
 import { CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   type MemoryCardData,
   generateMemoryDeck,
@@ -91,56 +91,107 @@ const DOT_LAYOUTS: Record<number, readonly [number, number][]> = {
 };
 
 function DotArraySvg({ count }: { count: number }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const dots = DOT_LAYOUTS[Math.max(1, Math.min(10, count))] ?? DOT_LAYOUTS[1];
-  const radius = count >= 10 ? 4.4 : count >= 8 ? 4.8 : 5.6;
+  const radius = count >= 10 ? 4.5 : count >= 8 ? 5 : 5.8;
   return (
     <svg
       viewBox="0 0 64 64"
-      className="h-12 w-12 shrink-0 sm:h-14 sm:w-14"
+      className="h-12 w-12 shrink-0 sm:h-14 sm:w-14 drop-shadow-[0_1px_2px_rgba(15,23,42,0.2)]"
       aria-hidden="true"
     >
+      <defs>
+        <radialGradient id={`dot-g-${uid}`} cx="34%" cy="30%" r="70%">
+          <stop offset="0%" stopColor="#5eead4" />
+          <stop offset="48%" stopColor="#0d9488" />
+          <stop offset="100%" stopColor="#115e59" />
+        </radialGradient>
+      </defs>
       {dots.map(([cx, cy], idx) => (
-        <circle
-          key={idx}
-          cx={cx}
-          cy={cy}
-          r={radius}
-          fill="var(--brand-primary)"
-          stroke="var(--brand-strong)"
-          strokeWidth="1.2"
-        />
+        <g key={idx}>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={radius}
+            fill={`url(#dot-g-${uid})`}
+            stroke="#134e4a"
+            strokeWidth="0.9"
+          />
+          <circle
+            cx={cx - radius * 0.28}
+            cy={cy - radius * 0.3}
+            r={radius * 0.26}
+            fill="#ffffff"
+            opacity="0.72"
+          />
+        </g>
       ))}
     </svg>
   );
 }
 
 function CardBackArt() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const patId = `songket-${uid}`;
   return (
     <svg
       viewBox="0 0 64 64"
-      className="h-10 w-10 text-[var(--brand-primary)] opacity-85 sm:h-12 sm:w-12"
+      className="h-full w-full max-h-[68px] max-w-[68px]"
       aria-hidden="true"
     >
+      <defs>
+        {/* Malaysian songket-inspired gold-on-emerald geometric weave */}
+        <pattern id={patId} width="12" height="12" patternUnits="userSpaceOnUse">
+          <rect width="12" height="12" fill="none" />
+          <polygon points="6,1 11,6 6,11 1,6" fill="none" stroke="#d97706" strokeWidth="0.75" opacity="0.45" />
+          <circle cx="6" cy="6" r="1" fill="#f59e0b" opacity="0.5" />
+        </pattern>
+      </defs>
       <rect
-        x="10"
-        y="10"
-        width="44"
-        height="44"
+        x="4"
+        y="4"
+        width="56"
+        height="56"
         rx="10"
-        fill="none"
-        stroke="var(--brand-primary)"
-        strokeWidth="2"
-        strokeDasharray="4 4"
+        fill={`url(#${patId})`}
+        stroke="#0f766e"
+        strokeWidth="1.6"
+        opacity="0.88"
       />
+      <rect
+        x="9"
+        y="9"
+        width="46"
+        height="46"
+        rx="7"
+        fill="none"
+        stroke="#d97706"
+        strokeWidth="1.2"
+        strokeDasharray="3 3"
+        opacity="0.75"
+      />
+      {/* Central songket bunga pecah lapan motif */}
       <polygon
-        points="32,18 46,32 32,46 18,32"
-        fill="var(--brand-primary)"
-        opacity="0.22"
-        stroke="var(--brand-primary)"
-        strokeWidth="2"
+        points="32,16 48,32 32,48 16,32"
+        fill="#0f766e"
+        fillOpacity="0.18"
+        stroke="#0f766e"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <circle cx="32" cy="32" r="4" fill="var(--brand-primary)" />
+      <polygon
+        points="32,20 44,32 32,44 20,32"
+        fill="none"
+        stroke="#d97706"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="32,18 35,29 46,32 35,35 32,46 29,35 18,32 29,29"
+        fill="#d97706"
+        opacity="0.8"
+      />
+      <circle cx="32" cy="32" r="3.2" fill="#fef3c7" stroke="#0f766e" strokeWidth="1" />
     </svg>
   );
 }
@@ -415,12 +466,12 @@ export function MemoriMathGame({
                     ? `Kad ${idx + 1} tertutup`
                     : `Card ${idx + 1} face down`
               }
-              className={`relative flex aspect-[4/5] min-w-0 flex-col items-center justify-center rounded-xl border-2 p-1.5 shadow-[var(--shadow-sm)] transition-transform active:scale-95 sm:aspect-square sm:rounded-2xl sm:p-2 ${
+              className={`relative flex aspect-[4/5] min-w-0 flex-col items-center justify-center rounded-xl border-2 border-b-[4px] p-1.5 shadow-[var(--shadow-md)] transition-transform hover:-translate-y-0.5 active:scale-95 sm:aspect-square sm:rounded-2xl sm:p-2 ${
                 isMatched
                   ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
                   : isFlipped
                     ? 'border-[var(--accent-amber)] bg-[var(--bg-surface)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--brand-primary)]'
+                    : 'border-[#0f766e]/40 bg-[var(--bg-subtle)] hover:border-[var(--brand-primary)]'
               }`}
             >
               {isMatched && (

@@ -83,6 +83,16 @@ export class PlayScene extends Phaser.Scene {
   private movingPlats: MovingPlatRuntime[] = [];
   private bounceClouds: Phaser.Physics.Arcade.Image[] = [];
   private torches: Phaser.GameObjects.Image[] = [];
+  private ambientMotes: {
+    img: Phaser.GameObjects.Image;
+    baseX: number;
+    baseY: number;
+    phase: number;
+    speed: number;
+    rise: boolean;
+  }[] = [];
+  private playerShadow?: Phaser.GameObjects.Image;
+  private bossShadow?: Phaser.GameObjects.Image;
 
   private flagPennant?: Phaser.GameObjects.Image;
   private flagZone?: Phaser.GameObjects.Zone;
@@ -172,6 +182,9 @@ export class PlayScene extends Phaser.Scene {
     this.movingPlats = [];
     this.bounceClouds = [];
     this.torches = [];
+    this.ambientMotes = [];
+    this.playerShadow = undefined;
+    this.bossShadow = undefined;
     this.bossQuestions = [];
     this.bossBlocks = [];
     this.bossBridgePlanks = [];
@@ -263,30 +276,83 @@ export class PlayScene extends Phaser.Scene {
 
   private buildBackgroundScenery(): void {
     const { theme, hillInt } = this.worldDef;
+    const reduced = prefersReducedMotion();
+
+    // 1. Multi-stop smooth vertical sky gradient (pinned to camera)
+    const sky = this.add.graphics().setScrollFactor(0).setDepth(-20);
+    const stops =
+      theme === 'castle'
+        ? [0x120824, 0x2e1042, 0x7c2d12]
+        : theme === 'underground'
+          ? [0x090f24, 0x132248, 0x1e3a5f]
+          : theme === 'sunset'
+            ? [0x7c2d12, 0xea580c, 0xfde047]
+            : [0x2563eb, 0x60a5fa, 0xfef9c3];
+    const cTop = Phaser.Display.Color.ValueToColor(stops[0]!);
+    const cMid = Phaser.Display.Color.ValueToColor(stops[1]!);
+    const cBot = Phaser.Display.Color.ValueToColor(stops[2]!);
+    const bands = 22;
+    for (let i = 0; i < bands; i += 1) {
+      const t = i / (bands - 1);
+      const col =
+        t < 0.58
+          ? Phaser.Display.Color.Interpolate.ColorWithColor(
+              cTop,
+              cMid,
+              100,
+              Math.round((t / 0.58) * 100)
+            )
+          : Phaser.Display.Color.Interpolate.ColorWithColor(
+              cMid,
+              cBot,
+              100,
+              Math.round(((t - 0.58) / 0.42) * 100)
+            );
+      sky.fillStyle(Phaser.Display.Color.GetColor(col.r, col.g, col.b), 1);
+      sky.fillRect(0, (i * GAME_H) / bands, GAME_W + 4, Math.ceil(GAME_H / bands) + 1);
+    }
 
     if (theme === 'castle') {
-      // Dark stone fortress pillars + warm lava glow horizon
-      const glow = this.add.graphics().setScrollFactor(0.15);
-      glow.fillStyle(0x7c2d12, 0.32);
-      glow.fillRect(0, 236, 960, 124);
-      glow.fillStyle(0xf97316, 0.14);
-      glow.fillRect(0, 272, 960, 88);
-
-      const pillars = this.add.graphics().setScrollFactor(0.35);
-      for (let i = 0; i < 12; i += 1) {
-        const px = 40 + i * 160;
-        pillars.fillStyle(0x2e1a4d, 0.85);
-        pillars.fillRect(px, 32, 38, 280);
-        pillars.fillStyle(0x3b2263, 0.7);
-        pillars.fillRect(px + 4, 32, 6, 280);
-        // Gothic arch window between pillars
-        pillars.fillStyle(0x0f0820, 0.85);
-        pillars.fillRoundedRect(px + 72, 112, 34, 52, 16);
+      // Distant volcanic citadel ridges
+      const ridges = this.add.graphics().setScrollFactor(0.12).setDepth(-15);
+      ridges.fillStyle(0x1f0d33, 0.9);
+      for (let i = 0; i < 8; i += 1) {
+        const rx = i * 180;
+        ridges.fillTriangle(rx - 40, this.layout.groundY, rx + 65, 118 + (i % 2) * 28, rx + 170, this.layout.groundY);
       }
 
-      // Wall torches in world space
+      // Warm lava horizon glow
+      const glow = this.add.graphics().setScrollFactor(0.15).setDepth(-12);
+      glow.fillStyle(0x9a3412, 0.36);
+      glow.fillRect(0, 224, 960, 136);
+      glow.fillStyle(0xf97316, 0.2);
+      glow.fillRect(0, 268, 960, 92);
+
+      // Gothic fortress pillars & backlit arches
+      const pillars = this.add.graphics().setScrollFactor(0.32).setDepth(-8);
+      for (let i = 0; i < 12; i += 1) {
+        const px = 40 + i * 160;
+        pillars.fillStyle(0x2e1a4d, 0.92);
+        pillars.fillRect(px, 28, 38, 286);
+        pillars.fillStyle(0x4c287a, 0.72);
+        pillars.fillRect(px + 4, 28, 7, 286);
+        pillars.fillStyle(0x160a2b, 0.85);
+        pillars.fillRect(px + 30, 28, 8, 286);
+        // Gothic arch window with warm ember rim
+        pillars.fillStyle(0x0f0820, 0.88);
+        pillars.fillRoundedRect(px + 72, 108, 34, 56, 16);
+        pillars.fillStyle(0xf97316, 0.18);
+        pillars.fillRoundedRect(px + 75, 112, 28, 48, 14);
+      }
+
+      // Wall torches in world space with soft radial warmth halos
       if (this.layout.torches) {
         for (const t of this.layout.torches) {
+          const halo = this.add.graphics().setDepth(1);
+          halo.fillStyle(0xf97316, 0.12);
+          halo.fillCircle(t.x, t.y - 6, 30);
+          halo.fillStyle(0xfef08a, 0.14);
+          halo.fillCircle(t.x, t.y - 6, 16);
           const img = this.add.image(t.x, t.y, 'torch_1').setDepth(2);
           this.torches.push(img);
         }
@@ -301,42 +367,147 @@ export class PlayScene extends Phaser.Scene {
           }
         }
       }
+
+      // Rising warm castle embers (gated by prefersReducedMotion)
+      if (!reduced) {
+        for (let i = 0; i < 12; i += 1) {
+          const bx = (i * 43 + 20) % GAME_W;
+          const by = 80 + ((i * 61) % 210);
+          const ember = this.add
+            .image(bx, by, 'ambient_ember')
+            .setScrollFactor(0)
+            .setDepth(-4)
+            .setScale(0.65 + (i % 3) * 0.28)
+            .setAlpha(0.55);
+          this.ambientMotes.push({
+            img: ember,
+            baseX: bx,
+            baseY: by,
+            phase: i * 0.9,
+            speed: 16 + (i % 4) * 5,
+            rise: true,
+          });
+        }
+      }
       return;
     }
 
     if (theme === 'underground') {
+      // Distant cavern rock arches & stalactites
+      const stal = this.add.graphics().setScrollFactor(0.18).setDepth(-14);
+      stal.fillStyle(0x0c1936, 0.85);
+      for (let i = 0; i < 14; i += 1) {
+        const sx = i * 95;
+        const sh = 28 + (i % 3) * 18;
+        stal.fillTriangle(sx, 0, sx + 22, sh, sx + 46, 0);
+      }
       // Twinkling cavern crystals / stars
-      const g = this.add.graphics().setScrollFactor(0.15);
+      const g = this.add.graphics().setScrollFactor(0.14).setDepth(-12);
       for (let i = 0; i < 42; i += 1) {
         const sx = (i * 89 + 27) % 1000;
         const sy = 36 + ((i * 53) % 210);
-        g.fillStyle(i % 2 === 0 ? 0x38bdf8 : 0xfef08a, 0.45);
-        g.fillRect(sx, sy, 3, 3);
+        g.fillStyle(i % 2 === 0 ? 0x38bdf8 : 0xfef08a, 0.55);
+        g.fillCircle(sx, sy, i % 3 === 0 ? 2 : 1.3);
+      }
+      if (!reduced) {
+        for (let i = 0; i < 10; i += 1) {
+          const bx = (i * 52 + 18) % GAME_W;
+          const by = 64 + ((i * 47) % 190);
+          const mote = this.add
+            .image(bx, by, 'ambient_sparkle')
+            .setScrollFactor(0)
+            .setDepth(-4)
+            .setTint(i % 2 === 0 ? 0x7dd3fc : 0xfef08a)
+            .setScale(0.55 + (i % 2) * 0.25)
+            .setAlpha(0.5);
+          this.ambientMotes.push({
+            img: mote,
+            baseX: bx,
+            baseY: by,
+            phase: i * 1.2,
+            speed: 1.5,
+            rise: false,
+          });
+        }
       }
     } else {
-      // Sunset orb for World 1-3
+      // Glowing sunlit halo orb (golden afternoon sun for sunny, dramatic orb for sunset)
+      const sun = this.add.graphics().setScrollFactor(0.06).setDepth(-16);
       if (theme === 'sunset') {
-        const sun = this.add.graphics().setScrollFactor(0.08);
-        sun.fillStyle(0xfef08a, 0.9);
-        sun.fillCircle(390, 92, 34);
+        sun.fillStyle(0xfef08a, 0.22);
+        sun.fillCircle(372, 96, 84);
         sun.fillStyle(0xfde047, 0.35);
-        sun.fillCircle(390, 92, 48);
+        sun.fillCircle(372, 96, 54);
+        sun.fillStyle(0xfffbeb, 0.92);
+        sun.fillCircle(372, 96, 34);
+      } else {
+        sun.fillStyle(0xfef08a, 0.16);
+        sun.fillCircle(398, 72, 74);
+        sun.fillStyle(0xfef9c3, 0.28);
+        sun.fillCircle(398, 72, 46);
+        sun.fillStyle(0xffffff, 0.65);
+        sun.fillCircle(398, 72, 24);
       }
-      // Parallax clouds
-      for (let i = 0; i < 10; i += 1) {
-        const cx = 70 + i * 240;
-        const cy = 54 + (i % 3) * 26;
-        this.add.image(cx, cy, 'cloud_bg').setScrollFactor(0.28).setAlpha(0.85);
+
+      // Distant sunlit mountain ridges (parallax 0.14)
+      const mt = this.add.graphics().setScrollFactor(0.14).setDepth(-12);
+      const mtColor = theme === 'sunset' ? 0x9a3412 : 0x60a5fa;
+      const mtCap = theme === 'sunset' ? 0xfde047 : 0xfef9c3;
+      mt.fillStyle(mtColor, 0.45);
+      for (let i = 0; i < 12; i += 1) {
+        const mx = i * 165 - 30;
+        const mh = 132 + (i % 3) * 26;
+        mt.fillTriangle(mx, this.layout.groundY + 12, mx + 92, mh, mx + 188, this.layout.groundY + 12);
+        mt.fillStyle(mtCap, 0.22);
+        mt.fillTriangle(mx + 92, mh, mx + 124, mh + 28, mx + 72, mh + 28);
+        mt.fillStyle(mtColor, 0.45);
+      }
+
+      // Multi-puff shaded parallax clouds (0.24)
+      for (let i = 0; i < 11; i += 1) {
+        const cx = 64 + i * 230;
+        const cy = 48 + (i % 3) * 28;
+        const cloud = this.add
+          .image(cx, cy, 'cloud_bg')
+          .setScrollFactor(0.24)
+          .setDepth(-10)
+          .setScale(0.75 + (i % 3) * 0.16)
+          .setAlpha(0.88);
+        if (theme === 'sunset') cloud.setTint(0xfed7aa);
+      }
+
+      if (!reduced) {
+        for (let i = 0; i < 8; i += 1) {
+          const bx = (i * 64 + 26) % GAME_W;
+          const by = 78 + ((i * 53) % 165);
+          const sp = this.add
+            .image(bx, by, 'ambient_sparkle')
+            .setScrollFactor(0)
+            .setDepth(-4)
+            .setScale(0.55 + (i % 2) * 0.25)
+            .setAlpha(0.45);
+          this.ambientMotes.push({
+            img: sp,
+            baseX: bx,
+            baseY: by,
+            phase: i * 1.15,
+            speed: 1.3 + (i % 3) * 0.35,
+            rise: false,
+          });
+        }
       }
     }
 
-    // Parallax hills
-    const hillG = this.add.graphics().setScrollFactor(0.42);
+    // Two-tone rolling parallax hills (0.38)
+    const hillG = this.add.graphics().setScrollFactor(0.38).setDepth(-6);
+    const hillRim = theme === 'sunny' ? 0x4ade80 : theme === 'sunset' ? 0xfb923c : 0x38bdf8;
     for (let i = 0; i < 12; i += 1) {
       const hx = 60 + i * 210;
-      const radius = 52 + (i % 3) * 18;
-      hillG.fillStyle(hillInt, 0.85);
+      const radius = 56 + (i % 3) * 18;
+      hillG.fillStyle(hillInt, 0.9);
       hillG.fillCircle(hx, this.layout.groundY + 18, radius);
+      hillG.fillStyle(hillRim, 0.22);
+      hillG.fillCircle(hx - 8, this.layout.groundY + 8, radius * 0.72);
     }
   }
 
@@ -589,6 +760,11 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private buildPlayer(): void {
+    this.playerShadow = this.add
+      .image(this.layout.spawnX, this.layout.groundY - 1, 'shadow_ellipse')
+      .setScale(0.6, 0.68)
+      .setAlpha(0.75)
+      .setDepth(15);
     this.player = this.physics.add.sprite(this.layout.spawnX, this.layout.spawnY, 'hero_idle');
     this.player.setCollideWorldBounds(true);
     this.player.setSize(14, 26);
@@ -1169,7 +1345,12 @@ export class PlayScene extends Phaser.Scene {
     this.cameras.main.stopFollow();
     this.cameras.main.pan(arena.cameraLockX + GAME_W / 2, GAME_H / 2, 340, 'Sine.easeOut');
 
-    // Spawn Raja Angka!
+    // Spawn Raja Angka + grounded soft contact shadow!
+    this.bossShadow = this.add
+      .image(arena.bossSpawnX, this.layout.groundY - 1, 'shadow_ellipse')
+      .setScale(1.15, 0.85)
+      .setAlpha(0.82)
+      .setDepth(14);
     this.bossSprite = this.physics.add.sprite(arena.bossSpawnX, this.layout.groundY - 26, 'boss_1');
     this.bossSprite.setDepth(18);
     this.bossSprite.setSize(38, 40);
@@ -1429,6 +1610,9 @@ export class PlayScene extends Phaser.Scene {
       const bBody = this.bossSprite.body as Phaser.Physics.Arcade.Body;
       bBody.enable = false;
       this.bossSprite.setTexture('boss_hurt');
+      if (this.bossShadow) {
+        this.tweens.add({ targets: this.bossShadow, alpha: 0, duration: 280 });
+      }
       this.spawnFloatingText(
         this.bossSprite.x - 16,
         this.bossSprite.y - 34,
@@ -1684,17 +1868,23 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private spawnSparkBurst(x: number, y: number, count: number): void {
+    const tints = [0xfef08a, 0x38bdf8, 0x4ade80, 0xfb7185, 0xffffff];
     for (let i = 0; i < count; i += 1) {
-      const p = this.add.image(x, y, 'px_spark').setDepth(35);
+      const tex = i % 2 === 0 ? 'px_spark' : 'ambient_sparkle';
+      const p = this.add
+        .image(x, y, tex)
+        .setDepth(35)
+        .setTint(tints[i % tints.length]!);
       const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
-      const dist = 18 + Math.random() * 24;
+      const dist = 20 + Math.random() * 28;
       this.tweens.add({
         targets: p,
         x: x + Math.cos(angle) * dist,
-        y: y + Math.sin(angle) * dist - 10,
+        y: y + Math.sin(angle) * dist - 12,
+        angle: i % 2 === 0 ? 180 : -180,
         alpha: 0,
-        scale: 0.3,
-        duration: 360 + Math.random() * 140,
+        scale: 0.25,
+        duration: 380 + Math.random() * 160,
         ease: 'Quad.easeOut',
         onComplete: () => p.destroy(),
       });
@@ -2109,6 +2299,38 @@ export class PlayScene extends Phaser.Scene {
       enemy.sprite.setVelocityX(enemy.dir * enemy.speed);
       enemy.sprite.setTexture(enemyTex);
       enemy.sprite.setFlipX(enemy.dir > 0);
+    }
+
+    // Grounded soft contact shadows scaling smoothly with jump height
+    if (this.playerShadow) {
+      const heightAbove = Math.max(0, this.layout.groundY - 14 - this.player.y);
+      const factor = Math.max(0.28, 1 - heightAbove / 150);
+      this.playerShadow.setPosition(this.player.x, this.layout.groundY - 1);
+      this.playerShadow.setScale(0.6 * factor, 0.68 * factor);
+      this.playerShadow.setAlpha(0.75 * factor);
+      this.playerShadow.setVisible(this.player.y <= this.layout.groundY + 8);
+    }
+    if (this.bossShadow && this.bossSprite && !this.bossDefeated) {
+      const bHeight = Math.max(0, this.layout.groundY - 24 - this.bossSprite.y);
+      const bFactor = Math.max(0.45, 1 - bHeight / 140);
+      this.bossShadow.setPosition(this.bossSprite.x, this.layout.groundY - 1);
+      this.bossShadow.setScale(1.15 * bFactor, 0.85 * bFactor);
+      this.bossShadow.setAlpha(0.8 * bFactor);
+    }
+
+    // Ambient floating sparkles / rising embers (gated by prefersReducedMotion)
+    if (this.ambientMotes.length > 0 && !prefersReducedMotion()) {
+      const sec = this.animClock / 1000;
+      for (const m of this.ambientMotes) {
+        if (m.rise) {
+          m.img.y -= dt * m.speed;
+          m.img.x = m.baseX + Math.sin(sec * 2 + m.phase) * 8;
+          if (m.img.y < 36) m.img.y = 300;
+        } else {
+          m.img.x = m.baseX + Math.sin(sec * m.speed + m.phase) * 9;
+          m.img.setAlpha(0.22 + 0.48 * (0.5 + 0.5 * Math.sin(sec * m.speed * 1.4 + m.phase)));
+        }
+      }
     }
 
     this.updateBossArena(sceneNow);

@@ -45,6 +45,62 @@ function shadeHex(hex: string, factor: number): string {
   return `rgb(${clamp(r * factor)}, ${clamp(g * factor)}, ${clamp(b * factor)})`;
 }
 
+/**
+ * Convert a greyscale height canvas into a tangent-space normal map CanvasTexture.
+ * Uses central differences with wrapping at tile borders for seamless tiling.
+ */
+function heightCanvasToNormalTexture(
+  heightCanvas: HTMLCanvasElement,
+  strength: number,
+  repeatX = 1,
+  repeatY = 1,
+): THREE.CanvasTexture {
+  const w = heightCanvas.width;
+  const h = heightCanvas.height;
+  const srcCtx = heightCanvas.getContext('2d');
+  if (!srcCtx) {
+    throw new Error('Could not acquire 2D context for normal map height buffer.');
+  }
+  const srcData = srcCtx.getImageData(0, 0, w, h).data;
+  const [outCanvas, outCtx] = makeCanvas(w, h);
+  const outImg = outCtx.createImageData(w, h);
+  const out = outImg.data;
+
+  const sampleH = (x: number, y: number): number => {
+    const wx = ((x % w) + w) % w;
+    const wy = ((y % h) + h) % h;
+    return srcData[(wy * w + wx) * 4] / 255;
+  };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sampleH(x - 1, y - 1);
+      const t = sampleH(x, y - 1);
+      const tr = sampleH(x + 1, y - 1);
+      const l = sampleH(x - 1, y);
+      const r = sampleH(x + 1, y);
+      const bl = sampleH(x - 1, y + 1);
+      const b = sampleH(x, y + 1);
+      const br = sampleH(x + 1, y + 1);
+
+      const dX = (tr + 2 * r + br) - (tl + 2 * l + bl);
+      const dY = (bl + 2 * b + br) - (tl + 2 * t + tr);
+      const nx = -dX * strength;
+      const ny = dY * strength;
+      const nz = 1.0;
+      const invLen = 1 / Math.hypot(nx, ny, nz);
+
+      const i = (y * w + x) * 4;
+      out[i] = Math.round(((nx * invLen) * 0.5 + 0.5) * 255);
+      out[i + 1] = Math.round(((ny * invLen) * 0.5 + 0.5) * 255);
+      out[i + 2] = Math.round(((nz * invLen) * 0.5 + 0.5) * 255);
+      out[i + 3] = 255;
+    }
+  }
+  outCtx.putImageData(outImg, 0, 0);
+  return finalizeTexture(outCanvas, repeatX, repeatY, false);
+}
+
 function createFloorTexture(baseHex: string, accentHex: string): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(512, 512);
   ctx.fillStyle = baseHex;
@@ -54,7 +110,7 @@ function createFloorTexture(baseHex: string, accentHex: string): THREE.CanvasTex
   const plankH = 128;
   const seedValues = [0.96, 1.03, 0.91, 1.06, 0.98, 0.93, 1.04, 0.95];
 
-  // Warm herringbone-inspired chevron oak parquet
+  // Warm herringbone-inspired chevron oak parquet with satin varnish sheen
   for (let row = -2; row < 10; row++) {
     for (let col = -2; col < 10; col++) {
       const idx = Math.abs(row * 7 + col * 13) % seedValues.length;
@@ -71,17 +127,38 @@ function createFloorTexture(baseHex: string, accentHex: string): THREE.CanvasTex
       ctx.fillStyle = shadeHex(useAccent ? accentHex : baseHex, shade);
       ctx.fillRect(-plankH / 2, -plankW / 2, plankH, plankW);
 
-      // Subtle wood grain strokes
-      ctx.strokeStyle = 'rgba(72, 42, 22, 0.10)';
-      ctx.lineWidth = 1.5;
-      for (let g = -22; g <= 22; g += 9) {
+      // Subtle warm highlight across plank face
+      const pGrad = ctx.createLinearGradient(0, -plankW / 2, 0, plankW / 2);
+      pGrad.addColorStop(0, 'rgba(255, 240, 215, 0.14)');
+      pGrad.addColorStop(0.5, 'rgba(255, 240, 215, 0.0)');
+      pGrad.addColorStop(1, 'rgba(52, 28, 14, 0.11)');
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(-plankH / 2, -plankW / 2, plankH, plankW);
+
+      // Wood grain strokes + occasional tiny knot
+      ctx.strokeStyle = 'rgba(72, 42, 22, 0.12)';
+      ctx.lineWidth = 1.4;
+      for (let g = -24; g <= 24; g += 8) {
         ctx.beginPath();
-        ctx.moveTo(-plankH / 2 + 4, g + Math.sin(idx + g) * 2);
-        ctx.lineTo(plankH / 2 - 4, g - Math.cos(idx + g) * 1.5);
+        ctx.moveTo(-plankH / 2 + 4, g + Math.sin(idx + g) * 2.2);
+        ctx.bezierCurveTo(
+          -plankH * 0.15,
+          g - Math.cos(idx + g) * 2.4,
+          plankH * 0.15,
+          g + Math.sin(idx * 2 + g) * 2.0,
+          plankH / 2 - 4,
+          g - Math.cos(idx + g) * 1.5,
+        );
         ctx.stroke();
       }
+      if (idx === 2 || idx === 6) {
+        ctx.fillStyle = 'rgba(65, 36, 18, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse((idx - 4) * 9, (idx % 3 - 1) * 8, 6, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      ctx.strokeStyle = 'rgba(65, 38, 22, 0.18)';
+      ctx.strokeStyle = 'rgba(60, 34, 18, 0.24)';
       ctx.lineWidth = 2;
       ctx.strokeRect(-plankH / 2, -plankW / 2, plankH, plankW);
       ctx.restore();
@@ -89,6 +166,166 @@ function createFloorTexture(baseHex: string, accentHex: string): THREE.CanvasTex
   }
 
   return finalizeTexture(canvas, 3.2, 2.5, true);
+}
+
+function createFloorNormalTexture(): THREE.CanvasTexture {
+  const [heightCanvas, ctx] = makeCanvas(512, 512);
+  ctx.fillStyle = '#E6E6E6';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const plankW = 64;
+  const plankH = 128;
+  const seedValues = [228, 240, 218, 246, 232, 222, 238, 226];
+
+  for (let row = -2; row < 10; row++) {
+    for (let col = -2; col < 10; col++) {
+      const idx = Math.abs(row * 7 + col * 13) % seedValues.length;
+      const base = seedValues[idx];
+      const x = col * plankW;
+      const y = row * (plankH / 2);
+
+      ctx.save();
+      ctx.translate(x + plankW / 2, y + plankH / 4);
+      const flip = (col % 2 === 0) ? 1 : -1;
+      ctx.rotate(flip * Math.PI * 0.25);
+
+      ctx.fillStyle = `rgb(${base}, ${base}, ${base})`;
+      ctx.fillRect(-plankH / 2 + 2, -plankW / 2 + 2, plankH - 4, plankW - 4);
+
+      // Subtle wood grain height ridges
+      ctx.strokeStyle = `rgb(${base - 18}, ${base - 18}, ${base - 18})`;
+      ctx.lineWidth = 1.6;
+      for (let g = -22; g <= 22; g += 9) {
+        ctx.beginPath();
+        ctx.moveTo(-plankH / 2 + 4, g + Math.sin(idx + g) * 2);
+        ctx.lineTo(plankH / 2 - 4, g - Math.cos(idx + g) * 1.5);
+        ctx.stroke();
+      }
+
+      // Recessed chamfer seam between planks
+      ctx.strokeStyle = '#383838';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(-plankH / 2, -plankW / 2, plankH, plankW);
+      ctx.strokeStyle = '#8C8C8C';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(-plankH / 2 + 2.5, -plankW / 2 + 2.5, plankH - 5, plankW - 5);
+      ctx.restore();
+    }
+  }
+
+  return heightCanvasToNormalTexture(heightCanvas, 1.8, 3.2, 2.5);
+}
+
+function createCounterTileNormalTexture(): THREE.CanvasTexture {
+  const [heightCanvas, ctx] = makeCanvas(512, 256);
+  // Deep recessed grout bed
+  ctx.fillStyle = '#3C3C3C';
+  ctx.fillRect(0, 0, 512, 256);
+
+  const cols = 16;
+  const rows = 8;
+  const tw = 512 / cols;
+  const th = 256 / rows;
+
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (tw * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const x = c * tw + offset + 2.2;
+      const y = r * th + 2.2;
+      const w = tw - 4.4;
+      const h = th - 4.4;
+
+      // Soft pillowed ceramic tile bevel
+      ctx.fillStyle = '#B8B8B8';
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 4.5);
+      ctx.fill();
+
+      const grad = ctx.createRadialGradient(
+        x + w * 0.5,
+        y + h * 0.45,
+        2,
+        x + w * 0.5,
+        y + h * 0.5,
+        Math.max(w, h) * 0.62,
+      );
+      grad.addColorStop(0, '#FFFFFF');
+      grad.addColorStop(0.75, '#DCDCDC');
+      grad.addColorStop(1, '#9E9E9E');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, 3.5);
+      ctx.fill();
+    }
+  }
+
+  return heightCanvasToNormalTexture(heightCanvas, 2.2, 2.6, 1);
+}
+
+function createMarbleNormalTexture(): THREE.CanvasTexture {
+  const [heightCanvas, ctx] = makeCanvas(512, 256);
+  ctx.fillStyle = '#E8E8E8';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Extremely delicate mineral vein micro-relief
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 20; i++) {
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(180, 180, 180, 0.45)' : 'rgba(205, 205, 205, 0.35)';
+    ctx.lineWidth = i % 4 === 0 ? 3.2 : 1.5;
+    ctx.beginPath();
+    let x = (i * 41) % 512;
+    let y = (i * 23) % 256;
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 6; s++) {
+      x += 48 + Math.sin(i * 2 + s) * 28;
+      y += 22 + Math.cos(i + s * 1.4) * 18;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  return heightCanvasToNormalTexture(heightCanvas, 1.0, 2, 1);
+}
+
+function createAoShadowTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  const grad = ctx.createRadialGradient(128, 128, 8, 128, 128, 122);
+  grad.addColorStop(0, 'rgba(38, 22, 14, 0.56)');
+  grad.addColorStop(0.38, 'rgba(42, 25, 16, 0.34)');
+  grad.addColorStop(0.72, 'rgba(46, 28, 18, 0.12)');
+  grad.addColorStop(1, 'rgba(46, 28, 18, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  return finalizeTexture(canvas, 1, 1, true);
+}
+
+function createSunbeamTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+
+  // Soft vertical beam falloff (bright near window top, fading softly toward floor)
+  const vGrad = ctx.createLinearGradient(0, 0, 0, 256);
+  vGrad.addColorStop(0, 'rgba(255, 244, 210, 0.92)');
+  vGrad.addColorStop(0.35, 'rgba(255, 232, 175, 0.52)');
+  vGrad.addColorStop(0.78, 'rgba(255, 220, 145, 0.16)');
+  vGrad.addColorStop(1, 'rgba(255, 214, 130, 0.0)');
+  ctx.fillStyle = vGrad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Feathered horizontal soft shaft edges via destination-in mask
+  ctx.globalCompositeOperation = 'destination-in';
+  const hGrad = ctx.createLinearGradient(0, 0, 256, 0);
+  hGrad.addColorStop(0, 'rgba(0,0,0,0)');
+  hGrad.addColorStop(0.22, 'rgba(0,0,0,0.85)');
+  hGrad.addColorStop(0.5, 'rgba(0,0,0,1)');
+  hGrad.addColorStop(0.78, 'rgba(0,0,0,0.85)');
+  hGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = hGrad;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.globalCompositeOperation = 'source-over';
+
+  return finalizeTexture(canvas, 1, 1, true);
 }
 
 function createCounterTileTexture(baseHex: string, accentHex: string): THREE.CanvasTexture {
@@ -642,6 +879,11 @@ function createWindowBackdropTexture(mode: 'morning' | 'teatime' | 'starlight'):
 
 export interface KafeTextureAtlas {
   marble: THREE.CanvasTexture;
+  marbleNormal: THREE.CanvasTexture;
+  floorNormal: THREE.CanvasTexture;
+  counterTileNormal: THREE.CanvasTexture;
+  aoShadow: THREE.CanvasTexture;
+  sunbeam: THREE.CanvasTexture;
   chalkboard: THREE.CanvasTexture;
   neonSign: THREE.CanvasTexture;
   heartSprite: THREE.CanvasTexture;
@@ -671,6 +913,11 @@ export function createKafeTextureAtlas(): KafeTextureAtlas {
   };
 
   const marble = track(createMarbleTexture());
+  const marbleNormal = track(createMarbleNormalTexture());
+  const floorNormal = track(createFloorNormalTexture());
+  const counterTileNormal = track(createCounterTileNormalTexture());
+  const aoShadow = track(createAoShadowTexture());
+  const sunbeam = track(createSunbeamTexture());
   const chalkboard = track(createChalkboardTexture());
   const neonSign = track(createNeonSignTexture());
   const heartSprite = track(createHeartSpriteTexture());
@@ -720,6 +967,11 @@ export function createKafeTextureAtlas(): KafeTextureAtlas {
 
   return {
     marble,
+    marbleNormal,
+    floorNormal,
+    counterTileNormal,
+    aoShadow,
+    sunbeam,
     chalkboard,
     neonSign,
     heartSprite,

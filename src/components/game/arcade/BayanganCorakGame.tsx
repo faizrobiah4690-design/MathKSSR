@@ -1,5 +1,5 @@
 import { CheckCircle2, Flame, HelpCircle, Sparkles } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   type BayanganOption,
   type BayanganShapeId,
@@ -17,34 +17,44 @@ import type { ArcadeGameProps } from './KiraEpalGame';
 
 function toneColors(tone: BayanganTone = 'brand'): {
   fill: string;
+  light: string;
+  dark: string;
   soft: string;
   stroke: string;
 } {
   if (tone === 'amber') {
     return {
-      fill: 'var(--accent-amber)',
-      soft: 'var(--accent-amber-soft)',
-      stroke: 'var(--text-primary)',
+      fill: '#d97706',
+      light: '#fcd34d',
+      dark: '#92400e',
+      soft: '#fef3c7',
+      stroke: '#78350f',
     };
   }
   if (tone === 'danger') {
     return {
-      fill: 'var(--danger)',
-      soft: 'var(--danger-soft)',
-      stroke: 'var(--text-primary)',
+      fill: '#dc2626',
+      light: '#fca5a5',
+      dark: '#991b1b',
+      soft: '#fee2e2',
+      stroke: '#7f1d1d',
     };
   }
   if (tone === 'neutral') {
     return {
-      fill: 'var(--text-secondary)',
-      soft: 'var(--bg-subtle)',
-      stroke: 'var(--text-primary)',
+      fill: '#475569',
+      light: '#cbd5e1',
+      dark: '#1e293b',
+      soft: '#e2e8f0',
+      stroke: '#0f172a',
     };
   }
   return {
-    fill: 'var(--brand-primary)',
-    soft: 'var(--brand-soft)',
-    stroke: 'var(--brand-strong)',
+    fill: '#0d9488',
+    light: '#5eead4',
+    dark: '#115e59',
+    soft: '#ccfbf1',
+    stroke: '#134e4a',
   };
 }
 
@@ -61,77 +71,147 @@ function ShapeSvg({
   size?: number;
   scale?: number;
 }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const palette = toneColors(tone);
-  const fill = silhouette ? 'var(--text-primary)' : palette.fill;
+  const gradId = `tile-g-${uid}`;
+  const topGradId = `tile-t-${uid}`;
+  const sideGradId = `tile-s-${uid}`;
+  const fill = silhouette ? 'var(--text-primary)' : `url(#${gradId})`;
   const stroke = silhouette ? 'var(--text-primary)' : palette.stroke;
-  const strokeW = silhouette ? 0 : 2.2;
+  const strokeW = silhouette ? 0 : 1.9;
 
   const renderShape = () => {
     switch (shape) {
       case 'circle':
-        return <circle cx="32" cy="32" r="22" fill={fill} stroke={stroke} strokeWidth={strokeW} />;
+        return (
+          <g>
+            <circle cx="32" cy="32" r="22" fill={fill} stroke={stroke} strokeWidth={strokeW} />
+            {!silhouette && (
+              <ellipse cx="25" cy="22" rx="8" ry="4.5" fill="#ffffff" opacity="0.34" transform="rotate(-26 25 22)" />
+            )}
+          </g>
+        );
       case 'triangle':
         return (
-          <polygon
-            points="32,8 56,52 8,52"
-            fill={fill}
-            stroke={stroke}
-            strokeWidth={strokeW}
-            strokeLinejoin="round"
-          />
+          <g>
+            <polygon
+              points="32,8 56,52 8,52"
+              fill={fill}
+              stroke={stroke}
+              strokeWidth={strokeW}
+              strokeLinejoin="round"
+            />
+            {!silhouette && (
+              <path d="M31 15 L18 46" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" opacity="0.28" />
+            )}
+          </g>
         );
       case 'square':
         return (
-          <rect
-            x="11"
-            y="11"
-            width="42"
-            height="42"
-            rx="5"
-            fill={fill}
-            stroke={stroke}
-            strokeWidth={strokeW}
-          />
+          <g>
+            <rect
+              x="11"
+              y="11"
+              width="42"
+              height="42"
+              rx="7"
+              fill={fill}
+              stroke={stroke}
+              strokeWidth={strokeW}
+            />
+            {!silhouette && (
+              <rect
+                x="15"
+                y="15"
+                width="34"
+                height="34"
+                rx="4.5"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="1.4"
+                opacity="0.3"
+              />
+            )}
+          </g>
         );
       case 'pentagon':
         return (
-          <polygon
-            points="32,7 56,25 47,54 17,54 8,25"
-            fill={fill}
-            stroke={stroke}
-            strokeWidth={strokeW}
-            strokeLinejoin="round"
-          />
+          <g>
+            <polygon
+              points="32,7 56,25 47,54 17,54 8,25"
+              fill={fill}
+              stroke={stroke}
+              strokeWidth={strokeW}
+              strokeLinejoin="round"
+            />
+            {!silhouette && (
+              <polygon
+                points="32,12 50,26 43,49 21,49 14,26"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="1.2"
+                opacity="0.26"
+              />
+            )}
+          </g>
         );
       case 'hexagon':
         return (
-          <polygon
-            points="32,7 54,19 54,45 32,57 10,45 10,19"
-            fill={fill}
-            stroke={stroke}
-            strokeWidth={strokeW}
-            strokeLinejoin="round"
-          />
+          <g>
+            <polygon
+              points="32,7 54,19 54,45 32,57 10,45 10,19"
+              fill={fill}
+              stroke={stroke}
+              strokeWidth={strokeW}
+              strokeLinejoin="round"
+            />
+            {!silhouette && (
+              <polygon
+                points="32,12 49,22 49,42 32,52 15,42 15,22"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="1.2"
+                opacity="0.26"
+              />
+            )}
+          </g>
         );
       case 'star':
         return (
-          <polygon
-            points="32,6 39,23 58,24 43,36 48,55 32,45 16,55 21,36 6,24 25,23"
-            fill={fill}
-            stroke={stroke}
-            strokeWidth={strokeW}
-            strokeLinejoin="round"
-          />
+          <g>
+            <polygon
+              points="32,6 39,23 58,24 43,36 48,55 32,45 16,55 21,36 6,24 25,23"
+              fill={fill}
+              stroke={stroke}
+              strokeWidth={strokeW}
+              strokeLinejoin="round"
+            />
+            {!silhouette && (
+              <ellipse cx="27" cy="25" rx="6" ry="3.2" fill="#ffffff" opacity="0.3" transform="rotate(-24 27 25)" />
+            )}
+          </g>
         );
       case 'crescent':
         return (
-          <path
-            d="M40 10 A22 22 0 1 0 40 54 A16 16 0 1 1 40 10 Z"
-            fill={fill}
-            stroke={stroke}
-            strokeWidth={strokeW}
-            strokeLinejoin="round"
-          />
+          <g>
+            <path
+              d="M40 10 A22 22 0 1 0 40 54 A16 16 0 1 1 40 10 Z"
+              fill={fill}
+              stroke={stroke}
+              strokeWidth={strokeW}
+              strokeLinejoin="round"
+            />
+            {!silhouette && (
+              <path
+                d="M27 16 A18 18 0 0 0 17 34"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                opacity="0.32"
+              />
+            )}
+          </g>
         );
       case 'cube':
         if (silhouette) {
@@ -144,31 +224,31 @@ function ShapeSvg({
         }
         return (
           <g>
-            {/* Top face */}
+            {/* Top face — sunlit lacquer */}
             <polygon
               points="32,8 54,19 32,30 10,19"
-              fill={palette.soft}
+              fill={`url(#${topGradId})`}
               stroke={stroke}
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinejoin="round"
             />
-            {/* Left face */}
+            {/* Left face — warm midtone */}
             <polygon
               points="10,19 32,30 32,56 10,45"
-              fill={fill}
+              fill={`url(#${gradId})`}
               stroke={stroke}
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinejoin="round"
             />
-            {/* Right face */}
+            {/* Right face — deep shaded wood */}
             <polygon
               points="54,19 32,30 32,56 54,45"
-              fill={fill}
-              opacity="0.72"
+              fill={`url(#${sideGradId})`}
               stroke={stroke}
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinejoin="round"
             />
+            <line x1="32" y1="30" x2="32" y2="55" stroke="#ffffff" strokeWidth="1" opacity="0.28" />
           </g>
         );
       case 'cylinder':
@@ -184,19 +264,20 @@ function ShapeSvg({
           <g>
             <path
               d="M14 16 V48 A18 8 0 0 0 50 48 V16 Z"
-              fill={fill}
+              fill={`url(#${sideGradId})`}
               stroke={stroke}
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinejoin="round"
             />
+            <rect x="20" y="21" width="5" height="29" rx="2.5" fill="#ffffff" opacity="0.26" />
             <ellipse
               cx="32"
               cy="16"
               rx="18"
               ry="8"
-              fill={palette.soft}
+              fill={`url(#${topGradId})`}
               stroke={stroke}
-              strokeWidth="2"
+              strokeWidth="1.8"
             />
           </g>
         );
@@ -213,24 +294,24 @@ function ShapeSvg({
           <g>
             <path
               d="M32 7 L54 48 A22 7 0 0 1 10 48 Z"
-              fill={fill}
+              fill={`url(#${gradId})`}
               stroke={stroke}
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinejoin="round"
             />
             <path
-              d="M32 7 L38 54 A22 7 0 0 1 10 48 Z"
-              fill="var(--bg-surface)"
-              opacity="0.2"
+              d="M32 9 L26 48 L15 47 Z"
+              fill="#ffffff"
+              opacity="0.22"
             />
             <ellipse
               cx="32"
               cy="48"
               rx="22"
               ry="7"
-              fill={palette.soft}
+              fill={`url(#${topGradId})`}
               stroke={stroke}
-              strokeWidth="2"
+              strokeWidth="1.8"
             />
           </g>
         );
@@ -242,10 +323,29 @@ function ShapeSvg({
       width={size}
       height={size}
       viewBox="0 0 64 64"
-      className="shrink-0 select-none"
+      className={`shrink-0 select-none ${silhouette ? '' : 'drop-shadow-[0_3px_4px_rgba(15,23,42,0.22)]'}`}
       style={scale !== 1 ? { transform: `scale(${scale})` } : undefined}
       aria-hidden="true"
     >
+      {!silhouette && (
+        <defs>
+          <radialGradient id={gradId} cx="32%" cy="26%" r="76%">
+            <stop offset="0%" stopColor={palette.light} />
+            <stop offset="52%" stopColor={palette.fill} />
+            <stop offset="100%" stopColor={palette.dark} />
+          </radialGradient>
+          <linearGradient id={topGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+            <stop offset="28%" stopColor={palette.soft} />
+            <stop offset="100%" stopColor={palette.light} />
+          </linearGradient>
+          <linearGradient id={sideGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor={palette.fill} />
+            <stop offset="45%" stopColor={palette.dark} />
+            <stop offset="100%" stopColor={palette.stroke} />
+          </linearGradient>
+        </defs>
+      )}
       {renderShape()}
     </svg>
   );
@@ -504,7 +604,7 @@ export function BayanganCorakGame({
               type="button"
               onClick={() => handleChoose(idx)}
               disabled={locked}
-              className={`flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-2xl border-2 p-3 shadow-[var(--shadow-sm)] transition-transform active:scale-95 disabled:opacity-90 sm:min-h-[128px] ${
+              className={`flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-b-[4px] p-3 shadow-[var(--shadow-md)] transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-90 sm:min-h-[128px] ${
                 isCorrect
                   ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
                   : isWrong

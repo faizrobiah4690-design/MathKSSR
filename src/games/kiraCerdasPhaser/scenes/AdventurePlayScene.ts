@@ -14,6 +14,8 @@ import {
   createMuteButton,
   createTactileButton,
   drawBackdropPattern,
+  drawGlossyCard,
+  ensureBiomeBackdropTexture,
   FONT_BODY,
   FONT_DISPLAY,
   GAME_W,
@@ -119,10 +121,7 @@ export class AdventurePlayScene extends Phaser.Scene {
     );
 
     const hudBg = this.add.graphics();
-    hudBg.fillStyle(PALETTE.cardWhite, 1);
-    hudBg.fillRoundedRect(66, 8, GAME_W - 132, 44, 14);
-    hudBg.lineStyle(1.5, PALETTE.cardBorder, 1);
-    hudBg.strokeRoundedRect(66, 8, GAME_W - 132, 44, 14);
+    drawGlossyCard(hudBg, 66, 8, GAME_W - 132, 44, 14, PALETTE.cardWhite, PALETTE.cardBorder, 0.08);
 
     this.stagePillTxt = this.add
       .text(146, 30, '', {
@@ -142,18 +141,13 @@ export class AdventurePlayScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    // 2D Side-Scroll Adventure Stage (y=62..208)
+    // 2D Side-Scroll Painted Biome Stage (y=62..208)
     this.buildWorldViewport(world, isBm);
 
-    // Question Card (y=218..314)
+    // Glossy Question Card (y=218..314)
     this.questionCard = this.add.container(GAME_W / 2, 266);
     const qGfx = this.add.graphics();
-    qGfx.fillStyle(0x0f291e, 0.08);
-    qGfx.fillRoundedRect(-175, -44, 350, 92, 18);
-    qGfx.fillStyle(PALETTE.cardWhite, 1);
-    qGfx.fillRoundedRect(-175, -47, 350, 92, 18);
-    qGfx.lineStyle(2, PALETTE.cardBorder, 1);
-    qGfx.strokeRoundedRect(-175, -47, 350, 92, 18);
+    drawGlossyCard(qGfx, -175, -47, 350, 92, 18, PALETTE.cardWhite, PALETTE.cardBorder, 0.11);
     this.questionCard.add(qGfx);
 
     this.tagTxt = this.add
@@ -186,7 +180,7 @@ export class AdventurePlayScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.questionCard.add(this.typedSlotTxt);
 
-    // Middle Coach Bar / Visual Hint Board (y=368, box 350x100)
+    // Middle Coach Bar / Visual Hint Board (y=372, box 350x104)
     this.hintContainer = this.add.container(GAME_W / 2, 372).setVisible(false);
     this.coachBar = this.add.container(GAME_W / 2, 372);
     this.buildCoachBar();
@@ -267,65 +261,69 @@ export class AdventurePlayScene extends Phaser.Scene {
     const stageW = GAME_W - 36;
     const stageH = 146;
 
-    const bg = this.add.graphics();
-    // Sky backdrop
-    bg.fillStyle(world.skyHex, 1);
-    bg.fillRoundedRect(stageX, stageY, stageW, stageH, 18);
+    // Soft viewport frame elevation shadow
+    const frame = this.add.graphics();
+    frame.fillStyle(0x0f291e, 0.14);
+    frame.fillRoundedRect(stageX, stageY + 4, stageW, stageH, 18);
 
-    // Distant sunlit sun + clouds
-    bg.fillStyle(0xfef08a, 0.85);
-    bg.fillCircle(stageX + stageW - 44, stageY + 30, 18);
-    bg.fillStyle(0xffffff, 0.85);
-    bg.fillRoundedRect(stageX + 34, stageY + 18, 54, 16, 8);
-    bg.fillRoundedRect(stageX + 168, stageY + 26, 66, 15, 8);
+    // Rich painted 5-biome illustrated backdrop texture!
+    const bgKey = ensureBiomeBackdropTexture(this, world.id, stageW, stageH, 18);
+    if (bgKey) {
+      this.add.image(stageX + stageW / 2, stageY + stageH / 2, bgKey);
+    }
 
-    // Rolling hills
-    bg.fillStyle(world.hillHex, 0.65);
-    bg.fillCircle(stageX + 75, stageY + stageH - 18, 66);
-    bg.fillCircle(stageX + 210, stageY + stageH - 12, 74);
-    bg.fillCircle(stageX + 318, stageY + stageH - 22, 58);
+    // Ambient floating sparkles inside biome stage (gated by prefersReducedMotion)
+    if (!prefersReducedMotion()) {
+      for (let i = 0; i < 6; i += 1) {
+        const sp = this.add
+          .image(stageX + 44 + i * 52, stageY + 34 + (i % 2) * 32, 'px_spark')
+          .setScale(0.45 + (i % 2) * 0.2)
+          .setAlpha(0.35)
+          .setTint(world.id === 'istana-campuran' ? 0xfef08a : 0xffffff);
+        this.tweens.add({
+          targets: sp,
+          y: sp.y - 10,
+          alpha: { from: 0.18, to: 0.72 },
+          duration: 1300 + i * 240,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+    }
 
-    // Ground band
-    bg.fillStyle(world.groundHex, 1);
-    bg.fillRoundedRect(stageX, stageY + stageH - 36, stageW, 36, {
-      tl: 0,
-      tr: 0,
-      bl: 18,
-      br: 18,
-    });
-
-    // Border frame
-    bg.lineStyle(2, world.accentHex, 0.45);
-    bg.strokeRoundedRect(stageX, stageY, stageW, stageH, 18);
+    // Glossy frame border ring
+    frame.lineStyle(2.5, world.accentHex, 0.55);
+    frame.strokeRoundedRect(stageX, stageY, stageW, stageH, 18);
 
     // Stepping stone indicators along the ground
     this.stepDotsGfx = this.add.graphics();
 
     // Biome name banner top-left of viewport
     this.add
-      .text(stageX + 14, stageY + 12, isBm ? world.nameBm : world.nameEn, {
+      .text(stageX + 12, stageY + 11, isBm ? world.nameBm : world.nameEn, {
         fontFamily: FONT_DISPLAY,
         fontSize: '12px',
         fontStyle: 'bold',
         color: PALETTE.ink,
-        backgroundColor: '#FFFFFFCC',
+        backgroundColor: '#FFFFFFDC',
         padding: { x: 8, y: 3 },
       })
       .setOrigin(0, 0);
 
     // Boss HP readout top-right of viewport
     this.bossHpTxt = this.add
-      .text(stageX + stageW - 12, stageY + 12, '', {
+      .text(stageX + stageW - 12, stageY + 11, '', {
         fontFamily: FONT_DISPLAY,
         fontSize: '12px',
         fontStyle: 'bold',
         color: '#9F1239',
-        backgroundColor: '#FFFFFFDD',
+        backgroundColor: '#FFFFFFE8',
         padding: { x: 8, y: 3 },
       })
       .setOrigin(1, 0);
 
-    // Hero Kira-Bot sprite
+    // Hero Kira-Bot sprite with soft grounded contact shadow
     this.heroContainer = this.buildHeroSprite(62, stageY + stageH - 52);
     this.shieldAura = this.add.graphics().setVisible(false);
     this.shieldAura.lineStyle(3, 0x38bdf8, 0.95);
@@ -341,25 +339,47 @@ export class AdventurePlayScene extends Phaser.Scene {
 
   private buildHeroSprite(x: number, y: number): Phaser.GameObjects.Container {
     const c = this.add.container(x, y);
+    const shadow = this.add.image(0, 22, 'shadow_ellipse').setScale(0.85, 0.85).setAlpha(0.85);
+    c.add(shadow);
+
     const g = this.add.graphics();
-    // Shadow
-    g.fillStyle(0x0f291e, 0.25);
-    g.fillEllipse(0, 22, 34, 9);
-    // Body
+    // Side ear pods
+    g.fillStyle(PALETTE.emeraldDark, 1);
+    g.fillRoundedRect(-21, -8, 6, 12, 3);
+    g.fillRoundedRect(15, -8, 6, 12, 3);
+    // 3-tone shaded body chassis
+    g.fillStyle(PALETTE.emeraldDark, 1);
+    g.fillRoundedRect(-18, -16, 36, 34, 11);
     g.fillStyle(PALETTE.emerald, 1);
-    g.fillRoundedRect(-18, -18, 36, 34, 11);
-    // Antenna
-    g.lineStyle(3, PALETTE.amber, 1);
-    g.lineBetween(0, -18, 0, -27);
+    g.fillRoundedRect(-18, -19, 36, 33, 11);
+    // Glossy crown sheen
+    g.fillStyle(0x34d399, 0.5);
+    g.fillRoundedRect(-14, -17, 28, 9, 5);
+    // Antenna with glowing gold orb
+    g.lineStyle(3, PALETTE.amberDark, 1);
+    g.lineBetween(0, -19, 0, -28);
+    g.fillStyle(0xfef08a, 0.45);
+    g.fillCircle(0, -30, 7);
     g.fillStyle(PALETTE.gold, 1);
-    g.fillCircle(0, -29, 4);
-    // Visor
+    g.fillCircle(0, -30, 4.2);
+    g.fillStyle(0xffffff, 0.85);
+    g.fillCircle(-1.2, -31.2, 1.3);
+    // Glossy curved visor
     g.fillStyle(0xffffff, 1);
     g.fillRoundedRect(-12, -10, 24, 14, 5);
-    // Eyes
+    g.fillStyle(0xbae6fd, 0.35);
+    g.fillTriangle(-10, -9, -1, -9, -10, -1);
+    // Expressive eyes with dual catchlights
     g.fillStyle(PALETTE.inkHex, 1);
-    g.fillCircle(-5, -3, 2.6);
-    g.fillCircle(6, -3, 2.6);
+    g.fillCircle(-5, -3, 2.8);
+    g.fillCircle(5.5, -3, 2.8);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(-4.2, -4.1, 1.1);
+    g.fillCircle(6.3, -4.1, 1.1);
+    // Rosy cheeks
+    g.fillStyle(0xfb7185, 0.35);
+    g.fillEllipse(-8.5, 2, 4.5, 2.8);
+    g.fillEllipse(8.5, 2, 4.5, 2.8);
     c.add(g);
 
     if (!prefersReducedMotion()) {
@@ -377,25 +397,43 @@ export class AdventurePlayScene extends Phaser.Scene {
 
   private redrawEnemySprite(): void {
     this.enemyContainer.removeAll(true);
-    const g = this.add.graphics();
     const world = this.adv.world;
 
-    // Ground shadow
-    g.fillStyle(0x0f291e, 0.25);
-    g.fillEllipse(0, 26, 48, 11);
+    // Soft grounded contact shadow
+    const shadow = this.add
+      .image(0, 26, 'shadow_ellipse')
+      .setScale(this.adv.inBossPhase ? 1.35 : 0.92, 0.95)
+      .setAlpha(0.85);
+    this.enemyContainer.add(shadow);
+
+    const g = this.add.graphics();
 
     if (!this.adv.inBossPhase) {
-      // Cute Math Totem Obstacle during trail steps 1..4
+      // Glossy Embossed Gold Math Totem Obstacle during trail steps 1..4
+      g.fillStyle(0x78350f, 1);
+      g.fillRoundedRect(-18, -20, 36, 44, 11);
       g.fillStyle(0xf59e0b, 1);
-      g.fillRoundedRect(-18, -22, 36, 44, 10);
+      g.fillRoundedRect(-18, -23, 36, 43, 10);
+      g.fillStyle(0xfef08a, 0.48);
+      g.fillRoundedRect(-15, -21, 30, 14, 7);
       g.lineStyle(2.5, 0x78350f, 1);
-      g.strokeRoundedRect(-18, -22, 36, 44, 10);
-      g.fillStyle(0xffffff, 0.9);
-      g.fillCircle(0, -2, 11);
+      g.strokeRoundedRect(-18, -23, 36, 43, 10);
+      // Corner rivets
+      for (const [rx, ry] of [
+        [-12, -17],
+        [12, -17],
+        [-12, 14],
+        [12, 14],
+      ]) {
+        g.fillStyle(0x78350f, 1);
+        g.fillCircle(rx, ry, 2);
+      }
+      g.fillStyle(0xffffff, 0.95);
+      g.fillCircle(0, -1, 11);
       this.enemyContainer.add(g);
       this.enemyContainer.add(
         this.add
-          .text(0, -2, '?', {
+          .text(0, -1, '?', {
             fontFamily: FONT_DISPLAY,
             fontSize: '18px',
             fontStyle: 'bold',
@@ -406,35 +444,96 @@ export class AdventurePlayScene extends Phaser.Scene {
       return;
     }
 
-    // Procedural Biome Boss (big expressive character!)
-    const bodyCol = world.accentHex;
-    g.fillStyle(bodyCol, 1);
-    g.fillRoundedRect(-28, -26, 56, 48, 16);
+    // Custom Illustrated Biome Boss Silhouettes per world.bossKind!
+    const kind = world.bossKind;
+    if (kind === 'crab') {
+      // Claws
+      g.fillStyle(0xdc2626, 1);
+      g.fillCircle(-30, -8, 12);
+      g.fillCircle(30, -8, 12);
+      g.fillStyle(0xfca5a5, 0.45);
+      g.fillCircle(-33, -12, 5);
+      g.fillCircle(27, -12, 5);
+    } else if (kind === 'hornbill' || kind === 'dragon') {
+      // Wide feathered / bat wings
+      g.fillStyle(world.accentDarkHex, 1);
+      g.fillTriangle(-24, -14, -48, -34, -36, 10);
+      g.fillTriangle(24, -14, 48, -34, 36, 10);
+      g.fillStyle(world.accentHex, 0.7);
+      g.fillTriangle(-24, -10, -42, -26, -32, 6);
+      g.fillTriangle(24, -10, 42, -26, 32, 6);
+    } else if (kind === 'tiger') {
+      // Rounded tiger ears
+      g.fillStyle(world.accentDarkHex, 1);
+      g.fillCircle(-20, -24, 10);
+      g.fillCircle(20, -24, 10);
+      g.fillStyle(0xfef08a, 1);
+      g.fillCircle(-20, -24, 5);
+      g.fillCircle(20, -24, 5);
+    }
+
+    // Boss armored shaded body
+    g.fillStyle(world.accentDarkHex, 1);
+    g.fillRoundedRect(-28, -24, 56, 48, 17);
+    g.fillStyle(world.accentHex, 1);
+    g.fillRoundedRect(-28, -27, 56, 46, 16);
+    // Top glossy highlight band
+    g.fillStyle(0xffffff, 0.28);
+    g.fillRoundedRect(-23, -24, 46, 14, 9);
     g.lineStyle(3, world.accentDarkHex, 1);
-    g.strokeRoundedRect(-28, -26, 56, 48, 16);
+    g.strokeRoundedRect(-28, -27, 56, 46, 16);
 
-    // Crown / Horns
+    // Signature biome marks
+    if (kind === 'tiger') {
+      g.fillStyle(0x78350f, 0.65);
+      g.fillRoundedRect(-26, -10, 9, 4, 2);
+      g.fillRoundedRect(17, -10, 9, 4, 2);
+      g.fillRoundedRect(-24, 0, 8, 4, 2);
+      g.fillRoundedRect(16, 0, 8, 4, 2);
+    } else if (kind === 'croc') {
+      // Dorsal ridge spikes
+      g.fillStyle(0x34d399, 1);
+      for (const sx of [-12, 0, 12]) {
+        g.fillTriangle(sx - 5, -26, sx, -36, sx + 5, -26);
+      }
+    }
+
+    // Jeweled Golden Crown / Horns
     g.fillStyle(PALETTE.gold, 1);
-    g.fillTriangle(-16, -26, -8, -40, 0, -26);
-    g.fillTriangle(0, -26, 8, -40, 16, -26);
+    g.fillTriangle(-16, -26, -8, -42, 0, -26);
+    g.fillTriangle(0, -26, 8, -42, 16, -26);
+    g.lineStyle(1.4, 0x78350f, 1);
+    g.strokeTriangle(-16, -26, -8, -42, 0, -26);
+    g.strokeTriangle(0, -26, 8, -42, 16, -26);
 
-    // Expressive eyes
+    // Expressive eyes with bright specular catchlights
     g.fillStyle(0xffffff, 1);
-    g.fillCircle(-10, -8, 7);
-    g.fillCircle(10, -8, 7);
+    g.fillCircle(-10, -8, 7.2);
+    g.fillCircle(10, -8, 7.2);
     g.fillStyle(PALETTE.inkHex, 1);
-    g.fillCircle(-11, -8, 3.5);
-    g.fillCircle(9, -8, 3.5);
-
-    // Playful grin
+    g.fillCircle(-11, -8, 3.6);
+    g.fillCircle(9, -8, 3.6);
     g.fillStyle(0xffffff, 1);
-    g.fillRoundedRect(-12, 6, 24, 8, 4);
+    g.fillCircle(-12.2, -9.8, 1.4);
+    g.fillCircle(7.8, -9.8, 1.4);
+
+    // Hornbill beak or playful royal grin
+    if (kind === 'hornbill') {
+      g.fillStyle(0xfbbf24, 1);
+      g.fillTriangle(-6, -1, 6, -1, 0, 12);
+    } else {
+      g.fillStyle(0xffffff, 1);
+      g.fillRoundedRect(-12, 6, 24, 8, 4);
+      g.lineStyle(1.5, world.accentDarkHex, 0.5);
+      g.lineBetween(-4, 6, -4, 14);
+      g.lineBetween(4, 6, 4, 14);
+    }
     this.enemyContainer.add(g);
 
     const isBm = this.ctrl.lang === 'bm';
     this.enemyContainer.add(
       this.add
-        .text(0, -49, isBm ? world.bossNameBm : world.bossNameEn, {
+        .text(0, -50, isBm ? world.bossNameBm : world.bossNameEn, {
           fontFamily: FONT_BODY,
           fontSize: '10.5px',
           fontStyle: 'bold',
@@ -451,14 +550,18 @@ export class AdventurePlayScene extends Phaser.Scene {
     const stageH = 146;
     const isBm = this.ctrl.lang === 'bm';
 
-    // Stepping stone progress dots on the ground
+    // Glossy gem stepping stone progress dots on the ground
     this.stepDotsGfx.clear();
     for (let i = 0; i < ADVENTURE_TRAIL_STEPS; i++) {
       const x = 62 + i * 44;
       const y = stageY + stageH - 18;
       const cleared = i < this.adv.trailStep;
-      this.stepDotsGfx.fillStyle(cleared ? PALETTE.gold : 0xffffff, cleared ? 1 : 0.65);
+      this.stepDotsGfx.fillStyle(0x0f291e, 0.25);
+      this.stepDotsGfx.fillCircle(x, y + 2, 7.5);
+      this.stepDotsGfx.fillStyle(cleared ? PALETTE.gold : 0xffffff, cleared ? 1 : 0.72);
       this.stepDotsGfx.fillCircle(x, y, 7);
+      this.stepDotsGfx.fillStyle(0xffffff, 0.75);
+      this.stepDotsGfx.fillCircle(x - 2, y - 2, 2);
     }
 
     // Move Hero smoothly along trail
@@ -497,10 +600,7 @@ export class AdventurePlayScene extends Phaser.Scene {
     const isBm = this.ctrl.lang === 'bm';
 
     const bg = this.add.graphics();
-    bg.fillStyle(PALETTE.softSurface, 1);
-    bg.fillRoundedRect(-175, -42, 350, 84, 15);
-    bg.lineStyle(1.5, PALETTE.cardBorder, 1);
-    bg.strokeRoundedRect(-175, -42, 350, 84, 15);
+    drawGlossyCard(bg, -175, -42, 350, 84, 15, PALETTE.softSurface, PALETTE.cardBorder, 0.08);
     this.coachBar.add(bg);
 
     this.coachBar.add(
@@ -726,7 +826,10 @@ export class AdventurePlayScene extends Phaser.Scene {
   }
 
   private fireStarBolt(onImpact: () => void): void {
-    const bolt = this.add.image(this.heroContainer.x + 18, this.heroContainer.y - 4, 'px_star').setScale(1.3).setDepth(45);
+    const bolt = this.add
+      .image(this.heroContainer.x + 18, this.heroContainer.y - 4, 'px_star')
+      .setScale(1.3)
+      .setDepth(45);
     if (prefersReducedMotion()) {
       bolt.destroy();
       onImpact();
@@ -768,7 +871,6 @@ export class AdventurePlayScene extends Phaser.Scene {
         gameSfx.correct(outcome.streak, this.ctrl.muted);
       }
 
-      // Fire animated star bolt from Kira-Bot to Obstacle / Boss!
       this.fireStarBolt(() => {
         burstCelebration(
           this,
@@ -815,7 +917,6 @@ export class AdventurePlayScene extends Phaser.Scene {
     gameSfx.gentleHint(this.ctrl.muted);
     gentleShake(this, 110, 0.004);
 
-    // Flash cyan shield bubble on Kira-Bot
     this.shieldAura.setVisible(true).setAlpha(1);
     this.time.delayedCall(650, () => {
       if (this.shieldAura && this.shieldAura.scene) {

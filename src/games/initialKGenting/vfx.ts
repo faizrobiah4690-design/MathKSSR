@@ -53,25 +53,28 @@ export class VfxSystem {
   private readonly sparkPool: SparkParticle[] = [];
   private readonly sparkGeom = new THREE.BoxGeometry(0.11, 0.06, 0.42);
   private readonly sparkMatGold = new THREE.MeshBasicMaterial({
-    color: 0xffc845,
+    color: new THREE.Color(2.4, 1.65, 0.35),
     transparent: true,
     opacity: 0.95,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    toneMapped: false,
   });
   private readonly sparkMatCyan = new THREE.MeshBasicMaterial({
-    color: 0x38e8ff,
+    color: new THREE.Color(0.45, 2.1, 2.6),
     transparent: true,
     opacity: 0.95,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    toneMapped: false,
   });
   private readonly sparkMatGreen = new THREE.MeshBasicMaterial({
-    color: 0x4ade80,
+    color: new THREE.Color(0.55, 2.4, 1.0),
     transparent: true,
     opacity: 0.95,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    toneMapped: false,
   });
   private sparkCursor = 0;
   private sparkEmitAccum = 0;
@@ -147,9 +150,9 @@ export class VfxSystem {
     this.rainGeom.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
     this.rainMat = new THREE.PointsMaterial({
       color: 0xcbe3ff,
-      size: 0.22,
+      size: 0.2,
       transparent: true,
-      opacity: 0.58,
+      opacity: 0.44,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });

@@ -10,7 +10,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   chooseAiMove,
   createCongkakBoard,
@@ -52,49 +52,106 @@ export interface ArcadeGameProps {
 type GameMode = 'ai' | 'pvp';
 type SpeedMode = 'normal' | 'fast';
 
-const SEED_OFFSETS: readonly { cx: number; cy: number; fill: string }[] = [
-  { cx: 20, cy: 20, fill: 'var(--brand-primary)' },
-  { cx: 12, cy: 14, fill: 'var(--accent-amber)' },
-  { cx: 28, cy: 14, fill: 'var(--brand-strong)' },
-  { cx: 12, cy: 26, fill: 'var(--brand-strong)' },
-  { cx: 28, cy: 26, fill: 'var(--accent-amber)' },
-  { cx: 20, cy: 10, fill: 'var(--brand-primary)' },
-  { cx: 20, cy: 30, fill: 'var(--accent-amber)' },
-  { cx: 9, cy: 20, fill: 'var(--brand-primary)' },
-  { cx: 31, cy: 20, fill: 'var(--brand-strong)' },
+const MARBLE_STYLES: readonly {
+  cx: number;
+  cy: number;
+  light: string;
+  mid: string;
+  dark: string;
+  caustic: string;
+}[] = [
+  { cx: 20, cy: 20, light: '#6ee7b7', mid: '#059669', dark: '#064e3b', caustic: '#a7f3d0' },
+  { cx: 12, cy: 14, light: '#fcd34d', mid: '#d97706', dark: '#78350f', caustic: '#fef08a' },
+  { cx: 28, cy: 14, light: '#7dd3fc', mid: '#0284c7', dark: '#0c4a6e', caustic: '#bae6fd' },
+  { cx: 12, cy: 26, light: '#fca5a5', mid: '#dc2626', dark: '#7f1d1d', caustic: '#fecaca' },
+  { cx: 28, cy: 26, light: '#c4b5fd', mid: '#7c3aed', dark: '#4c1d95', caustic: '#ddd6fe' },
+  { cx: 20, cy: 10, light: '#5eead4', mid: '#0d9488', dark: '#134e4a', caustic: '#99f6e4' },
+  { cx: 20, cy: 30, light: '#fde047', mid: '#ca8a04', dark: '#713f12', caustic: '#fef9c3' },
+  { cx: 9, cy: 20, light: '#93c5fd', mid: '#2563eb', dark: '#1e3a8a', caustic: '#bfdbfe' },
+  { cx: 31, cy: 20, light: '#f9a8d4', mid: '#db2777', dark: '#831843', caustic: '#fbcfe8' },
 ];
 
 function SeedCluster({ count, compact }: { count: number; compact?: boolean }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const visible = Math.min(Math.max(0, count), 9);
-  const size = compact ? 24 : 38;
+  const size = compact ? 26 : 42;
+  const r = visible === 1 ? 6.2 : visible <= 4 ? 5.1 : 4.2;
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 40 40"
       aria-hidden="true"
-      className="shrink-0"
+      className="shrink-0 drop-shadow-[0_2px_2px_rgba(24,12,4,0.45)]"
     >
+      <defs>
+        {MARBLE_STYLES.slice(0, visible).map((m, idx) => (
+          <radialGradient key={idx} id={`guli-${uid}-${idx}`} cx="34%" cy="28%" r="72%">
+            <stop offset="0%" stopColor={m.light} />
+            <stop offset="48%" stopColor={m.mid} />
+            <stop offset="88%" stopColor={m.dark} />
+            <stop offset="100%" stopColor={m.dark} />
+          </radialGradient>
+        ))}
+      </defs>
       {visible === 0 ? (
         <circle
           cx="20"
           cy="20"
-          r="5"
+          r="5.5"
           fill="none"
-          stroke="var(--border-subtle)"
+          stroke="rgba(255,232,196,0.35)"
           strokeWidth="1.5"
-          strokeDasharray="2 3"
+          strokeDasharray="2.5 3"
         />
       ) : (
-        SEED_OFFSETS.slice(0, visible).map((dot, idx) => (
-          <circle
-            key={idx}
-            cx={dot.cx}
-            cy={dot.cy}
-            r={visible === 1 ? 5.2 : visible <= 4 ? 4.4 : 3.6}
-            fill={dot.fill}
-            opacity="0.95"
-          />
+        MARBLE_STYLES.slice(0, visible).map((dot, idx) => (
+          <g key={idx}>
+            {/* Contact shadow inside recessed bowl */}
+            <ellipse
+              cx={dot.cx + 0.6}
+              cy={dot.cy + r * 0.72}
+              rx={r * 0.78}
+              ry={r * 0.34}
+              fill="rgba(18,8,2,0.42)"
+            />
+            {/* Glossy glass marble body */}
+            <circle
+              cx={dot.cx}
+              cy={dot.cy}
+              r={r}
+              fill={`url(#guli-${uid}-${idx})`}
+              stroke="rgba(255,255,255,0.22)"
+              strokeWidth="0.6"
+            />
+            {/* Lower-right internal caustic reflection */}
+            <ellipse
+              cx={dot.cx + r * 0.24}
+              cy={dot.cy + r * 0.34}
+              rx={r * 0.32}
+              ry={r * 0.16}
+              fill={dot.caustic}
+              opacity="0.45"
+              transform={`rotate(-25 ${dot.cx + r * 0.24} ${dot.cy + r * 0.34})`}
+            />
+            {/* Crisp specular white catchlight */}
+            <ellipse
+              cx={dot.cx - r * 0.32}
+              cy={dot.cy - r * 0.34}
+              rx={r * 0.28}
+              ry={r * 0.18}
+              fill="#ffffff"
+              opacity="0.92"
+              transform={`rotate(-32 ${dot.cx - r * 0.32} ${dot.cy - r * 0.34})`}
+            />
+            <circle
+              cx={dot.cx - r * 0.1}
+              cy={dot.cy - r * 0.56}
+              r={r * 0.09}
+              fill="#ffffff"
+              opacity="0.7"
+            />
+          </g>
         ))
       )}
     </svg>
@@ -630,22 +687,32 @@ export function CongkakGame({
           disabled={!isPlayable}
           onClick={() => executeMove(idx, player)}
           aria-label={ariaLabel}
+          style={{
+            background: isHighlighted
+              ? 'radial-gradient(circle at 50% 42%, #7c4a21 0%, #4d290f 68%, #2e1606 100%)'
+              : isCaptureTarget
+                ? 'radial-gradient(circle at 50% 42%, #8b5a1e 0%, #57330d 68%, #311a05 100%)'
+                : 'radial-gradient(circle at 50% 38%, #5e3418 0%, #3d1e0b 65%, #241005 100%)',
+            boxShadow: isHighlighted
+              ? 'inset 0 6px 12px rgba(10,4,0,0.75), 0 0 0 2px rgba(251,191,36,0.7), 0 4px 10px rgba(0,0,0,0.35)'
+              : 'inset 0 6px 12px rgba(10,4,0,0.78), inset 0 -2px 5px rgba(245,190,120,0.18), 0 1px 0 rgba(255,220,170,0.28)',
+          }}
           className={`group relative flex w-full min-w-0 flex-col items-center justify-center rounded-2xl border-2 transition-transform sm:rounded-full sm:p-2 ${
             isSeven ? 'min-h-[54px] p-0.5 sm:min-h-[78px]' : 'min-h-[68px] p-1 sm:min-h-[88px]'
           } ${
             isHighlighted
-              ? 'scale-105 border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-[var(--shadow-md)]'
+              ? 'scale-105 border-[var(--brand-primary)]'
               : isCaptureTarget
-                ? 'scale-105 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] shadow-[var(--shadow-md)]'
+                ? 'scale-105 border-[var(--accent-amber)]'
                 : isPlayable
-                  ? 'cursor-pointer border-[var(--accent-amber)] bg-[var(--bg-surface)] hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] active:scale-95'
-                  : 'cursor-default border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-85'
+                  ? 'cursor-pointer border-[#d8a15c]/80 hover:-translate-y-0.5 hover:border-[#fde68a] active:scale-95'
+                  : 'cursor-default border-[#4a2610]/90 opacity-90'
           }`}
         >
           <SeedCluster count={count} compact={isSeven} />
           <span
-            className={`mt-0.5 font-display text-xs font-extrabold tabular-nums sm:text-sm ${
-              count > 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] opacity-60'
+            className={`mt-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-1.5 py-0.2 font-display text-[11px] font-extrabold tabular-nums shadow-sm sm:text-xs ${
+              count > 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] opacity-75'
             }`}
           >
             {count}
@@ -653,7 +720,7 @@ export function CongkakGame({
         </button>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1 text-[9px] font-bold tabular-nums text-[var(--text-secondary)]"
+          className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 rounded-full border border-[#d8a15c]/70 bg-[#2e1606] px-1.5 text-[9px] font-bold tabular-nums text-[#fde68a] shadow-sm"
         >
           {idx + 1}
         </span>
@@ -806,11 +873,25 @@ export function CongkakGame({
         </div>
       </div>
 
-      {/* Main Tactile Congkak Board */}
+      {/* Main Tactile Congkak Board — Carved Malaysian Merbau/Teak Wood */}
       <section
         aria-label={lang === 'bm' ? 'Papan Congkak Malaysia' : 'Malaysian Congkak Board'}
-        className="relative overflow-hidden rounded-[28px] border-2 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-2.5 shadow-[var(--shadow-md)] sm:p-5"
+        style={{
+          backgroundImage: [
+            'repeating-linear-gradient(92deg, rgba(255,208,145,0.06) 0px, rgba(255,208,145,0.06) 2px, transparent 2px, transparent 9px)',
+            'repeating-linear-gradient(180deg, rgba(35,14,4,0.12) 0px, rgba(35,14,4,0.12) 1px, transparent 1px, transparent 14px)',
+            'linear-gradient(155deg, #9a5b2c 0%, #7d431c 38%, #633112 72%, #4a220b 100%)',
+          ].join(','),
+          boxShadow:
+            'inset 0 2px 1px rgba(255,222,173,0.38), inset 0 -4px 8px rgba(24,9,2,0.55), 0 12px 26px rgba(18,8,2,0.28)',
+        }}
+        className="relative overflow-hidden rounded-[30px] border-[3px] border-[#c88d4b] p-2.5 sm:p-5"
       >
+        {/* Subtle carved gold border inlay */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-1.5 rounded-[24px] border border-[#f6d08e]/30"
+        />
         {/* Mobile Store Summary Strip */}
         <div className="mb-2.5 flex items-center justify-between gap-2 sm:hidden">
           <div
@@ -859,12 +940,18 @@ export function CongkakGame({
           {/* Left Store: Player 2 / Cikgu Kira */}
           <div
             aria-label={`${p2Label} ${lang === 'bm' ? 'Rumah' : 'Store'}: ${board.p2Store}`}
-            className={`hidden w-24 shrink-0 flex-col items-center justify-between rounded-[2.5rem] border-2 px-2 py-4 transition-transform sm:flex md:w-28 ${
+            style={{
+              background:
+                'radial-gradient(ellipse at 50% 35%, #5c3317 0%, #3b1d0a 68%, #220e04 100%)',
+              boxShadow:
+                'inset 0 8px 18px rgba(8,3,0,0.82), inset 0 -2px 6px rgba(250,204,132,0.2), 0 1px 0 rgba(255,224,178,0.28)',
+            }}
+            className={`hidden w-24 shrink-0 flex-col items-center justify-between rounded-[2.75rem] border-2 px-2 py-4 transition-transform sm:flex md:w-28 ${
               isTargetEqual(activeTarget, { kind: 'p2Store' })
-                ? 'scale-105 border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-[var(--shadow-md)]'
+                ? 'scale-105 border-[#fde68a]'
                 : board.currentPlayer === 2 && !board.gameOver
-                  ? 'border-[var(--brand-primary)] bg-[var(--bg-surface)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+                  ? 'border-[var(--brand-primary)]'
+                  : 'border-[#b97e3e]/75'
             }`}
           >
             {mode === 'ai' ? (
@@ -872,28 +959,35 @@ export function CongkakGame({
             ) : (
               <PlayerAvatar avatarId="kancil" size={38} mood={board.currentPlayer === 2 ? 'cheer' : 'think'} />
             )}
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex flex-col items-center gap-1.5">
               <SeedCluster count={board.p2Store} />
-              <span className="font-display text-3xl font-extrabold tabular-nums text-[var(--text-primary)]">
+              <span className="inline-flex min-w-[44px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-2.5 py-0.5 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)] shadow-sm">
                 {board.p2Store}
               </span>
             </div>
-            <span className="text-center text-[11px] font-bold leading-tight text-[var(--text-secondary)]">
+            <span className="rounded-full bg-black/30 px-2 py-0.5 text-center text-[11px] font-bold leading-tight text-[#fef3c7]">
               {p2Label}
             </span>
           </div>
 
           {/* Center Kampung Rows */}
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1.5 sm:gap-3 sm:rounded-[28px] sm:p-4">
+          <div
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(58,28,10,0.42) 0%, rgba(44,20,7,0.34) 50%, rgba(58,28,10,0.46) 100%)',
+              boxShadow: 'inset 0 2px 6px rgba(15,6,1,0.48), 0 1px 0 rgba(255,220,170,0.2)',
+            }}
+            className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-[22px] border border-[#c88d4b]/45 p-1.5 sm:gap-3 sm:rounded-[28px] sm:p-4"
+          >
             {/* Top Row: Player 2 (moves right-to-left) */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-[#fde68a]">
                 <span className="inline-flex items-center gap-1">
-                  <ChevronLeft aria-hidden="true" className="h-3 w-3 text-[var(--accent-amber)]" />
+                  <ChevronLeft aria-hidden="true" className="h-3 w-3 text-[#fbbf24]" />
                   {lang === 'bm' ? `Arah ${p2Label}` : `${p2Label} flow`}
                 </span>
                 {board.currentPlayer === 2 && !board.gameOver && (
-                  <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[var(--brand-strong)]">
+                  <span className="rounded-full bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[var(--brand-strong)] shadow-sm">
                     {lang === 'bm' ? 'Aktif' : 'Active'}
                   </span>
                 )}
@@ -910,11 +1004,11 @@ export function CongkakGame({
 
             {/* Subtle carved divider */}
             <div className="flex items-center gap-2 px-1" aria-hidden="true">
-              <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#f6d08e]/55 to-transparent" />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#fde68a]/90">
                 {lang === 'bm' ? 'Lawan Arah Jam' : 'Counter-Clockwise'}
               </span>
-              <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#f6d08e]/55 to-transparent" />
             </div>
 
             {/* Bottom Row: Player 1 (moves left-to-right) */}
@@ -927,9 +1021,9 @@ export function CongkakGame({
               >
                 {board.p1Holes.map((count, idx) => renderHole(1, idx, count))}
               </div>
-              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-[#fde68a]">
                 {board.currentPlayer === 1 && !board.gameOver ? (
-                  <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[var(--brand-strong)]">
+                  <span className="rounded-full bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[var(--brand-strong)] shadow-sm">
                     {lang === 'bm' ? 'Giliran Anda' : 'Your Turn'}
                   </span>
                 ) : (
@@ -937,7 +1031,7 @@ export function CongkakGame({
                 )}
                 <span className="inline-flex items-center gap-1">
                   {lang === 'bm' ? `Arah ${p1Label}` : `${p1Label} flow`}
-                  <ChevronRight aria-hidden="true" className="h-3 w-3 text-[var(--brand-primary)]" />
+                  <ChevronRight aria-hidden="true" className="h-3 w-3 text-[#6ee7b7]" />
                 </span>
               </div>
             </div>
@@ -946,12 +1040,18 @@ export function CongkakGame({
           {/* Right Store: Player 1 */}
           <div
             aria-label={`${p1Label} ${lang === 'bm' ? 'Rumah' : 'Store'}: ${board.p1Store}`}
-            className={`hidden w-24 shrink-0 flex-col items-center justify-between rounded-[2.5rem] border-2 px-2 py-4 transition-transform sm:flex md:w-28 ${
+            style={{
+              background:
+                'radial-gradient(ellipse at 50% 35%, #5c3317 0%, #3b1d0a 68%, #220e04 100%)',
+              boxShadow:
+                'inset 0 8px 18px rgba(8,3,0,0.82), inset 0 -2px 6px rgba(250,204,132,0.2), 0 1px 0 rgba(255,224,178,0.28)',
+            }}
+            className={`hidden w-24 shrink-0 flex-col items-center justify-between rounded-[2.75rem] border-2 px-2 py-4 transition-transform sm:flex md:w-28 ${
               isTargetEqual(activeTarget, { kind: 'p1Store' })
-                ? 'scale-105 border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-[var(--shadow-md)]'
+                ? 'scale-105 border-[#fde68a]'
                 : board.currentPlayer === 1 && !board.gameOver
-                  ? 'border-[var(--brand-primary)] bg-[var(--bg-surface)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+                  ? 'border-[var(--brand-primary)]'
+                  : 'border-[#b97e3e]/75'
             }`}
           >
             <PlayerAvatar
@@ -959,13 +1059,13 @@ export function CongkakGame({
               size={38}
               mood={board.currentPlayer === 1 ? 'cheer' : 'think'}
             />
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex flex-col items-center gap-1.5">
               <SeedCluster count={board.p1Store} />
-              <span className="font-display text-3xl font-extrabold tabular-nums text-[var(--text-primary)]">
+              <span className="inline-flex min-w-[44px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-2.5 py-0.5 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)] shadow-sm">
                 {board.p1Store}
               </span>
             </div>
-            <span className="text-center text-[11px] font-bold leading-tight text-[var(--text-secondary)]">
+            <span className="rounded-full bg-black/30 px-2 py-0.5 text-center text-[11px] font-bold leading-tight text-[#fef3c7]">
               {p1Label}
             </span>
           </div>

@@ -2,50 +2,138 @@ import Phaser from 'phaser';
 import { FONT_BODY, FONT_DISPLAY, PALETTE, prefersReducedMotion } from './theme';
 import type { VisualHint } from './types';
 
+function makeTex(
+  scene: Phaser.Scene,
+  key: string,
+  w: number,
+  h: number,
+  draw: (ctx: CanvasRenderingContext2D) => void
+): void {
+  if (scene.textures.exists(key)) return;
+  const tex = scene.textures.createCanvas(key, w, h);
+  if (!tex) return;
+  const ctx = tex.getContext();
+  if (!ctx) return;
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  draw(ctx);
+  ctx.restore();
+  tex.refresh();
+}
+
 /**
- * Generates crisp, zero-asset procedural pixel-art textures once per Phaser instance.
- * Keeps RAM minimal (< 32 KB GPU memory) and removes any external PNG loading failures.
+ * Generates crisp, zero-asset illustrated Canvas 2D VFX textures once per Phaser instance.
+ * Features faceted golden stars, radiant 4-point diamond sparks, glossy confetti, and soft shadows.
  */
 export function ensureProceduralTextures(scene: Phaser.Scene): void {
-  if (!scene.textures.exists('px_star')) {
-    const g = scene.make.graphics({ x: 0, y: 0 });
-    g.fillStyle(0xfbbf24, 1);
-    const px = [
-      '....11....',
-      '....11....',
-      '...1111...',
-      '1111111111',
-      '.11111111.',
-      '..111111..',
-      '..111111..',
-      '.111..111.',
-      '11......11',
-    ];
-    px.forEach((row, r) => {
-      for (let c = 0; c < row.length; c++) {
-        if (row[c] === '1') g.fillRect(c * 2, r * 2, 2, 2);
-      }
+  // Faceted gleaming golden star medal (22×22)
+  makeTex(scene, 'px_star', 22, 22, (ctx) => {
+    const cx = 11;
+    const cy = 11.2;
+    const outerR = 9.5;
+    const innerR = 4.5;
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < 10; i += 1) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? outerR : innerR;
+      pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+    }
+    for (let i = 0; i < 10; i += 1) {
+      const p1 = pts[i]!;
+      const p2 = pts[(i + 1) % 10]!;
+      const lit = i === 0 || i === 1 || i === 8 || i === 9 || i === 2;
+      ctx.fillStyle = lit
+        ? i % 2 === 0
+          ? '#FEF08A'
+          : '#FACC15'
+        : i % 2 === 0
+          ? '#F59E0B'
+          : '#D97706';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#92400E';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
     });
-    g.generateTexture('px_star', 20, 18);
-    g.destroy();
-  }
+    ctx.closePath();
+    ctx.stroke();
+    // Specular glint
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(cx - 2.4, cy - 2.6, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  });
 
-  if (!scene.textures.exists('px_spark')) {
-    const g = scene.make.graphics({ x: 0, y: 0 });
-    g.fillStyle(0xffffff, 1);
-    g.fillRect(4, 0, 4, 12);
-    g.fillRect(0, 4, 12, 4);
-    g.generateTexture('px_spark', 12, 12);
-    g.destroy();
-  }
+  // Radiant 4-point diamond spark (16×16)
+  makeTex(scene, 'px_spark', 16, 16, (ctx) => {
+    const halo = ctx.createRadialGradient(8, 8, 1, 8, 8, 7.8);
+    halo.addColorStop(0, 'rgba(255,255,255,0.95)');
+    halo.addColorStop(0.5, 'rgba(255,255,255,0.4)');
+    halo.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 16, 16);
 
-  if (!scene.textures.exists('px_dot')) {
-    const g = scene.make.graphics({ x: 0, y: 0 });
-    g.fillStyle(0xffffff, 1);
-    g.fillRoundedRect(0, 0, 8, 8, 3);
-    g.generateTexture('px_dot', 8, 8);
-    g.destroy();
-  }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(8, 0.5);
+    ctx.lineTo(10, 6);
+    ctx.lineTo(15.5, 8);
+    ctx.lineTo(10, 10);
+    ctx.lineTo(8, 15.5);
+    ctx.lineTo(6, 10);
+    ctx.lineTo(0.5, 8);
+    ctx.lineTo(6, 6);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Glossy soft-shaded orb confetti (10×10)
+  makeTex(scene, 'px_dot', 10, 10, (ctx) => {
+    const g = ctx.createRadialGradient(3.5, 3.5, 0.6, 5, 5, 4.8);
+    g.addColorStop(0, '#FFFFFF');
+    g.addColorStop(0.65, '#F8FAFC');
+    g.addColorStop(1, 'rgba(226,232,240,0.85)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(5, 5, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Angled glossy ribbon confetti (12×7)
+  makeTex(scene, 'px_confetti', 12, 7, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 12, 7);
+    g.addColorStop(0, '#FFFFFF');
+    g.addColorStop(0.5, '#F1F5F9');
+    g.addColorStop(1, '#CBD5E1');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(2, 0);
+    ctx.lineTo(12, 1.5);
+    ctx.lineTo(10, 7);
+    ctx.lineTo(0, 5.5);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Soft feathered radial grounded contact shadow (48×14)
+  makeTex(scene, 'shadow_ellipse', 48, 14, (ctx) => {
+    const sg = ctx.createRadialGradient(24, 7, 2, 24, 7, 23);
+    sg.addColorStop(0, 'rgba(15, 41, 30, 0.36)');
+    sg.addColorStop(0.6, 'rgba(15, 41, 30, 0.16)');
+    sg.addColorStop(1, 'rgba(15, 41, 30, 0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.ellipse(24, 7, 23, 6.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }
 
 export function burstCelebration(
@@ -66,25 +154,47 @@ export function burstCelebration(
 
   const tints = [0xfbbf24, 0x10b981, 0x38bdf8, 0xf43f5e, 0xa855f7];
 
-  const emitter = scene.add.particles(x, y, intensity === 'normal' ? 'px_spark' : 'px_star', {
-    speed: { min: 70, max: intensity === 'victory' ? 240 : 180 },
-    angle: { min: 200, max: 340 },
-    gravityY: 280,
-    scale: { start: intensity === 'victory' ? 1.15 : 0.9, end: 0.1 },
+  const primaryTex = intensity === 'normal' ? 'px_spark' : 'px_star';
+  const emitter = scene.add.particles(x, y, primaryTex, {
+    speed: { min: 75, max: intensity === 'victory' ? 245 : 185 },
+    angle: { min: 195, max: 345 },
+    gravityY: 270,
+    scale: { start: intensity === 'victory' ? 1.08 : 0.88, end: 0.1 },
     alpha: { start: 1, end: 0 },
-    lifespan: { min: 450, max: 780 },
-    rotate: { min: -140, max: 140 },
+    lifespan: { min: 480, max: 820 },
+    rotate: { min: -180, max: 180 },
     tint: tints,
-    maxAliveParticles: 28,
+    maxAliveParticles: 32,
     emitting: false,
   });
-
   emitter.setDepth(50);
   emitter.explode(count, 0, 0);
 
-  scene.time.delayedCall(900, () => {
+  // Add lush angled confetti layer on combo/victory bursts
+  let confettiEmitter: Phaser.GameObjects.Particles.ParticleEmitter | undefined;
+  if (!reduced && intensity !== 'normal') {
+    confettiEmitter = scene.add.particles(x, y, 'px_confetti', {
+      speed: { min: 90, max: intensity === 'victory' ? 260 : 190 },
+      angle: { min: 210, max: 330 },
+      gravityY: 320,
+      scale: { start: 1.0, end: 0.4 },
+      alpha: { start: 1, end: 0 },
+      lifespan: { min: 520, max: 880 },
+      rotate: { min: -280, max: 280 },
+      tint: tints,
+      maxAliveParticles: 20,
+      emitting: false,
+    });
+    confettiEmitter.setDepth(49);
+    confettiEmitter.explode(intensity === 'victory' ? 14 : 8, 0, 0);
+  }
+
+  scene.time.delayedCall(960, () => {
     if (emitter && emitter.scene) {
       emitter.destroy();
+    }
+    if (confettiEmitter && confettiEmitter.scene) {
+      confettiEmitter.destroy();
     }
   });
 }
@@ -126,7 +236,7 @@ export function gentleShake(scene: Phaser.Scene, duration = 115, intensity = 0.0
 }
 
 /**
- * Draws a crisp, child-friendly KSSR visual hint diagram inside a bounded box.
+ * Draws a crisp, child-friendly KSSR visual hint diagram inside a glossy bounded box.
  * Supports Tambah (blocks/tens), Tolak (cross-out blocks), Darab (array grid), and Bahagi (equal groups).
  */
 export function drawVisualHintBoard(
@@ -140,9 +250,16 @@ export function drawVisualHintBoard(
   container.removeAll(true);
 
   const bg = scene.add.graphics();
+  // Soft elevation shadow
+  bg.fillStyle(0x78350f, 0.14);
+  bg.fillRoundedRect(-boxW / 2, -boxH / 2 + 4, boxW, boxH, 16);
+  // Warm amber body
   bg.fillStyle(PALETTE.amberSoft, 1);
   bg.fillRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 16);
-  bg.lineStyle(2, PALETTE.amber, 0.85);
+  // Glossy top sheen
+  bg.fillStyle(0xffffff, 0.45);
+  bg.fillRoundedRect(-boxW / 2 + 3, -boxH / 2 + 2, boxW - 6, 20, 12);
+  bg.lineStyle(2, PALETTE.amber, 0.9);
   bg.strokeRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 16);
   container.add(bg);
 
@@ -187,7 +304,6 @@ function drawAdditionBlocks(
   centerY: number
 ): void {
   if (a <= 20 && b <= 20) {
-    // Concrete dot groups for early years
     drawDotCluster(g, -boxW * 0.24, centerY - 2, a, PALETTE.emerald);
     const plus = scene.add
       .text(0, centerY - 2, '+', {
@@ -202,7 +318,6 @@ function drawAdditionBlocks(
     return;
   }
 
-  // Place-value pill breakdown for larger numbers
   const tensA = Math.floor(a / 10) * 10;
   const onesA = a % 10;
   const tensB = Math.floor(b / 10) * 10;
@@ -262,6 +377,8 @@ function drawSubtractionBlocks(
       if (i < remain) {
         g.fillStyle(PALETTE.emerald, 1);
         g.fillCircle(x, y, 6);
+        g.fillStyle(0xffffff, 0.35);
+        g.fillCircle(x - 1.8, y - 1.8, 1.8);
       } else {
         g.fillStyle(PALETTE.coral, 0.25);
         g.fillCircle(x, y, 6);
@@ -273,7 +390,6 @@ function drawSubtractionBlocks(
     return;
   }
 
-  // Number-line jump hint for larger subtraction
   const lineW = boxW - 56;
   const leftX = -lineW / 2;
   const rightX = lineW / 2;
@@ -284,7 +400,6 @@ function drawSubtractionBlocks(
   g.fillStyle(PALETTE.emerald, 1);
   g.fillCircle(leftX, centerY + 12, 5);
 
-  // Jump arc
   g.lineStyle(2, PALETTE.coral, 0.9);
   g.beginPath();
   g.arc(0, centerY + 12, lineW / 2, Math.PI, Math.PI * 2, false);
@@ -340,9 +455,13 @@ function drawMultiplicationGrid(
 
   for (let r = 0; r < rows; r++) {
     const color = r % 2 === 0 ? PALETTE.emerald : PALETTE.sky;
-    g.fillStyle(color, 1);
     for (let c = 0; c < cols; c++) {
-      g.fillCircle(startX + c * stepX, startY + r * stepY, radius);
+      const x = startX + c * stepX;
+      const y = startY + r * stepY;
+      g.fillStyle(color, 1);
+      g.fillCircle(x, y, radius);
+      g.fillStyle(0xffffff, 0.35);
+      g.fillCircle(x - radius * 0.3, y - radius * 0.3, radius * 0.32);
     }
   }
 }
@@ -373,13 +492,20 @@ function drawDivisionGroups(
 
     container.add(
       scene.add
-        .text(x + boxW / 2, centerY, perGroup <= 9 ? '●'.repeat(Math.min(perGroup, 3)) + (perGroup > 3 ? `\n(${perGroup})` : '') : `${perGroup}`, {
-          fontFamily: FONT_BODY,
-          fontSize: '11px',
-          fontStyle: 'bold',
-          color: '#5B21B6',
-          align: 'center',
-        })
+        .text(
+          x + boxW / 2,
+          centerY,
+          perGroup <= 9
+            ? '●'.repeat(Math.min(perGroup, 3)) + (perGroup > 3 ? `\n(${perGroup})` : '')
+            : `${perGroup}`,
+          {
+            fontFamily: FONT_BODY,
+            fontSize: '11px',
+            fontStyle: 'bold',
+            color: '#5B21B6',
+            align: 'center',
+          }
+        )
         .setOrigin(0.5)
     );
   }
@@ -397,10 +523,14 @@ function drawDotCluster(
   const gap = 12;
   const startX = cx - ((cols - 1) * gap) / 2;
   const startY = cy - ((rows - 1) * gap) / 2;
-  g.fillStyle(color, 1);
   for (let i = 0; i < count; i++) {
     const r = Math.floor(i / cols);
     const c = i % cols;
-    g.fillCircle(startX + c * gap, startY + r * gap, 4.2);
+    const x = startX + c * gap;
+    const y = startY + r * gap;
+    g.fillStyle(color, 1);
+    g.fillCircle(x, y, 4.4);
+    g.fillStyle(0xffffff, 0.35);
+    g.fillCircle(x - 1.3, y - 1.3, 1.4);
   }
 }

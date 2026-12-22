@@ -397,14 +397,31 @@ export const NumberLineJumpEngine: React.FC<EngineComponentProps> = ({
           role="img"
           aria-label={lang === 'bm' ? 'Garis nombor interaktif' : 'Interactive number line'}
         >
-          {/* Base line */}
-          <line
-            x1={padX}
-            y1={lineY}
-            x2={svgW - padX}
-            y2={lineY}
-            stroke="var(--text-secondary)"
-            strokeWidth={2.5}
+          <defs>
+            <linearGradient id="nl-rail" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--border-subtle)" />
+              <stop offset="50%" stopColor="var(--text-secondary)" />
+              <stop offset="100%" stopColor="var(--border-subtle)" />
+            </linearGradient>
+            <radialGradient id="nl-bead" cx="35%" cy="28%" r="70%">
+              <stop offset="0%" stopColor="#5eead4" />
+              <stop offset="55%" stopColor="#0d9488" />
+              <stop offset="100%" stopColor="#115e59" />
+            </radialGradient>
+            <radialGradient id="nl-bead-err" cx="35%" cy="28%" r="70%">
+              <stop offset="0%" stopColor="#fca5a5" />
+              <stop offset="55%" stopColor="#dc2626" />
+              <stop offset="100%" stopColor="#7f1d1d" />
+            </radialGradient>
+          </defs>
+          {/* Base rail */}
+          <rect
+            x={padX - 6}
+            y={lineY - 2.5}
+            width={svgW - padX * 2 + 12}
+            height={5}
+            rx={2.5}
+            fill="url(#nl-rail)"
           />
           {/* Ticks */}
           {ticks.map((v) => {
@@ -465,23 +482,25 @@ export const NumberLineJumpEngine: React.FC<EngineComponentProps> = ({
             strokeWidth={2.5}
           />
 
-          {/* Current frog marker */}
+          {/* Current glossy marker bead */}
+          <ellipse cx={xFor(pos)} cy={lineY + 11} rx={9} ry={3} fill="rgba(15,23,42,0.18)" />
           <circle
             cx={xFor(pos)}
             cy={lineY}
-            r={10}
-            fill={checked && pos !== data.target ? 'var(--danger)' : 'var(--brand-primary)'}
+            r={11}
+            fill={checked && pos !== data.target ? 'url(#nl-bead-err)' : 'url(#nl-bead)'}
+            stroke={checked && pos !== data.target ? '#7f1d1d' : '#134e4a'}
+            strokeWidth={1.6}
           />
-          <text
-            x={xFor(pos)}
-            y={lineY + 4}
-            textAnchor="middle"
-            fontSize="10"
-            fontWeight="700"
-            fill="#FFFFFF"
-          >
-            ●
-          </text>
+          <ellipse
+            cx={xFor(pos) - 3.2}
+            cy={lineY - 3.5}
+            rx={3.4}
+            ry={2}
+            fill="#ffffff"
+            opacity="0.72"
+            transform={`rotate(-28 ${xFor(pos) - 3.2} ${lineY - 3.5})`}
+          />
         </svg>
 
         <div className="mt-2 flex items-center justify-between text-sm px-1">
@@ -657,7 +676,7 @@ export const BuildTheNumberEngine: React.FC<EngineComponentProps> = ({
           <BlockCol
             label={lang === 'bm' ? 'Ribu (1000)' : 'Thous (1000)'}
             count={thousands}
-            dotClass="bg-[var(--accent-amber)]"
+            variant="thousand"
             disabled={disabled || checked}
             onAdd={() => setThousands((v) => v + 1)}
             onSub={() => setThousands((v) => Math.max(0, v - 1))}
@@ -667,7 +686,7 @@ export const BuildTheNumberEngine: React.FC<EngineComponentProps> = ({
           <BlockCol
             label={lang === 'bm' ? 'Ratus (100)' : 'Hund (100)'}
             count={hundreds}
-            dotClass="bg-[var(--brand-strong)]"
+            variant="hundred"
             disabled={disabled || checked}
             onAdd={() => setHundreds((v) => v + 1)}
             onSub={() => setHundreds((v) => Math.max(0, v - 1))}
@@ -676,7 +695,7 @@ export const BuildTheNumberEngine: React.FC<EngineComponentProps> = ({
         <BlockCol
           label={lang === 'bm' ? 'Puluh (10)' : 'Tens (10)'}
           count={tens}
-          dotClass="bg-[var(--brand-primary)]"
+          variant="ten"
           disabled={disabled || checked}
           onAdd={() => setTens((v) => v + 1)}
           onSub={() => setTens((v) => Math.max(0, v - 1))}
@@ -684,7 +703,7 @@ export const BuildTheNumberEngine: React.FC<EngineComponentProps> = ({
         <BlockCol
           label={lang === 'bm' ? 'Sa (1)' : 'Ones (1)'}
           count={ones}
-          dotClass="bg-[var(--accent-amber)]"
+          variant="one"
           disabled={disabled || checked}
           onAdd={() => setOnes((v) => v + 1)}
           onSub={() => setOnes((v) => Math.max(0, v - 1))}
@@ -740,24 +759,67 @@ export const BuildTheNumberEngine: React.FC<EngineComponentProps> = ({
   );
 };
 
+type BaseTenVariant = 'thousand' | 'hundred' | 'ten' | 'one';
+
+const BaseTenBlockSvg: React.FC<{ variant: BaseTenVariant }> = ({ variant }) => {
+  if (variant === 'thousand') {
+    return (
+      <svg viewBox="0 0 26 26" className="h-6 w-6 shrink-0 drop-shadow-[0_1px_1px_rgba(15,23,42,0.22)]" aria-hidden="true">
+        <polygon points="13,2 24,7.5 13,13 2,7.5" fill="#fde68a" stroke="#78350f" strokeWidth="1" strokeLinejoin="round" />
+        <polygon points="2,7.5 13,13 13,24 2,18.5" fill="#f59e0b" stroke="#78350f" strokeWidth="1" strokeLinejoin="round" />
+        <polygon points="24,7.5 13,13 13,24 24,18.5" fill="#b45309" stroke="#78350f" strokeWidth="1" strokeLinejoin="round" />
+        <line x1="7.5" y1="4.75" x2="18.5" y2="10.25" stroke="#92400e" strokeWidth="0.6" opacity="0.55" />
+        <line x1="18.5" y1="4.75" x2="7.5" y2="10.25" stroke="#92400e" strokeWidth="0.6" opacity="0.55" />
+      </svg>
+    );
+  }
+  if (variant === 'hundred') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 drop-shadow-[0_1px_1px_rgba(15,23,42,0.2)]" aria-hidden="true">
+        <polygon points="4,2 22,2 20,4 2,4" fill="#99f6e4" stroke="#134e4a" strokeWidth="0.8" strokeLinejoin="round" />
+        <rect x="2" y="4" width="18" height="18" rx="1" fill="#0d9488" stroke="#134e4a" strokeWidth="0.9" />
+        <polygon points="20,4 22,2 22,20 20,22" fill="#115e59" stroke="#134e4a" strokeWidth="0.8" strokeLinejoin="round" />
+        <path d="M6.5 4V22M11 4V22M15.5 4V22M2 8.5H20M2 13H20M2 17.5H20" stroke="#ccfbf1" strokeWidth="0.6" opacity="0.55" />
+      </svg>
+    );
+  }
+  if (variant === 'ten') {
+    return (
+      <svg viewBox="0 0 12 24" className="h-6 w-3 shrink-0 drop-shadow-[0_1px_1px_rgba(15,23,42,0.2)]" aria-hidden="true">
+        <rect x="1.5" y="2" width="7" height="20" rx="1" fill="#10b981" stroke="#064e3b" strokeWidth="0.9" />
+        <polygon points="8.5,2 10.5,1 10.5,20 8.5,22" fill="#047857" stroke="#064e3b" strokeWidth="0.7" strokeLinejoin="round" />
+        <polygon points="1.5,2 3.5,1 10.5,1 8.5,2" fill="#a7f3d0" stroke="#064e3b" strokeWidth="0.7" strokeLinejoin="round" />
+        <path d="M1.5 6H8.5M1.5 10H8.5M1.5 14H8.5M1.5 18H8.5" stroke="#d1fae5" strokeWidth="0.65" opacity="0.75" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 drop-shadow-[0_1px_1px_rgba(15,23,42,0.18)]" aria-hidden="true">
+      <polygon points="8,1.5 14.5,4.8 8,8 1.5,4.8" fill="#fef08a" stroke="#78350f" strokeWidth="0.8" strokeLinejoin="round" />
+      <polygon points="1.5,4.8 8,8 8,14.5 1.5,11.2" fill="#f59e0b" stroke="#78350f" strokeWidth="0.8" strokeLinejoin="round" />
+      <polygon points="14.5,4.8 8,8 8,14.5 14.5,11.2" fill="#b45309" stroke="#78350f" strokeWidth="0.8" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
 interface BlockColProps {
   label: string;
   count: number;
-  dotClass: string;
+  variant: BaseTenVariant;
   disabled: boolean;
   onAdd: () => void;
   onSub: () => void;
 }
 
-const BlockCol: React.FC<BlockColProps> = ({ label, count, dotClass, disabled, onAdd, onSub }) => (
-  <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 flex flex-col justify-between">
+const BlockCol: React.FC<BlockColProps> = ({ label, count, variant, disabled, onAdd, onSub }) => (
+  <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 flex flex-col justify-between shadow-[var(--shadow-sm)]">
     <div className="flex items-center justify-between mb-2">
       <span className="text-xs font-bold text-[var(--text-secondary)]">{label}</span>
       <span className="text-lg font-bold tabular-nums text-[var(--text-primary)]">{count}</span>
     </div>
-    <div className="flex flex-wrap gap-1 min-h-[38px] mb-2 content-start">
+    <div className="flex flex-wrap items-end gap-1 min-h-[42px] mb-2 content-start rounded-xl bg-[var(--bg-subtle)]/65 p-1.5">
       {Array.from({ length: Math.min(count, 16) }).map((_, i) => (
-        <span key={i} className={`inline-block h-3.5 w-3.5 rounded-sm ${dotClass}`} />
+        <BaseTenBlockSvg key={i} variant={variant} />
       ))}
       {count > 16 && (
         <span className="text-[11px] font-bold text-[var(--text-secondary)]">+{count - 16}</span>

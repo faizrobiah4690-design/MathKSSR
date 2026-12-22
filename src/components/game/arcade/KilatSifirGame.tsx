@@ -470,11 +470,35 @@ export function KilatSifirGame({
             <span
               className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 transition-transform ${
                 multiplier >= 2
-                  ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                  ? 'border-[#d97706] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] shadow-[0_2px_8px_rgba(217,119,6,0.22)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
               }`}
             >
-              <Flame aria-hidden="true" className="h-3.5 w-3.5" />
+              {multiplier >= 2 ? (
+                <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="kilat-streak-gold" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fef08a" />
+                      <stop offset="50%" stopColor="#f59e0b" />
+                      <stop offset="100%" stopColor="#b45309" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M11.2 1.5C11.5 5 15.5 6.8 15.5 11.2c0 3.3-2.5 6-5.5 6s-5.5-2.6-5.5-5.8c0-2.3 1.4-4 2.5-5.1-.2 1.6.4 2.5 1.3 2.8-.2-2.7 1.1-5.6 2.9-7.6Z"
+                    fill="url(#kilat-streak-gold)"
+                    stroke="#78350f"
+                    strokeWidth="1"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M10.4 9.2c.8 1.2 2.1 2 2.1 3.7 0 1.4-1.1 2.4-2.5 2.4s-2.4-1-2.4-2.3c0-1.2.8-2.2 1.4-2.9.2.6.6 1 1.1 1 .1-.7.2-1.3.3-1.9Z"
+                    fill="#fef9c3"
+                    opacity="0.9"
+                  />
+                </svg>
+              ) : (
+                <Flame aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
               <span>x{multiplier}</span>
             </span>
           </div>
@@ -496,10 +520,16 @@ export function KilatSifirGame({
           />
         </div>
 
-        {/* Question Card */}
+        {/* Elevated Glossy Arcade Question Card */}
         <div
           key={currentQuestion.id}
-          className="quest-playmat quest-pop rounded-2xl border border-[var(--border-subtle)] p-5 text-center sm:p-7"
+          style={{
+            backgroundImage:
+              'linear-gradient(160deg, var(--bg-surface) 0%, var(--bg-subtle) 100%)',
+            boxShadow:
+              'inset 0 1.5px 0 rgba(255,255,255,0.45), 0 8px 20px rgba(15,23,42,0.1)',
+          }}
+          className="quest-playmat quest-pop rounded-2xl border-2 border-[var(--border-subtle)] p-5 text-center sm:p-7"
         >
           <div className="mb-3 flex items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-bold text-[var(--brand-strong)]">
@@ -571,8 +601,13 @@ export function KilatSifirGame({
                 type="button"
                 disabled={tileDisabled}
                 onClick={() => handleAnswer(idx)}
-                style={{ backgroundColor: bgColor, color: textColor }}
-                className={`quest-btn-3d relative flex min-h-[68px] min-w-0 items-center justify-center rounded-2xl border px-4 py-3 font-display text-2xl font-extrabold tabular-nums disabled:cursor-default sm:min-h-[76px] sm:text-3xl ${borderClass} ${
+                style={{
+                  backgroundColor: bgColor,
+                  color: textColor,
+                  boxShadow:
+                    'inset 0 1.5px 0 rgba(255,255,255,0.38), 0 4px 10px rgba(15,23,42,0.08)',
+                }}
+                className={`quest-btn-3d relative flex min-h-[68px] min-w-0 items-center justify-center rounded-2xl border-2 border-b-[4px] px-4 py-3 font-display text-2xl font-extrabold tabular-nums transition-transform hover:-translate-y-0.5 disabled:cursor-default sm:min-h-[76px] sm:text-3xl ${borderClass} ${
                   showWrong ? 'quest-nudge opacity-60 line-through' : ''
                 }`}
               >

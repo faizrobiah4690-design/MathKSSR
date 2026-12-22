@@ -7,7 +7,7 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   BATU_SEREMBAN_STAGES,
   type BatuSerembanStage,
@@ -50,10 +50,10 @@ interface StoneVisual {
 }
 
 const GROUND_STONE_PALETTES = [
-  { fill: 'var(--brand-primary)', stroke: 'var(--brand-strong)', accent: 'var(--brand-soft)' },
-  { fill: 'var(--accent-amber)', stroke: 'var(--text-primary)', accent: 'var(--accent-amber-soft)' },
-  { fill: 'var(--brand-strong)', stroke: 'var(--brand-primary)', accent: 'var(--brand-soft)' },
-  { fill: 'var(--accent-amber-soft)', stroke: 'var(--accent-amber)', accent: 'var(--brand-primary)' },
+  { fill: '#0f766e', stroke: '#134e4a', accent: '#99f6e4' },
+  { fill: '#b45309', stroke: '#78350f', accent: '#fde68a' },
+  { fill: '#be123c', stroke: '#881337', accent: '#fecdd3' },
+  { fill: '#1d4ed8', stroke: '#1e3a8a', accent: '#bfdbfe' },
 ];
 
 const TOSS_DURATION_MS: Record<ArcadeDifficulty, number> = {
@@ -108,6 +108,10 @@ function ClothPouchSvg({
   size?: number;
   isMother?: boolean;
 }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const patId = `batik-${uid}`;
+  const shadeId = `pouch-shade-${uid}`;
+  const clipId = `pouch-clip-${uid}`;
   return (
     <svg
       width={size}
@@ -116,39 +120,90 @@ function ClothPouchSvg({
       aria-hidden="true"
       className="shrink-0"
     >
-      {/* Triangular traditional sewn cloth pouch (buah) */}
+      <defs>
+        {/* Malaysian batik floral/kawung repeating cloth pattern */}
+        <pattern id={patId} width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill={fill} />
+          <circle cx="7" cy="7" r="3.6" fill="none" stroke={accent} strokeWidth="0.9" opacity="0.55" />
+          <circle cx="7" cy="3.2" r="1.4" fill={accent} opacity="0.52" />
+          <circle cx="7" cy="10.8" r="1.4" fill={accent} opacity="0.52" />
+          <circle cx="3.2" cy="7" r="1.4" fill={accent} opacity="0.52" />
+          <circle cx="10.8" cy="7" r="1.4" fill={accent} opacity="0.52" />
+          <circle cx="0" cy="0" r="1.1" fill={accent} opacity="0.45" />
+          <circle cx="14" cy="0" r="1.1" fill={accent} opacity="0.45" />
+          <circle cx="0" cy="14" r="1.1" fill={accent} opacity="0.45" />
+          <circle cx="14" cy="14" r="1.1" fill={accent} opacity="0.45" />
+          <circle cx="7" cy="7" r="1" fill="#fef3c7" opacity="0.72" />
+        </pattern>
+        <radialGradient id={shadeId} cx="36%" cy="30%" r="72%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.28" />
+          <stop offset="52%" stopColor="#ffffff" stopOpacity="0.02" />
+          <stop offset="100%" stopColor="#1c0d04" stopOpacity="0.44" />
+        </radialGradient>
+        <clipPath id={clipId}>
+          <path d="M32 7 L56 50 Q58 55 52 56 L12 56 Q6 55 8 50 Z" />
+        </clipPath>
+      </defs>
+      {/* Soft grounded drop shadow */}
+      <ellipse cx="32" cy="58" rx="22" ry="4" fill="rgba(42,24,8,0.28)" />
+      {/* Batik triangular cloth pouch (buah) */}
       <path
         d="M32 7 L56 50 Q58 55 52 56 L12 56 Q6 55 8 50 Z"
-        fill={fill}
+        fill={`url(#${patId})`}
         stroke={stroke}
-        strokeWidth="3"
+        strokeWidth="2.8"
         strokeLinejoin="round"
       />
-      {/* Traditional stitched seam lines */}
+      {/* Pillow fabric shading clipped to pouch */}
+      <g clipPath={`url(#${clipId})`}>
+        <rect x="0" y="0" width="64" height="64" fill={`url(#${shadeId})`} />
+        {/* Soft left fold highlight */}
+        <path d="M29 12 L13 49" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" opacity="0.18" />
+      </g>
+      {/* Inner hand-stitched hem seam */}
       <path
-        d="M32 10 L32 54"
+        d="M32 12 L51.5 49 Q52.5 52 49 52.5 L15 52.5 Q11.5 52 12.5 49 Z"
+        fill="none"
+        stroke="#fef3c7"
+        strokeWidth="1.3"
+        strokeDasharray="2.5 3.2"
+        opacity="0.78"
+      />
+      {/* Traditional center cross stitch lines */}
+      <path
+        d="M32 12 L32 52"
         stroke={accent}
-        strokeWidth="2.2"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeDasharray="3 4"
-        opacity="0.8"
+        opacity="0.82"
       />
       <path
-        d="M19 36 L45 36"
+        d="M19 37 L45 37"
         stroke={accent}
-        strokeWidth="2"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeDasharray="3 4"
-        opacity="0.7"
+        opacity="0.75"
       />
-      {/* Central diamond motif */}
+      {/* Hand-embroidered bunga/diamond emblem */}
       <polygon
-        points="32,26 39,36 32,46 25,36"
-        fill={accent}
-        opacity={isMother ? '0.95' : '0.8'}
+        points="32,26 40,36.5 32,47 24,36.5"
+        fill={isMother ? '#fef3c7' : accent}
+        stroke={stroke}
+        strokeWidth="1.2"
+        opacity={isMother ? '0.96' : '0.88'}
+      />
+      <polygon
+        points="32,30.5 36.2,36.5 32,42.5 27.8,36.5"
+        fill={fill}
+        opacity="0.92"
       />
       {isMother && (
-        <circle cx="32" cy="36" r="3.5" fill={stroke} />
+        <>
+          <circle cx="32" cy="36.5" r="3.4" fill="#d97706" stroke="#fef3c7" strokeWidth="1" />
+          <circle cx="32" cy="7" r="2.8" fill="#fef3c7" stroke={stroke} strokeWidth="1.2" />
+        </>
       )}
     </svg>
   );
@@ -628,10 +683,14 @@ export function BatuSerembanGame({
         </div>
       </div>
 
-      {/* Interactive Woven Dot Playmat */}
+      {/* Interactive Woven Tikar Mengkuang Playmat */}
       <section
         aria-label={lang === 'bm' ? 'Tikar Batu Seremban' : 'Batu Seremban Playmat'}
-        className="relative overflow-hidden rounded-[28px] border-2 border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 shadow-[var(--shadow-md)] sm:p-5"
+        style={{
+          backgroundImage:
+            'linear-gradient(145deg, rgba(217,179,112,0.22) 0%, rgba(161,115,58,0.16) 100%)',
+        }}
+        className="relative overflow-hidden rounded-[28px] border-2 border-[#c29758]/70 p-3 shadow-[var(--shadow-md)] sm:p-5"
       >
         {/* Instruction + Feedback Bar */}
         <div
@@ -655,14 +714,28 @@ export function BatuSerembanGame({
           )}
         </div>
 
-        {/* Woven Dot Playmat Canvas */}
+        {/* Warm Woven Tikar Mengkuang Canvas */}
         <div
-          className="relative h-[280px] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:h-[310px]"
+          className="relative h-[280px] w-full overflow-hidden rounded-2xl border-2 border-[#b78947]/80 sm:h-[310px]"
           style={{
-            backgroundImage: 'radial-gradient(var(--border-subtle) 1.5px, transparent 1.5px)',
-            backgroundSize: '18px 18px',
+            backgroundColor: '#e9d3a3',
+            backgroundImage: [
+              'repeating-linear-gradient(45deg, rgba(166,120,52,0.18) 0px, rgba(166,120,52,0.18) 8px, transparent 8px, transparent 16px)',
+              'repeating-linear-gradient(-45deg, rgba(255,244,214,0.38) 0px, rgba(255,244,214,0.38) 8px, transparent 8px, transparent 16px)',
+              'radial-gradient(ellipse at 50% 42%, #f4e4bd 0%, #dfc287 72%, #c9a361 100%)',
+            ].join(','),
+            boxShadow: 'inset 0 4px 12px rgba(92,58,18,0.22), inset 0 -2px 6px rgba(255,248,225,0.45)',
           }}
         >
+          {/* Decorative woven mat border strips */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-2 h-1.5 border-y border-[#9d3c28]/45 bg-[#b91c1c]/15"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-2 h-1.5 border-y border-[#9d3c28]/45 bg-[#b91c1c]/15"
+          />
           {/* Sky Zone for Mother Stone (Buah Ibu) */}
           <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
             <div
@@ -672,13 +745,13 @@ export function BatuSerembanGame({
               }}
             >
               <ClothPouchSvg
-                fill="var(--accent-amber)"
-                stroke="var(--text-primary)"
-                accent="var(--accent-amber-soft)"
-                size={phase === 'airborne' || phase === 'catchReady' ? 60 : 52}
+                fill="#d97706"
+                stroke="#78350f"
+                accent="#fef3c7"
+                size={phase === 'airborne' || phase === 'catchReady' ? 62 : 54}
                 isMother
               />
-              <span className="mt-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-amber)] shadow-[var(--shadow-sm)]">
+              <span className="mt-0.5 rounded-full border border-[#b45309]/40 bg-[var(--bg-surface)]/95 px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-amber)] shadow-[var(--shadow-sm)]">
                 {lang === 'bm' ? 'Buah Ibu' : 'Mother'}
               </span>
             </div>

@@ -367,11 +367,22 @@ export function SudokuMiniGame({
         </div>
 
         {/* Sudoku Grid (guaranteed to fit comfortably within 358px on mobile) */}
-        <div className="quest-playmat rounded-2xl border border-[var(--border-subtle)] p-3 sm:p-5">
+        <div
+          style={{
+            backgroundImage:
+              'linear-gradient(145deg, var(--bg-subtle) 0%, var(--bg-canvas) 100%)',
+            boxShadow: 'inset 0 2px 6px rgba(15,23,42,0.08)',
+          }}
+          className="quest-playmat rounded-2xl border-2 border-[var(--border-subtle)] p-3 sm:p-5"
+        >
           <div
             role="grid"
             aria-label={lang === 'bm' ? `Grid Sudoku ${puzzle.size} kali ${puzzle.size}` : `${puzzle.size} by ${puzzle.size} Sudoku grid`}
-            className={`mx-auto grid w-full overflow-hidden rounded-xl border-[3px] border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[var(--shadow-md)] ${
+            style={{
+              boxShadow:
+                '0 10px 24px rgba(15,23,42,0.16), 0 0 0 3px var(--bg-surface), 0 0 0 5px var(--border-subtle)',
+            }}
+            className={`mx-auto grid w-full overflow-hidden rounded-xl border-[3px] border-[var(--text-primary)] bg-[var(--bg-surface)] ${
               puzzle.size === 4
                 ? 'max-w-[308px] grid-cols-4 sm:max-w-[344px]'
                 : 'max-w-[324px] grid-cols-6 sm:max-w-[396px]'
@@ -436,6 +447,11 @@ export function SudokuMiniGame({
                       borderLeftColor: thickLeft ? 'var(--text-primary)' : 'var(--border-subtle)',
                       borderRightWidth: '0px',
                       borderBottomWidth: '0px',
+                      boxShadow: isSelected
+                        ? 'inset 0 0 0 2px var(--brand-primary), inset 0 2px 10px rgba(13,148,136,0.22)'
+                        : isGiven && !inConflict
+                          ? 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -2px 3px rgba(15,23,42,0.08)'
+                          : undefined,
                     }}
                     className={`relative flex aspect-square min-w-0 items-center justify-center border-solid font-display tabular-nums transition-transform active:scale-95 ${
                       puzzle.size === 4 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl'

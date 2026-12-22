@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   Circle,
   Crown,
-  Heart,
   Monitor,
   Timer,
   X,
@@ -314,15 +313,32 @@ export function ArenaOxGame({
               {Array.from({ length: MAX_HEARTS }, (_, i) => {
                 const active = i < hearts;
                 return (
-                  <Heart
+                  <svg
                     key={i}
+                    viewBox="0 0 24 24"
                     aria-hidden="true"
-                    className={`h-4 w-4 transition-transform ${
-                      active
-                        ? 'fill-[var(--danger)] text-[var(--danger)]'
-                        : 'text-[var(--border-subtle)]'
-                    }`}
-                  />
+                    className={`h-5 w-5 transition-transform ${active ? 'scale-100 drop-shadow-[0_1px_2px_rgba(185,28,28,0.45)]' : 'scale-90 opacity-40'}`}
+                  >
+                    {active && (
+                      <defs>
+                        <radialGradient id={`ox-heart-${i}`} cx="35%" cy="30%" r="72%">
+                          <stop offset="0%" stopColor="#fca5a5" />
+                          <stop offset="45%" stopColor="#ef4444" />
+                          <stop offset="100%" stopColor="#991b1b" />
+                        </radialGradient>
+                      </defs>
+                    )}
+                    <path
+                      d="M12 20.6C12 20.6 3.5 15.2 3.5 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.5 2.7c0 6.4-8.5 11.8-8.5 11.8Z"
+                      fill={active ? `url(#ox-heart-${i})` : 'var(--bg-surface)'}
+                      stroke={active ? '#7f1d1d' : 'var(--border-subtle)'}
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                    {active && (
+                      <ellipse cx="8.2" cy="8.4" rx="1.6" ry="1" fill="#ffffff" opacity="0.72" transform="rotate(-30 8.2 8.4)" />
+                    )}
+                  </svg>
                 );
               })}
             </div>
@@ -434,10 +450,21 @@ export function ArenaOxGame({
                       : 'var(--brand-soft)',
                 }}
               >
-                <Circle
+                <span
                   aria-hidden="true"
-                  className="h-11 w-11 stroke-[3] text-[var(--brand-primary)] sm:h-14 sm:w-14"
-                />
+                  style={{
+                    background:
+                      'radial-gradient(circle at 32% 28%, #5eead4 0%, #0d9488 55%, #115e59 100%)',
+                    boxShadow:
+                      'inset 0 2px 3px rgba(255,255,255,0.45), 0 4px 10px rgba(15,118,110,0.32)',
+                  }}
+                  className="inline-flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#134e4a] sm:h-16 sm:w-16"
+                >
+                  <Circle
+                    aria-hidden="true"
+                    className="h-8 w-8 stroke-[3.5] text-[#f0fdfa] sm:h-10 sm:w-10"
+                  />
+                </span>
                 <span className="font-display text-sm font-extrabold tracking-wide text-[var(--brand-strong)] sm:text-base">
                   {lang === 'bm' ? 'BETUL' : 'TRUE'}
                 </span>
@@ -469,10 +496,21 @@ export function ArenaOxGame({
                       : 'var(--accent-amber-soft)',
                 }}
               >
-                <X
+                <span
                   aria-hidden="true"
-                  className="h-11 w-11 stroke-[3] text-[var(--accent-amber)] sm:h-14 sm:w-14"
-                />
+                  style={{
+                    background:
+                      'radial-gradient(circle at 32% 28%, #fde68a 0%, #d97706 55%, #92400e 100%)',
+                    boxShadow:
+                      'inset 0 2px 3px rgba(255,255,255,0.45), 0 4px 10px rgba(180,83,9,0.32)',
+                  }}
+                  className="inline-flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#78350f] sm:h-16 sm:w-16"
+                >
+                  <X
+                    aria-hidden="true"
+                    className="h-8 w-8 stroke-[3.5] text-[#fffbeb] sm:h-10 sm:w-10"
+                  />
+                </span>
                 <span className="font-display text-sm font-extrabold tracking-wide text-[var(--accent-amber)] sm:text-base">
                   {lang === 'bm' ? 'SALAH' : 'FALSE'}
                 </span>

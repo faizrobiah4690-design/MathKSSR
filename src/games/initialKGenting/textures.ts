@@ -56,6 +56,13 @@ export class TextureLibrary {
   readonly roadColor: THREE.CanvasTexture;
   readonly roadRoughnessDry: THREE.CanvasTexture;
   readonly roadRoughnessWet: THREE.CanvasTexture;
+  readonly asphaltNormal: THREE.CanvasTexture;
+  readonly rockNormal: THREE.CanvasTexture;
+  readonly guardrailNormal: THREE.CanvasTexture;
+  readonly contactShadow: THREE.CanvasTexture;
+  readonly cloudSprite: THREE.CanvasTexture;
+  readonly sunHalo: THREE.CanvasTexture;
+  readonly honeycombGrille: THREE.CanvasTexture;
   readonly kerb: THREE.CanvasTexture;
   readonly guardrail: THREE.CanvasTexture;
   readonly chevronRedWhite: THREE.CanvasTexture;
@@ -79,6 +86,13 @@ export class TextureLibrary {
     this.roadColor = this.buildRoadAlbedo(aniso);
     this.roadRoughnessDry = this.buildRoadRoughness(false, aniso);
     this.roadRoughnessWet = this.buildRoadRoughness(true, aniso);
+    this.asphaltNormal = this.buildAsphaltNormal(aniso);
+    this.rockNormal = this.buildRockNormal(aniso);
+    this.guardrailNormal = this.buildGuardrailNormal(aniso);
+    this.contactShadow = this.buildContactShadow();
+    this.cloudSprite = this.buildCloudSprite();
+    this.sunHalo = this.buildSunHalo();
+    this.honeycombGrille = this.buildHoneycombGrille(aniso);
     this.kerb = this.buildKerbTexture(aniso);
     this.guardrail = this.buildGuardrailTexture(aniso);
     this.chevronRedWhite = this.buildChevronTexture('#e62e2d', '#f8fafc', aniso);
@@ -107,6 +121,255 @@ export class TextureLibrary {
     this.grassColor = this.buildTerrainTexture('#1f4c2f', '#143622', '#2f653b', 202, aniso);
     this.foliageSprite = this.buildRadialSprite('#2c6b3a', 0.95, 0.0, 64);
     this.headlightBeam = this.buildHeadlightBeamTexture();
+  }
+
+  private heightToNormalMap(
+    heights: Float32Array,
+    w: number,
+    h: number,
+    strength: number,
+    aniso: number
+  ): THREE.CanvasTexture {
+    const [canvas, ctx] = makeCanvas(w, h);
+    const img = ctx.createImageData(w, h);
+    const data = img.data;
+    for (let y = 0; y < h; y++) {
+      const ym = (y - 1 + h) % h;
+      const yp = (y + 1) % h;
+      for (let x = 0; x < w; x++) {
+        const xm = (x - 1 + w) % w;
+        const xp = (x + 1) % w;
+        const tl = heights[ym * w + xm];
+        const t = heights[ym * w + x];
+        const tr = heights[ym * w + xp];
+        const l = heights[y * w + xm];
+        const r = heights[y * w + xp];
+        const bl = heights[yp * w + xm];
+        const b = heights[yp * w + x];
+        const br = heights[yp * w + xp];
+
+        const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength;
+        const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength;
+        const dz = 1.0;
+        const invLen = 1.0 / Math.hypot(dx, dy, dz);
+
+        const i = (y * w + x) * 4;
+        data[i] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
+        data[i + 1] = Math.round((-dy * invLen * 0.5 + 0.5) * 255);
+        data[i + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
+        data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return finalizeTexture(canvas, { repeatX: 1, repeatY: 1, srgb: false, anisotropy: aniso });
+  }
+
+  private buildAsphaltNormal(aniso: number): THREE.CanvasTexture {
+    const w = 256;
+    const h = 256;
+    const heights = new Float32Array(w * h);
+    const rng = mulberry32(7103);
+    // Fine randomized tarmac stone aggregate micro-grain (ZERO wavy sine ripples!)
+    for (let i = 0; i < w * h; i++) {
+      heights[i] = (rng() - 0.5) * 0.42;
+    }
+    const smooth = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const ym = (y - 1 + h) % h;
+      const yp = (y + 1) % h;
+      for (let x = 0; x < w; x++) {
+        const xm = (x - 1 + w) % w;
+        const xp = (x + 1) % w;
+        smooth[y * w + x] =
+          heights[y * w + x] * 0.45 +
+          (heights[ym * w + x] + heights[yp * w + x] + heights[y * w + xm] + heights[y * w + xp]) * 0.1375;
+      }
+    }
+    return this.heightToNormalMap(smooth, w, h, 0.34, aniso);
+  }
+
+  private buildRockNormal(aniso: number): THREE.CanvasTexture {
+    const w = 256;
+    const h = 256;
+    const heights = new Float32Array(w * h);
+    const rng = mulberry32(8317);
+    for (let y = 0; y < h; y++) {
+      const strata =
+        Math.sin((y / h) * Math.PI * 10) * 0.25 + Math.sin((y / h) * Math.PI * 22) * 0.1;
+      for (let x = 0; x < w; x++) {
+        const crag =
+          Math.sin((x / w) * Math.PI * 6 + Math.cos((y / h) * Math.PI * 8)) * 0.2 +
+          (rng() - 0.5) * 0.35;
+        heights[y * w + x] = strata + crag;
+      }
+    }
+    // Smooth rock facets slightly
+    const smooth = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const ym = (y - 1 + h) % h;
+      const yp = (y + 1) % h;
+      for (let x = 0; x < w; x++) {
+        const xm = (x - 1 + w) % w;
+        const xp = (x + 1) % w;
+        smooth[y * w + x] =
+          heights[y * w + x] * 0.36 +
+          (heights[ym * w + x] + heights[yp * w + x] + heights[y * w + xm] + heights[y * w + xp]) * 0.16;
+      }
+    }
+    return this.heightToNormalMap(smooth, w, h, 2.35, aniso);
+  }
+
+  private buildGuardrailNormal(aniso: number): THREE.CanvasTexture {
+    const w = 256;
+    const h = 128;
+    const heights = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const t = y / h;
+      // Classic W-beam dual horizontal corrugation profile
+      const rib = -Math.cos(t * Math.PI * 4) * 0.65;
+      const edgeTaper = Math.sin(t * Math.PI);
+      const val = rib * edgeTaper;
+      for (let x = 0; x < w; x++) {
+        let hVal = val;
+        // Bolt head indentations along seams
+        for (const bx of [16, 128, 240]) {
+          const d = Math.hypot(x - bx, y - h * 0.5);
+          if (d < 7) {
+            hVal -= (1 - d / 7) * 0.45;
+          }
+        }
+        heights[y * w + x] = hVal;
+      }
+    }
+    return this.heightToNormalMap(heights, w, h, 2.6, aniso);
+  }
+
+  private buildContactShadow(): THREE.CanvasTexture {
+    const w = 256;
+    const h = 512;
+    const [canvas, ctx] = makeCanvas(w, h);
+    ctx.clearRect(0, 0, w, h);
+
+    // Outer feathered soft ambient occlusion silhouette
+    ctx.save();
+    ctx.scale(1, 2);
+    const outer = ctx.createRadialGradient(128, 128, 18, 128, 128, 124);
+    outer.addColorStop(0.0, 'rgba(4, 6, 12, 0.86)');
+    outer.addColorStop(0.45, 'rgba(4, 6, 12, 0.62)');
+    outer.addColorStop(0.76, 'rgba(4, 6, 12, 0.22)');
+    outer.addColorStop(1.0, 'rgba(4, 6, 12, 0.0)');
+    ctx.fillStyle = outer;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.restore();
+
+    // Extra deep shadow directly beneath the 4 tire contact patches
+    const tires = [
+      [58, 118],
+      [198, 118],
+      [58, 394],
+      [198, 394],
+    ];
+    for (const [tx, ty] of tires) {
+      const g = ctx.createRadialGradient(tx, ty, 4, tx, ty, 38);
+      g.addColorStop(0, 'rgba(2, 4, 8, 0.65)');
+      g.addColorStop(1, 'rgba(2, 4, 8, 0.0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(tx, ty, 34, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    return finalizeTexture(canvas, {
+      srgb: true,
+      anisotropy: 2,
+      wrapS: THREE.ClampToEdgeWrapping,
+      wrapT: THREE.ClampToEdgeWrapping,
+    });
+  }
+
+  private buildCloudSprite(): THREE.CanvasTexture {
+    const w = 256;
+    const h = 128;
+    const [canvas, ctx] = makeCanvas(w, h);
+    ctx.clearRect(0, 0, w, h);
+
+    const puffs: Array<[number, number, number, number]> = [
+      [78, 72, 48, 0.55],
+      [122, 56, 56, 0.72],
+      [168, 66, 46, 0.58],
+      [104, 78, 42, 0.45],
+      [148, 78, 44, 0.48],
+      [52, 82, 30, 0.36],
+      [204, 82, 30, 0.36],
+    ];
+    for (const [cx, cy, r, a] of puffs) {
+      const g = ctx.createRadialGradient(cx, cy - r * 0.15, 2, cx, cy, r);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(0.55, `rgba(248,250,252,${a * 0.48})`);
+      g.addColorStop(1, 'rgba(248,250,252,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    return finalizeTexture(canvas, {
+      srgb: true,
+      anisotropy: 1,
+      wrapS: THREE.ClampToEdgeWrapping,
+      wrapT: THREE.ClampToEdgeWrapping,
+    });
+  }
+
+  private buildSunHalo(): THREE.CanvasTexture {
+    const size = 256;
+    const [canvas, ctx] = makeCanvas(size, size);
+    const half = size / 2;
+    const grad = ctx.createRadialGradient(half, half, 4, half, half, half);
+    grad.addColorStop(0.0, 'rgba(255, 252, 235, 1.0)');
+    grad.addColorStop(0.14, 'rgba(255, 238, 190, 0.85)');
+    grad.addColorStop(0.35, 'rgba(255, 198, 118, 0.38)');
+    grad.addColorStop(0.68, 'rgba(255, 148, 86, 0.10)');
+    grad.addColorStop(1.0, 'rgba(255, 148, 86, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    return finalizeTexture(canvas, {
+      srgb: true,
+      anisotropy: 1,
+      wrapS: THREE.ClampToEdgeWrapping,
+      wrapT: THREE.ClampToEdgeWrapping,
+    });
+  }
+
+  private buildHoneycombGrille(aniso: number): THREE.CanvasTexture {
+    const w = 256;
+    const h = 128;
+    const [canvas, ctx] = makeCanvas(w, h);
+    ctx.fillStyle = '#090c12';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    const r = 10;
+    const dx = r * 1.732;
+    const dy = r * 1.5;
+    for (let row = -1; row < h / dy + 2; row++) {
+      for (let col = -1; col < w / dx + 2; col++) {
+        const cx = col * dx + (row % 2 === 0 ? 0 : dx * 0.5);
+        const cy = row * dy;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2 + Math.PI / 6;
+          const px = cx + Math.cos(ang) * (r - 1.5);
+          const py = cy + Math.sin(ang) * (r - 1.5);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    return finalizeTexture(canvas, { repeatX: 1, repeatY: 1, srgb: true, anisotropy: aniso });
   }
 
   private buildHeadlightBeamTexture(): THREE.CanvasTexture {
@@ -634,6 +897,13 @@ export class TextureLibrary {
       this.roadColor,
       this.roadRoughnessDry,
       this.roadRoughnessWet,
+      this.asphaltNormal,
+      this.rockNormal,
+      this.guardrailNormal,
+      this.contactShadow,
+      this.cloudSprite,
+      this.sunHalo,
+      this.honeycombGrille,
       this.kerb,
       this.guardrail,
       this.chevronRedWhite,

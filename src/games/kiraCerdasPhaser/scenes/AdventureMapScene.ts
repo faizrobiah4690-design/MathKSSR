@@ -8,6 +8,9 @@ import {
   createMuteButton,
   createTactileButton,
   drawBackdropPattern,
+  drawFacetedStar,
+  drawGlossyCard,
+  ensureBiomeBackdropTexture,
   FONT_BODY,
   FONT_DISPLAY,
   GAME_W,
@@ -87,20 +90,26 @@ export class AdventureMapScene extends Phaser.Scene {
       }
     );
 
-    // Winding Adventure Trail Path connecting the 5 biome cards
+    // Winding Adventure Trail Path connecting the 5 biome nodes with soft shadow beads
     const startY = 122;
     const stepY = 104;
     const trailGfx = this.add.graphics();
-    trailGfx.lineStyle(5, PALETTE.emerald, 0.25);
     for (let i = 0; i < ADVENTURE_WORLDS.length - 1; i++) {
-      const y1 = startY + i * stepY;
-      const y2 = startY + (i + 1) * stepY;
+      const y1 = startY + i * stepY + 42;
+      const y2 = startY + (i + 1) * stepY - 42;
       const x1 = i % 2 === 0 ? 74 : GAME_W - 74;
       const x2 = (i + 1) % 2 === 0 ? 74 : GAME_W - 74;
-      trailGfx.lineBetween(x1, y1 + 36, x2, y2 - 36);
+      const lit = i + 2 <= adv.unlockedCount;
+      for (let s = 0; s <= 4; s += 1) {
+        const t = s / 4;
+        const bx = x1 + (x2 - x1) * t;
+        const by = y1 + (y2 - y1) * t;
+        trailGfx.fillStyle(lit ? PALETTE.amber : PALETTE.emerald, lit ? 0.55 : 0.2);
+        trailGfx.fillCircle(bx, by, 4);
+      }
     }
 
-    // Render 5 Biome Nodes
+    // Render 5 Illustrated Biome Nodes
     ADVENTURE_WORLDS.forEach((world, idx) => {
       const unlocked = world.order <= adv.unlockedCount;
       const rec = adv.worlds[world.id] ?? { stars: 0, bestScore: 0, cleared: false };
@@ -190,44 +199,54 @@ export class AdventureMapScene extends Phaser.Scene {
     const draw = (pressed: boolean, hovered: boolean) => {
       g.clear();
       const oy = pressed ? 3 : 0;
-      const alpha = unlocked ? 1 : 0.62;
-
-      // Shadow
-      g.fillStyle(unlocked ? world.accentDarkHex : PALETTE.cardBorder, 0.25);
-      g.fillRoundedRect(-cardW / 2, -cardH / 2 + 4, cardW, cardH, 18);
-
-      // Card body
-      g.fillStyle(unlocked ? PALETTE.cardWhite : PALETTE.softSurface, alpha);
-      g.fillRoundedRect(-cardW / 2, -cardH / 2 + oy, cardW, cardH - 2, 18);
-
-      // Biome sky strip on left
-      g.fillStyle(unlocked ? world.skyHex : 0xe2e8f0, alpha);
-      g.fillRoundedRect(-cardW / 2 + 8, -cardH / 2 + 8 + oy, 64, cardH - 18, 13);
-
-      // Mini hill silhouette inside emblem
-      g.fillStyle(unlocked ? world.hillHex : 0xcbd5e1, alpha);
-      g.fillRoundedRect(-cardW / 2 + 12, 8 + oy, 56, 20, 8);
-
-      // Border
       const borderCol = isCurrentFrontier
         ? world.accentHex
         : hovered && unlocked
           ? world.accentHex
           : PALETTE.cardBorder;
-      g.lineStyle(isCurrentFrontier || (hovered && unlocked) ? 2.5 : 1.5, borderCol, 1);
-      g.strokeRoundedRect(-cardW / 2, -cardH / 2 + oy, cardW, cardH - 2, 18);
+      drawGlossyCard(
+        g,
+        -cardW / 2,
+        -cardH / 2 + oy,
+        cardW,
+        cardH - 2,
+        18,
+        unlocked ? PALETTE.cardWhite : PALETTE.softSurface,
+        borderCol,
+        unlocked ? 0.14 : 0.06
+      );
+      if (isCurrentFrontier || (hovered && unlocked)) {
+        g.lineStyle(2.5, world.accentHex, 1);
+        g.strokeRoundedRect(-cardW / 2, -cardH / 2 + oy, cardW, cardH - 2, 18);
+      }
     };
 
     draw(false, false);
     c.add(g);
 
-    // Order Number / Lock Icon inside left emblem
+    // Miniature painted illustrated biome thumbnail inside left badge!
+    const thumbKey = ensureBiomeBackdropTexture(this, world.id, 66, 66, 13);
+    if (thumbKey) {
+      const thumb = this.add
+        .image(-cardW / 2 + 41, -1, thumbKey)
+        .setAlpha(unlocked ? 1 : 0.42);
+      c.add(thumb);
+    }
+
+    // Order Number / Lock badge centered over thumbnail
+    const emblemBg = this.add.graphics();
+    emblemBg.fillStyle(unlocked ? 0x0f172a : 0x334155, unlocked ? 0.35 : 0.55);
+    emblemBg.fillCircle(-cardW / 2 + 41, -1, 16);
+    c.add(emblemBg);
+
     const emblemTxt = this.add
-      .text(-cardW / 2 + 40, -6, unlocked ? String(world.order) : '🔒', {
+      .text(-cardW / 2 + 41, -1, unlocked ? String(world.order) : '🔒', {
         fontFamily: FONT_DISPLAY,
-        fontSize: unlocked ? '24px' : '22px',
+        fontSize: unlocked ? '20px' : '18px',
         fontStyle: '800',
-        color: unlocked ? world.accentCss : '#64748B',
+        color: '#FFFFFF',
+        stroke: '#0F172A',
+        strokeThickness: 2,
       })
       .setOrigin(0.5);
     c.add(emblemTxt);
@@ -235,7 +254,7 @@ export class AdventureMapScene extends Phaser.Scene {
     // Biome Title
     c.add(
       this.add
-        .text(-cardW / 2 + 84, -18, isBm ? world.nameBm : world.nameEn, {
+        .text(-cardW / 2 + 86, -18, isBm ? world.nameBm : world.nameEn, {
           fontFamily: FONT_DISPLAY,
           fontSize: '16px',
           fontStyle: 'bold',
@@ -254,7 +273,7 @@ export class AdventureMapScene extends Phaser.Scene {
         : 'Clear previous biome to unlock';
     c.add(
       this.add
-        .text(-cardW / 2 + 84, 5, subStr, {
+        .text(-cardW / 2 + 86, 5, subStr, {
           fontFamily: FONT_BODY,
           fontSize: '11.5px',
           fontStyle: '600',
@@ -273,7 +292,7 @@ export class AdventureMapScene extends Phaser.Scene {
         : `[${world.order}]`;
     c.add(
       this.add
-        .text(-cardW / 2 + 84, 24, tagStr, {
+        .text(-cardW / 2 + 86, 24, tagStr, {
           fontFamily: FONT_BODY,
           fontSize: '11px',
           fontStyle: 'bold',
@@ -282,27 +301,30 @@ export class AdventureMapScene extends Phaser.Scene {
         .setOrigin(0, 0.5)
     );
 
-    // Right Stars
-    const starStr = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
-    c.add(
-      this.add
-        .text(cardW / 2 - 14, -12, unlocked ? starStr : '🔒', {
-          fontFamily: FONT_BODY,
-          fontSize: '15px',
-          color: stars > 0 ? '#D97706' : '#94A3B8',
-        })
-        .setOrigin(1, 0.5)
-    );
+    // Crisp faceted star medals on right side!
+    if (unlocked) {
+      const starGfx = this.add.graphics();
+      for (let s = 0; s < 3; s += 1) {
+        drawFacetedStar(starGfx, cardW / 2 - 54 + s * 19, -12, 8.2, 3.8, s < stars);
+      }
+      c.add(starGfx);
+    } else {
+      c.add(
+        this.add
+          .text(cardW / 2 - 14, -12, '🔒', { fontFamily: FONT_BODY, fontSize: '15px' })
+          .setOrigin(1, 0.5)
+      );
+    }
 
-    // Animated Hero Beacon on the active frontier world
+    // Animated Faceted Star Beacon on active frontier world
     if (isCurrentFrontier) {
-      const heroDot = this.add.image(cardW / 2 - 26, 18, 'px_star').setScale(1.1);
+      const heroDot = this.add.image(cardW / 2 - 26, 18, 'px_star').setScale(1.0);
       c.add(heroDot);
       if (!prefersReducedMotion()) {
         this.tweens.add({
           targets: heroDot,
           y: 12,
-          scale: 1.25,
+          scale: 1.18,
           duration: 750,
           yoyo: true,
           repeat: -1,

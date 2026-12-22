@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { KafeAudioEngine } from './audio';
 import { createCafeWorld, type CafeWorldHandle } from './cafeMesh';
 import { getCafeTheme, getCatSpec } from './catalog';
@@ -51,45 +56,60 @@ const AMBIANCE_LIGHTING: Record<
     sunPos: [number, number, number];
     fillColor: string;
     fillIntensity: number;
+    envIntensity: number;
+    bloomStrength: number;
+    exposure: number;
   }
 > = {
   morning: {
-    bg: '#F8EFE4',
-    fogColor: '#F8EFE4',
+    bg: '#EADFCC',
+    fogColor: '#EADFCC',
     hemiSky: '#FFFDF8',
-    hemiGround: '#D6B89A',
-    hemiIntensity: 1.35,
-    sunColor: '#FFF4DC',
-    sunIntensity: 2.05,
+    hemiGround: '#C9A98A',
+    hemiIntensity: 0.48,
+    sunColor: '#FFE8BA',
+    sunIntensity: 1.15,
     sunPos: [7.5, 10.5, 6.5],
     fillColor: '#BAE6FD',
-    fillIntensity: 0.72,
+    fillIntensity: 0.25,
+    envIntensity: 0.42,
+    bloomStrength: 0.14,
+    exposure: 0.94,
   },
   teatime: {
-    bg: '#F3DFC8',
-    fogColor: '#F3DFC8',
-    hemiSky: '#FFE8C8',
-    hemiGround: '#B4825A',
-    hemiIntensity: 1.1,
-    sunColor: '#FFBD73',
-    sunIntensity: 2.25,
+    bg: '#E6CBAF',
+    fogColor: '#E6CBAF',
+    hemiSky: '#FFE4C0',
+    hemiGround: '#A5754F',
+    hemiIntensity: 0.42,
+    sunColor: '#FFA85C',
+    sunIntensity: 1.2,
     sunPos: [-6.5, 6.2, 5.5],
     fillColor: '#FBCFE8',
-    fillIntensity: 0.65,
+    fillIntensity: 0.22,
+    envIntensity: 0.42,
+    bloomStrength: 0.18,
+    exposure: 0.92,
   },
   starlight: {
-    bg: '#1E1D3B',
-    fogColor: '#1E1D3B',
-    hemiSky: '#7C73B8',
-    hemiGround: '#2C2038',
-    hemiIntensity: 0.72,
-    sunColor: '#C4B5FD',
-    sunIntensity: 0.95,
+    bg: '#131229',
+    fogColor: '#131229',
+    hemiSky: '#5C54A4',
+    hemiGround: '#1E1630',
+    hemiIntensity: 0.22,
+    sunColor: '#A78BFA',
+    sunIntensity: 0.34,
     sunPos: [-4.0, 9.0, 5.0],
     fillColor: '#F59E0B',
-    fillIntensity: 0.52,
+    fillIntensity: 0.18,
+    envIntensity: 0.24,
+    bloomStrength: 0.28,
+    exposure: 0.96,
   },
 };
+
+const BLOOM_THRESHOLD = 1.35;
+const BLOOM_RADIUS = 0.35;
 
 export class KafeSceneController {
   private readonly container: HTMLElement;
@@ -108,6 +128,11 @@ export class KafeSceneController {
   private hemiLight: THREE.HemisphereLight | null = null;
   private sunLight: THREE.DirectionalLight | null = null;
   private fillLight: THREE.DirectionalLight | null = null;
+  private envRenderTarget: THREE.WebGLRenderTarget | null = null;
+  private composer: EffectComposer | null = null;
+  private renderPass: RenderPass | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
+  private outputPass: OutputPass | null = null;
 
   // Logical state mirror for snapshots
   private mode: CafeMode;
@@ -132,6 +157,7 @@ export class KafeSceneController {
   private fpsSamples = 0;
   private fpsElapsed = 0;
   private lastSnapshotEmit = 0;
+  private isSoftwareWebgl = false;
   private resizeObserver: ResizeObserver | null = null;
 
   private readonly camTargetPos = new THREE.Vector3();
@@ -240,12 +266,21 @@ export class KafeSceneController {
         powerPreference: 'high-performance',
         alpha: false,
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      try {
+        const gl = renderer.getContext();
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+        this.isSoftwareWebgl = /swiftshader|llvmpipe|software/i.test(gpuName);
+      } catch {
+        this.isSoftwareWebgl = false;
+      }
+      const dpr = this.isSoftwareWebgl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(dpr);
       renderer.setSize(width, height);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.06;
+      renderer.toneMappingExposure = AMBIANCE_LIGHTING[this.ambiance].exposure;
 
       this.container.innerHTML = '';
       this.container.appendChild(renderer.domElement);
@@ -258,8 +293,53 @@ export class KafeSceneController {
       const scene = new THREE.Scene();
       this.scene = scene;
 
+      // Warm Studio IBL (PMREMGenerator + RoomEnvironment) for glossy porcelain, glass & brass reflections
+      try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const roomEnv = new RoomEnvironment();
+        const envTarget = pmrem.fromScene(roomEnv, 0.04);
+        scene.environment = envTarget.texture;
+        scene.environmentIntensity = AMBIANCE_LIGHTING[this.ambiance].envIntensity;
+        roomEnv.dispose();
+        pmrem.dispose();
+        this.envRenderTarget = envTarget;
+      } catch {
+        // Fallback gracefully to direct lights if PMREM compilation is unavailable
+      }
+
       const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 60);
       this.camera = camera;
+
+      // Selective Soft Bloom post-processing at half-resolution (gracefully falls back to renderer.render if unavailable)
+      try {
+        const composer = new EffectComposer(renderer);
+        composer.setPixelRatio(dpr);
+        composer.setSize(width, height);
+        const renderPass = new RenderPass(scene, camera);
+        const halfW = Math.max(1, Math.floor(width / 2));
+        const halfH = Math.max(1, Math.floor(height / 2));
+        const bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(halfW, halfH),
+          AMBIANCE_LIGHTING[this.ambiance].bloomStrength,
+          BLOOM_RADIUS,
+          BLOOM_THRESHOLD,
+        );
+        bloomPass.setSize(halfW, halfH);
+        const outputPass = new OutputPass();
+        composer.addPass(renderPass);
+        composer.addPass(bloomPass);
+        composer.addPass(outputPass);
+        this.composer = composer;
+        this.renderPass = renderPass;
+        this.bloomPass = bloomPass;
+        this.outputPass = outputPass;
+      } catch {
+        this.composer = null;
+        this.renderPass = null;
+        this.bloomPass = null;
+        this.outputPass = null;
+      }
 
       // Studio three-point lighting
       const hemi = new THREE.HemisphereLight('#FFFDF8', '#D6B89A', 1.35);
@@ -380,7 +460,11 @@ export class KafeSceneController {
     this.world?.update(animTime, this.reducedMotion ? 0 : dt);
     this.vfx?.update(animTime, this.reducedMotion ? 0 : dt);
 
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
 
     if (this.totalTime - this.lastSnapshotEmit >= 0.8) {
       this.lastSnapshotEmit = this.totalTime;
@@ -394,6 +478,15 @@ export class KafeSceneController {
     if (this.scene) {
       this.scene.background = new THREE.Color(cfg.bg);
       this.scene.fog = new THREE.Fog(cfg.fogColor, 18, 36);
+      this.scene.environmentIntensity = cfg.envIntensity;
+    }
+    if (this.renderer) {
+      this.renderer.toneMappingExposure = cfg.exposure;
+    }
+    if (this.bloomPass) {
+      this.bloomPass.strength = cfg.bloomStrength;
+      this.bloomPass.radius = BLOOM_RADIUS;
+      this.bloomPass.threshold = BLOOM_THRESHOLD;
     }
     if (this.hemiLight) {
       this.hemiLight.color.set(cfg.hemiSky);
@@ -453,8 +546,19 @@ export class KafeSceneController {
     if (!this.renderer || !this.camera) return;
     const width = Math.max(1, this.container.clientWidth || window.innerWidth);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const dpr = this.isSoftwareWebgl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(width, height);
+    if (this.composer) {
+      this.composer.setPixelRatio(dpr);
+      this.composer.setSize(width, height);
+    }
+    if (this.bloomPass) {
+      const halfW = Math.max(1, Math.floor(width / 2));
+      const halfH = Math.max(1, Math.floor(height / 2));
+      this.bloomPass.resolution.set(halfW, halfH);
+      this.bloomPass.setSize(halfW, halfH);
+    }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
@@ -682,6 +786,29 @@ export class KafeSceneController {
 
     this.atlas?.dispose();
     this.atlas = null;
+
+    if (this.bloomPass) {
+      this.bloomPass.dispose();
+      this.bloomPass = null;
+    }
+    if (this.outputPass) {
+      this.outputPass.dispose();
+      this.outputPass = null;
+    }
+    this.renderPass?.dispose();
+    this.renderPass = null;
+    if (this.composer) {
+      this.composer.dispose();
+      this.composer = null;
+    }
+
+    if (this.envRenderTarget) {
+      if (this.scene && this.scene.environment === this.envRenderTarget.texture) {
+        this.scene.environment = null;
+      }
+      this.envRenderTarget.dispose();
+      this.envRenderTarget = null;
+    }
 
     if (this.scene) {
       const geos = new Set<THREE.BufferGeometry>();

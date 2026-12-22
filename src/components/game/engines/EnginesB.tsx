@@ -177,10 +177,37 @@ export const PathBoardEngine: React.FC<EngineComponentProps> = ({
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-sm">
             <svg
               viewBox={`0 0 ${svgSize} ${svgSize}`}
-              className="h-[296px] w-[296px] max-w-full select-none sm:h-[312px] sm:w-[312px]"
+              className="h-[296px] w-[296px] max-w-full select-none rounded-xl sm:h-[312px] sm:w-[312px]"
               role="group"
               aria-label={lang === 'bm' ? 'Grid koordinat interaktif' : 'Interactive coordinate grid'}
             >
+              <defs>
+                <radialGradient id="map-parchment" cx="50%" cy="45%" r="72%">
+                  <stop offset="0%" stopColor="rgba(254,243,199,0.28)" />
+                  <stop offset="100%" stopColor="rgba(180,130,60,0.14)" />
+                </radialGradient>
+              </defs>
+              {/* Treasure map parchment surface */}
+              <rect
+                x={toSvgX(0) - 8}
+                y={toSvgY(gridSize) - 8}
+                width={span + 16}
+                height={span + 16}
+                rx="10"
+                fill="url(#map-parchment)"
+                stroke="rgba(180,130,60,0.45)"
+                strokeWidth="1.2"
+                strokeDasharray="6 3"
+              />
+              {/* Compass rose detail (top-right margin) */}
+              <g transform={`translate(${svgSize - 24}, 22)`} opacity="0.72" aria-hidden="true">
+                <circle r="11" fill="var(--bg-surface)" stroke="#b45309" strokeWidth="1.2" />
+                <polygon points="0,-9 2.6,-1.5 0,0 -2.6,-1.5" fill="#dc2626" />
+                <polygon points="0,9 2.6,1.5 0,0 -2.6,1.5" fill="var(--text-secondary)" />
+                <polygon points="9,0 1.5,2.2 0,0 1.5,-2.2" fill="#b45309" />
+                <polygon points="-9,0 -1.5,2.2 0,0 -1.5,-2.2" fill="#b45309" />
+                <circle r="1.4" fill="#fef3c7" stroke="#78350f" strokeWidth="0.6" />
+              </g>
               {/* Grid lines */}
               {gridIndices.map((i) => (
                 <g key={i}>
@@ -626,18 +653,18 @@ export const PathBoardEngine: React.FC<EngineComponentProps> = ({
 /* -------------------------------------------------------------------------- */
 
 const MYR_NOTES = [
-  { cents: 5000, label: 'RM50', accent: 'border-[var(--brand-strong)] bg-[var(--brand-soft)] text-[var(--brand-strong)]' },
-  { cents: 2000, label: 'RM20', accent: 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]' },
-  { cents: 1000, label: 'RM10', accent: 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]' },
-  { cents: 500, label: 'RM5', accent: 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-primary)]' },
-  { cents: 100, label: 'RM1', accent: 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]' },
+  { cents: 5000, label: 'RM50', style: { backgroundImage: 'linear-gradient(135deg, #0d9488 0%, #0f766e 60%, #115e59 100%)', borderColor: '#0f3f3c', color: '#f0fdfa', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 6px rgba(15,23,42,0.2)' } },
+  { cents: 2000, label: 'RM20', style: { backgroundImage: 'linear-gradient(135deg, #f59e0b 0%, #d97706 60%, #b45309 100%)', borderColor: '#78350f', color: '#1c1917', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 6px rgba(15,23,42,0.18)' } },
+  { cents: 1000, label: 'RM10', style: { backgroundImage: 'linear-gradient(135deg, #ef4444 0%, #dc2626 60%, #b91c1c 100%)', borderColor: '#7f1d1d', color: '#fef2f2', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 6px rgba(15,23,42,0.2)' } },
+  { cents: 500, label: 'RM5', style: { backgroundImage: 'linear-gradient(135deg, #16a34a 0%, #15803d 60%, #166534 100%)', borderColor: '#14532d', color: '#f0fdf4', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 6px rgba(15,23,42,0.2)' } },
+  { cents: 100, label: 'RM1', style: { backgroundImage: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 60%, #1e40af 100%)', borderColor: '#1e3a8a', color: '#eff6ff', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 6px rgba(15,23,42,0.2)' } },
 ] as const;
 
 const MYR_COINS = [
-  { cents: 50, label: '50 sen' },
-  { cents: 20, label: '20 sen' },
-  { cents: 10, label: '10 sen' },
-  { cents: 5, label: '5 sen' },
+  { cents: 50, label: '50 sen', style: { backgroundImage: 'radial-gradient(circle at 32% 28%, #fef08a 0%, #eab308 55%, #a16207 100%)', borderColor: '#713f12', color: '#1c1917', boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.6), 0 2px 4px rgba(15,23,42,0.22)' } },
+  { cents: 20, label: '20 sen', style: { backgroundImage: 'radial-gradient(circle at 32% 28%, #fde68a 0%, #d97706 58%, #92400e 100%)', borderColor: '#78350f', color: '#1c1917', boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.55), 0 2px 4px rgba(15,23,42,0.22)' } },
+  { cents: 10, label: '10 sen', style: { backgroundImage: 'radial-gradient(circle at 32% 28%, #f8fafc 0%, #cbd5e1 55%, #64748b 100%)', borderColor: '#334155', color: '#0f172a', boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.75), 0 2px 4px rgba(15,23,42,0.2)' } },
+  { cents: 5, label: '5 sen', style: { backgroundImage: 'radial-gradient(circle at 32% 28%, #f1f5f9 0%, #94a3b8 58%, #475569 100%)', borderColor: '#1e293b', color: '#0f172a', boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.65), 0 2px 4px rgba(15,23,42,0.2)' } },
 ] as const;
 
 export const ShopSimulationEngine: React.FC<EngineComponentProps> = ({
@@ -908,9 +935,11 @@ export const ShopSimulationEngine: React.FC<EngineComponentProps> = ({
                 type="button"
                 disabled={disabled || completed}
                 onClick={() => addDenom(note.cents)}
-                className={`min-h-[48px] min-w-[72px] rounded-xl border-2 px-3.5 py-2 text-sm font-extrabold tabular-nums transition-transform active:scale-95 disabled:opacity-50 ${note.accent}`}
+                style={note.style}
+                className="relative min-h-[48px] min-w-[78px] overflow-hidden rounded-xl border-2 px-3.5 py-2 text-sm font-extrabold tabular-nums transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-50"
               >
-                {note.label}
+                <span aria-hidden="true" className="pointer-events-none absolute inset-1 rounded-lg border border-white/30" />
+                <span className="relative">{note.label}</span>
               </button>
             ))}
           </div>
@@ -921,7 +950,8 @@ export const ShopSimulationEngine: React.FC<EngineComponentProps> = ({
                 type="button"
                 disabled={disabled || completed}
                 onClick={() => addDenom(coin.cents)}
-                className="min-h-[46px] min-w-[68px] rounded-full border-2 border-[var(--accent-amber)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-extrabold text-[var(--accent-amber)] tabular-nums transition-transform active:scale-95 hover:bg-[var(--accent-amber-soft)] disabled:opacity-50"
+                style={coin.style}
+                className="min-h-[46px] min-w-[70px] rounded-full border-2 px-3.5 py-1.5 text-xs font-extrabold tabular-nums transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-50"
               >
                 {coin.label}
               </button>
@@ -1070,22 +1100,44 @@ export const ToolBuilderEngine: React.FC<EngineComponentProps> = ({
     return (
       <div className="space-y-4">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-          <div className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-sm">
+          <div className="rounded-full border-2 border-[#b45309]/50 bg-[var(--bg-surface)] p-1.5 shadow-[0_10px_22px_rgba(15,23,42,0.18)]">
             <svg viewBox="0 0 220 220" className="h-52 w-52 sm:h-56 sm:w-56" role="img" aria-label={lang === 'bm' ? 'Jam analog interaktif' : 'Interactive analog clock'}>
+              <defs>
+                <linearGradient id="clock-brass" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#fef08a" />
+                  <stop offset="32%" stopColor="#d97706" />
+                  <stop offset="68%" stopColor="#92400e" />
+                  <stop offset="100%" stopColor="#fcd34d" />
+                </linearGradient>
+                <radialGradient id="clock-dial" cx="38%" cy="32%" r="72%">
+                  <stop offset="0%" stopColor="#fffdf7" />
+                  <stop offset="72%" stopColor="#f8f2e4" />
+                  <stop offset="100%" stopColor="#e7dcc3" />
+                </radialGradient>
+                <radialGradient id="clock-pin" cx="35%" cy="30%" r="70%">
+                  <stop offset="0%" stopColor="#fef08a" />
+                  <stop offset="60%" stopColor="#b45309" />
+                  <stop offset="100%" stopColor="#78350f" />
+                </radialGradient>
+              </defs>
+              {/* Polished brass outer bezel */}
+              <circle cx="110" cy="110" r="105" fill="url(#clock-brass)" stroke="#78350f" strokeWidth="1.5" />
               <circle
                 cx="110"
                 cy="110"
-                r="98"
-                fill="var(--bg-subtle)"
-                stroke="var(--border-subtle)"
-                strokeWidth="4"
+                r="96"
+                fill="url(#clock-dial)"
+                stroke="#92400e"
+                strokeWidth="1.8"
               />
+              {/* Subtle inner gilt ring */}
+              <circle cx="110" cy="110" r="80" fill="none" stroke="#d97706" strokeWidth="0.8" opacity="0.35" />
               {/* 60 ticks */}
               {Array.from({ length: 60 }, (_, i) => {
                 const isHourTick = i % 5 === 0;
                 const ang = (i * 6 - 90) * (Math.PI / 180);
-                const rOuter = 94;
-                const rInner = isHourTick ? 82 : 89;
+                const rOuter = 93;
+                const rInner = isHourTick ? 82 : 88.5;
                 return (
                   <line
                     key={i}
@@ -1093,9 +1145,10 @@ export const ToolBuilderEngine: React.FC<EngineComponentProps> = ({
                     y1={110 + Math.sin(ang) * rInner}
                     x2={110 + Math.cos(ang) * rOuter}
                     y2={110 + Math.sin(ang) * rOuter}
-                    stroke={isHourTick ? 'var(--text-primary)' : 'var(--text-secondary)'}
-                    strokeWidth={isHourTick ? 2.5 : 1}
-                    opacity={isHourTick ? 1 : 0.6}
+                    stroke={isHourTick ? '#1e293b' : '#64748b'}
+                    strokeWidth={isHourTick ? 2.6 : 1}
+                    strokeLinecap="round"
+                    opacity={isHourTick ? 1 : 0.65}
                   />
                 );
               })}
@@ -1111,7 +1164,7 @@ export const ToolBuilderEngine: React.FC<EngineComponentProps> = ({
                     textAnchor="middle"
                     fontSize="14"
                     fontWeight="800"
-                    fill="var(--text-primary)"
+                    fill="#1e293b"
                   >
                     {n}
                   </text>
@@ -1119,13 +1172,13 @@ export const ToolBuilderEngine: React.FC<EngineComponentProps> = ({
               })}
               {/* Target ghost hands */}
               {showTargetGuide && (
-                <g opacity="0.65">
+                <g opacity="0.72">
                   <line
                     x1="110"
                     y1="110"
                     x2={110 + Math.cos(tHrAngle) * 46}
                     y2={110 + Math.sin(tHrAngle) * 46}
-                    stroke="var(--brand-primary)"
+                    stroke="#0d9488"
                     strokeWidth="5"
                     strokeLinecap="round"
                     strokeDasharray="4 4"
@@ -1135,34 +1188,54 @@ export const ToolBuilderEngine: React.FC<EngineComponentProps> = ({
                     y1="110"
                     x2={110 + Math.cos(tMinAngle) * 72}
                     y2={110 + Math.sin(tMinAngle) * 72}
-                    stroke="var(--brand-primary)"
+                    stroke="#0d9488"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeDasharray="4 4"
                   />
                 </g>
               )}
-              {/* Student hour hand */}
+              {/* Student hour hand (subtle shadow + glossy dark slate) */}
+              <line
+                x1="111.5"
+                y1="112"
+                x2={111.5 + Math.cos(hrAngle) * 46}
+                y2={112 + Math.sin(hrAngle) * 46}
+                stroke="rgba(15,23,42,0.22)"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
               <line
                 x1="110"
                 y1="110"
                 x2={110 + Math.cos(hrAngle) * 46}
                 y2={110 + Math.sin(hrAngle) * 46}
-                stroke="var(--text-primary)"
-                strokeWidth="6"
+                stroke="#0f172a"
+                strokeWidth="6.2"
                 strokeLinecap="round"
               />
-              {/* Student minute hand */}
+              {/* Student minute hand (glossy amber-bronze) */}
+              <line
+                x1="111.5"
+                y1="112"
+                x2={111.5 + Math.cos(minAngle) * 72}
+                y2={112 + Math.sin(minAngle) * 72}
+                stroke="rgba(120,53,15,0.24)"
+                strokeWidth="4.8"
+                strokeLinecap="round"
+              />
               <line
                 x1="110"
                 y1="110"
                 x2={110 + Math.cos(minAngle) * 72}
                 y2={110 + Math.sin(minAngle) * 72}
-                stroke="var(--accent-amber)"
+                stroke="#d97706"
                 strokeWidth="4"
                 strokeLinecap="round"
               />
-              <circle cx="110" cy="110" r="6" fill="var(--brand-primary)" />
+              {/* Brass center cap */}
+              <circle cx="110" cy="110" r="7" fill="url(#clock-pin)" stroke="#78350f" strokeWidth="1.2" />
+              <circle cx="108.5" cy="108.5" r="2" fill="#fef9c3" opacity="0.85" />
             </svg>
           </div>
 
@@ -1354,19 +1427,36 @@ export const ToolBuilderEngine: React.FC<EngineComponentProps> = ({
         {/* SVG Ruler / Scale bar */}
         <svg
           viewBox="0 0 360 110"
-          className="h-28 w-full select-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+          className="h-28 w-full select-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[inset_0_1px_3px_rgba(15,23,42,0.08)]"
           role="img"
           aria-label={mode === 'ruler' ? 'Ruler' : 'Scale'}
         >
-          {/* Active bar / object */}
+          <defs>
+            <linearGradient id="scale-fill-gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#fde68a" />
+              <stop offset="48%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+          {/* Active bar / object with glossy sheen */}
           <rect
             x="24"
             y="22"
             width={Math.max(4, (pct / 100) * 312)}
             height="24"
             rx="6"
-            fill="var(--accent-amber)"
-            opacity="0.85"
+            fill="url(#scale-fill-gold)"
+            stroke="#78350f"
+            strokeWidth="1"
+          />
+          <rect
+            x="26"
+            y="24"
+            width={Math.max(0, (pct / 100) * 312 - 4)}
+            height="6"
+            rx="3"
+            fill="#ffffff"
+            opacity="0.34"
           />
           {/* Baseline */}
           <line x1="24" y1="62" x2="336" y2="62" stroke="var(--text-primary)" strokeWidth="2.5" />
@@ -1521,7 +1611,18 @@ function FractionPieSvg({
   const cy = 100;
   const r = 84;
   return (
-    <svg viewBox="0 0 200 200" className="h-48 w-48 select-none" role="img" aria-label="Fraction pie">
+    <svg viewBox="0 0 200 200" className="h-48 w-48 select-none drop-shadow-[0_6px_12px_rgba(15,23,42,0.16)]" role="img" aria-label="Fraction pie">
+      <defs>
+        <radialGradient id="pie-filled" cx="38%" cy="32%" r="72%">
+          <stop offset="0%" stopColor="#5eead4" />
+          <stop offset="52%" stopColor="#0d9488" />
+          <stop offset="100%" stopColor="#115e59" />
+        </radialGradient>
+        <radialGradient id="pie-empty" cx="42%" cy="36%" r="68%">
+          <stop offset="0%" stopColor="var(--bg-surface)" />
+          <stop offset="100%" stopColor="var(--bg-subtle)" />
+        </radialGradient>
+      </defs>
       {Array.from({ length: parts }, (_, i) => {
         const startDeg = (i / parts) * 360 - 90;
         const endDeg = ((i + 1) / parts) * 360 - 90;
@@ -1539,10 +1640,10 @@ function FractionPieSvg({
           <path
             key={i}
             d={d}
-            fill={isFilled ? 'var(--brand-primary)' : 'var(--bg-subtle)'}
+            fill={isFilled ? 'url(#pie-filled)' : 'url(#pie-empty)'}
             stroke="var(--bg-surface)"
-            strokeWidth="2.5"
-            className={interactive ? 'cursor-pointer transition-opacity hover:opacity-85' : ''}
+            strokeWidth="2.6"
+            className={interactive ? 'cursor-pointer transition-opacity hover:opacity-90' : ''}
             onClick={() => {
               if (interactive) onToggle(i);
             }}
@@ -1555,7 +1656,16 @@ function FractionPieSvg({
         r={r}
         fill="none"
         stroke="var(--text-primary)"
-        strokeWidth="2"
+        strokeWidth="2.2"
+        pointerEvents="none"
+      />
+      <circle
+        cx={cx}
+        cy={cy}
+        r={4.5}
+        fill="var(--bg-surface)"
+        stroke="var(--text-primary)"
+        strokeWidth="1.5"
         pointerEvents="none"
       />
     </svg>
@@ -1695,12 +1805,21 @@ export const FractionVisualEngine: React.FC<EngineComponentProps> = ({
               <MathExpr expr={safeFraction(targetNum, baseParts)} />
             </span>
           </div>
-          <div className="flex h-11 overflow-hidden rounded-xl border-2 border-[var(--text-primary)]">
+          <div className="flex h-11 overflow-hidden rounded-xl border-2 border-[var(--text-primary)] shadow-[inset_0_2px_4px_rgba(15,23,42,0.12)]">
             {Array.from({ length: baseParts }, (_, i) => (
               <div
                 key={i}
+                style={
+                  i < targetNum
+                    ? {
+                        backgroundImage:
+                          'linear-gradient(180deg, #fde68a 0%, #f59e0b 48%, #b45309 100%)',
+                        boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,0.48)',
+                      }
+                    : undefined
+                }
                 className={`flex-1 border-r last:border-r-0 border-[var(--bg-surface)] ${
-                  i < targetNum ? 'bg-[var(--accent-amber)]' : 'bg-[var(--bg-surface)]'
+                  i < targetNum ? '' : 'bg-[var(--bg-surface)]'
                 }`}
               />
             ))}
@@ -1743,12 +1862,21 @@ export const FractionVisualEngine: React.FC<EngineComponentProps> = ({
               <span>{lang === 'bm' ? 'Bahagian Pertama' : 'First Bar'}</span>
               <MathExpr expr={safeFraction(targetNum, baseParts)} />
             </div>
-            <div className="flex h-9 overflow-hidden rounded-lg border border-[var(--text-primary)]">
+            <div className="flex h-9 overflow-hidden rounded-lg border border-[var(--text-primary)] shadow-[inset_0_1px_3px_rgba(15,23,42,0.12)]">
               {Array.from({ length: baseParts }, (_, i) => (
                 <div
                   key={i}
+                  style={
+                    i < targetNum
+                      ? {
+                          backgroundImage:
+                            'linear-gradient(180deg, #5eead4 0%, #0d9488 45%, #115e59 100%)',
+                          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.42)',
+                        }
+                      : undefined
+                  }
                   className={`flex-1 border-r last:border-r-0 border-[var(--bg-surface)] ${
-                    i < targetNum ? 'bg-[var(--brand-primary)]' : 'bg-[var(--bg-surface)]'
+                    i < targetNum ? '' : 'bg-[var(--bg-surface)]'
                   }`}
                 />
               ))}
@@ -1759,12 +1887,21 @@ export const FractionVisualEngine: React.FC<EngineComponentProps> = ({
               <span>{lang === 'bm' ? 'Bahagian Kedua' : 'Second Bar'}</span>
               <MathExpr expr={safeFraction(secondNum, baseParts)} />
             </div>
-            <div className="flex h-9 overflow-hidden rounded-lg border border-[var(--text-primary)]">
+            <div className="flex h-9 overflow-hidden rounded-lg border border-[var(--text-primary)] shadow-[inset_0_1px_3px_rgba(15,23,42,0.12)]">
               {Array.from({ length: baseParts }, (_, i) => (
                 <div
                   key={i}
+                  style={
+                    i < secondNum
+                      ? {
+                          backgroundImage:
+                            'linear-gradient(180deg, #fde68a 0%, #f59e0b 48%, #b45309 100%)',
+                          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.48)',
+                        }
+                      : undefined
+                  }
                   className={`flex-1 border-r last:border-r-0 border-[var(--bg-surface)] ${
-                    i < secondNum ? 'bg-[var(--accent-amber)]' : 'bg-[var(--bg-surface)]'
+                    i < secondNum ? '' : 'bg-[var(--bg-surface)]'
                   }`}
                 />
               ))}
@@ -1807,7 +1944,7 @@ export const FractionVisualEngine: React.FC<EngineComponentProps> = ({
             />
           </div>
         ) : (
-          <div className="flex h-14 w-full overflow-hidden rounded-xl border-2 border-[var(--text-primary)]">
+          <div className="flex h-14 w-full overflow-hidden rounded-xl border-2 border-[var(--text-primary)] shadow-[inset_0_2px_4px_rgba(15,23,42,0.14)]">
             {Array.from({ length: maxSlices }, (_, i) => (
               <button
                 key={i}
@@ -1815,9 +1952,18 @@ export const FractionVisualEngine: React.FC<EngineComponentProps> = ({
                 disabled={disabled || completed}
                 onClick={() => handleToggleSlice(i)}
                 aria-label={`${lang === 'bm' ? 'Bahagian' : 'Slice'} ${i + 1}`}
-                className={`flex-1 min-w-[24px] border-r last:border-r-0 border-[var(--bg-surface)] transition-colors ${
+                style={
                   i < shadedCount
-                    ? 'bg-[var(--brand-primary)]'
+                    ? {
+                        backgroundImage:
+                          'linear-gradient(180deg, #5eead4 0%, #0d9488 45%, #115e59 100%)',
+                        boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,0.42)',
+                      }
+                    : undefined
+                }
+                className={`flex-1 min-w-[24px] border-r last:border-r-0 border-[var(--bg-surface)] transition-opacity ${
+                  i < shadedCount
+                    ? 'hover:opacity-90'
                     : 'bg-[var(--bg-subtle)] hover:bg-[var(--brand-soft)]'
                 }`}
               />
