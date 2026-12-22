@@ -1,6 +1,8 @@
 import { BookMarked, Calculator, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { GameVisualBoard } from '../components/game/GameVisualBoard';
 import { MathExpr } from '../components/MathExpr';
+import { SpeakButton } from '../components/SpeakButton';
 import { useApp } from '../context/AppContext';
 import { KSSR_STRANDS } from '../data/curriculum';
 import { FORMULAS } from '../data/formulas';
@@ -144,7 +146,7 @@ export function VaultPage() {
         </select>
       </section>
 
-      {/* Formula Vault */}
+      {/* Formula Vault (CPA order: Title -> Worked Example Visual -> Formula -> Explanation + SpeakButton) */}
       {tab === 'formulas' &&
         (filteredFormulas.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-secondary)]">
@@ -155,24 +157,73 @@ export function VaultPage() {
             {filteredFormulas.map((fm) => (
               <article
                 key={fm.id}
-                className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3"
+                className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4"
               >
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--brand-strong)]">
-                      {t.strands[fm.strandId]}
-                    </span>
-                    <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-                      {t.vault.yearsLabel}: {fm.years.join(', ')}
-                    </span>
+                <div className="space-y-4">
+                  {/* 1. Title + Strand/Years */}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="rounded-md bg-[var(--brand-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--brand-strong)]">
+                        {t.strands[fm.strandId]}
+                      </span>
+                      <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+                        {t.vault.yearsLabel}: {fm.years.join(', ')}
+                      </span>
+                    </div>
+                    <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                      {pickText(fm.title, lang)}
+                    </h2>
                   </div>
-                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                    {pickText(fm.title, lang)}
-                  </h2>
-                  <MathExpr expr={fm.formula} block size="lg" />
-                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                    <MathExpr expr={pickText(fm.explanation, lang)} />
-                  </p>
+
+                  {/* 2. Worked Example FIRST (Concrete / Pictorial) */}
+                  {fm.workedExample && (
+                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5 space-y-2.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-strong)]">
+                        {lang === 'bm'
+                          ? 'Contoh Kerja Visual'
+                          : 'Worked Example'}
+                      </div>
+                      {fm.workedExample.visual && (
+                        <GameVisualBoard
+                          spec={fm.workedExample.visual}
+                          lang={lang}
+                          hintLevel={0}
+                          revealed
+                          questionKey={fm.id}
+                        />
+                      )}
+                      <p className="text-xs font-semibold text-[var(--text-primary)]">
+                        <MathExpr expr={pickText(fm.workedExample.problem, lang)} size="sm" />
+                      </p>
+                      <ol className="list-decimal space-y-1 pl-4 text-xs text-[var(--text-secondary)]">
+                        {fm.workedExample.steps.map((step, sIdx) => (
+                          <li key={sIdx}>
+                            <MathExpr expr={pickText(step, lang)} size="sm" />
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+
+                  {/* 3. Formula box (Abstract) */}
+                  <div className="rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-canvas)] px-3.5 py-3">
+                    <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--brand-strong)]">
+                      {lang === 'bm' ? 'Rumus' : 'Formula'}
+                    </div>
+                    <MathExpr expr={fm.formula} block size="lg" />
+                  </div>
+
+                  {/* 4. Plain explanation + SpeakButton */}
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                      <MathExpr expr={pickText(fm.explanation, lang)} />
+                    </p>
+                    <SpeakButton
+                      text={`${pickText(fm.title, lang)}. ${pickText(fm.explanation, lang)}`}
+                      lang={lang}
+                      compact
+                    />
+                  </div>
                 </div>
               </article>
             ))}
@@ -222,9 +273,16 @@ export function VaultPage() {
                     </div>
                   </div>
 
-                  <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                    <MathExpr expr={pickText(term.definition, lang)} />
-                  </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                      <MathExpr expr={pickText(term.definition, lang)} />
+                    </p>
+                    <SpeakButton
+                      text={`${pickText(term.term, lang)}. ${pickText(term.definition, lang)}`}
+                      lang={lang}
+                      compact
+                    />
+                  </div>
                 </div>
 
                 {term.example && (

@@ -912,9 +912,29 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
                 />
               </div>
               <div>
-                <label htmlFor={discId} className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                  {t.discountPct}: {discountPct}%
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label htmlFor={discId} className="text-xs font-semibold text-[var(--text-secondary)]">
+                    {t.discountPct}: {discountPct}%
+                  </label>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDiscountPct((v) => Math.max(5, v - 5))}
+                      aria-label={`${t.discountPct} -5%`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDiscountPct((v) => Math.min(70, v + 5))}
+                      aria-label={`${t.discountPct} +5%`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
                 <input
                   id={discId}
                   type="range"
@@ -923,7 +943,7 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
                   step={5}
                   value={discountPct}
                   onChange={(e) => setDiscountPct(Number(e.target.value))}
-                  className="w-full accent-[var(--brand-primary)] mt-2"
+                  className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                 />
               </div>
             </div>

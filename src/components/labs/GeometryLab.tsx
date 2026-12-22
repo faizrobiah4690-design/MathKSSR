@@ -694,9 +694,29 @@ export function GeometryLab({ lang, initialPreset }: GeometryLabProps) {
             <div className="space-y-3">
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 space-y-3">
                 <div>
-                  <label htmlFor={aId} className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                    {t.sideLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{dimA} cm</strong>
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label htmlFor={aId} className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {t.sideLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{dimA} cm</strong>
+                    </label>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setDimA((v) => Math.max(2, v - 1))}
+                        aria-label={`${t.sideLabel} -1`}
+                        className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDimA((v) => Math.min(14, v + 1))}
+                        aria-label={`${t.sideLabel} +1`}
+                        className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
                   <input
                     id={aId}
                     type="range"
@@ -704,15 +724,35 @@ export function GeometryLab({ lang, initialPreset }: GeometryLabProps) {
                     max={14}
                     value={dimA}
                     onChange={(e) => setDimA(Number(e.target.value))}
-                    className="w-full accent-[var(--brand-primary)]"
+                    className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                   />
                 </div>
 
                 {(shape2D === 'rectangle' || shape2D === 'triangle') && (
                   <div>
-                    <label htmlFor={bId} className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                      {t.dimBLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{dimB} cm</strong>
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label htmlFor={bId} className="text-xs font-semibold text-[var(--text-secondary)]">
+                        {t.dimBLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{dimB} cm</strong>
+                      </label>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setDimB((v) => Math.max(2, v - 1))}
+                          aria-label={`${t.dimBLabel} -1`}
+                          className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                        >
+                          −
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDimB((v) => Math.min(12, v + 1))}
+                          aria-label={`${t.dimBLabel} +1`}
+                          className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
                     <input
                       id={bId}
                       type="range"
@@ -720,7 +760,7 @@ export function GeometryLab({ lang, initialPreset }: GeometryLabProps) {
                       max={12}
                       value={dimB}
                       onChange={(e) => setDimB(Number(e.target.value))}
-                      className="w-full accent-[var(--brand-primary)]"
+                      className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                     />
                   </div>
                 )}
@@ -982,9 +1022,29 @@ export function GeometryLab({ lang, initialPreset }: GeometryLabProps) {
             <div className="space-y-3">
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 space-y-2.5">
                 <div>
-                  <label htmlFor={l3Id} className="block text-xs font-semibold text-[var(--text-secondary)]">
-                    {t.lengthLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{len3D} cm</strong>
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label htmlFor={l3Id} className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {t.lengthLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{len3D} cm</strong>
+                    </label>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setLen3D((v) => Math.max(2, v - 1))}
+                        aria-label={`${t.lengthLabel} -1`}
+                        className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLen3D((v) => Math.min(12, v + 1))}
+                        aria-label={`${t.lengthLabel} +1`}
+                        className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
                   <input
                     id={l3Id}
                     type="range"
@@ -992,15 +1052,35 @@ export function GeometryLab({ lang, initialPreset }: GeometryLabProps) {
                     max={12}
                     value={len3D}
                     onChange={(e) => setLen3D(Number(e.target.value))}
-                    className="w-full accent-[var(--brand-primary)]"
+                    className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                   />
                 </div>
                 {solid !== 'cube' && (
                   <>
                     <div>
-                      <label htmlFor={w3Id} className="block text-xs font-semibold text-[var(--text-secondary)]">
-                        {t.widthLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{wid3D} cm</strong>
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label htmlFor={w3Id} className="text-xs font-semibold text-[var(--text-secondary)]">
+                          {t.widthLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{wid3D} cm</strong>
+                        </label>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setWid3D((v) => Math.max(2, v - 1))}
+                            aria-label={`${t.widthLabel} -1`}
+                            className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                          >
+                            −
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setWid3D((v) => Math.min(10, v + 1))}
+                            aria-label={`${t.widthLabel} +1`}
+                            className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
                       <input
                         id={w3Id}
                         type="range"
@@ -1008,13 +1088,33 @@ export function GeometryLab({ lang, initialPreset }: GeometryLabProps) {
                         max={10}
                         value={wid3D}
                         onChange={(e) => setWid3D(Number(e.target.value))}
-                        className="w-full accent-[var(--brand-primary)]"
+                        className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                       />
                     </div>
                     <div>
-                      <label htmlFor={h3Id} className="block text-xs font-semibold text-[var(--text-secondary)]">
-                        {t.heightLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{hei3D} cm</strong>
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label htmlFor={h3Id} className="text-xs font-semibold text-[var(--text-secondary)]">
+                          {t.heightLabel}: <strong className="tabular-nums text-[var(--text-primary)]">{hei3D} cm</strong>
+                        </label>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setHei3D((v) => Math.max(2, v - 1))}
+                            aria-label={`${t.heightLabel} -1`}
+                            className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                          >
+                            −
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setHei3D((v) => Math.min(10, v + 1))}
+                            aria-label={`${t.heightLabel} +1`}
+                            className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold text-[var(--text-primary)]"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
                       <input
                         id={h3Id}
                         type="range"
@@ -1022,7 +1122,7 @@ export function GeometryLab({ lang, initialPreset }: GeometryLabProps) {
                         max={10}
                         value={hei3D}
                         onChange={(e) => setHei3D(Number(e.target.value))}
-                        className="w-full accent-[var(--brand-primary)]"
+                        className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                       />
                     </div>
                   </>
