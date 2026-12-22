@@ -1,3 +1,4 @@
+import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import type { BilingualText, KssrAreaId, LabId, Lang, StrandId, TpLevel } from '../types/math';
 
 export interface UiStrings {
@@ -440,7 +441,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     home: {
       heroTitle: 'Bantu anak bina asas Matematik KSSR Tahun 1–6, langkah demi langkah.',
       heroSubtitle:
-        'Latihan visual dwibahasa (BM & EN) dengan nota bergambar, 8 makmal interaktif, dan 42 permainan penguasaan — tenang, tanpa tekanan masa, dan direka mengikut rentak anak.',
+        'Latihan visual dwibahasa (BM & EN) dengan nota bergambar, 8 makmal interaktif, dan 42 permainan penguasaan — tenang secara lalai mengikut rentak anak dengan cabaran bermasa pilihan.',
       startLearning: 'Mula Diagnostic 5 Minit',
       questBannerTitle: 'Perlukan Latihan Asas yang Lebih Tenang? Cuba Kembara Game!',
       questBannerSubtitle:
@@ -486,7 +487,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       openFullLab: 'Buka Makmal Penuh',
     },
     notes: {
-      markAsRead: 'Tandakan Nota Selesai (+25 XP)',
+      markAsRead: 'Semak Faham & Selesai Nota (+25 XP)',
       markedAsRead: 'Nota Selesai',
       formulaLabel: 'Rumus / Hubungan Utama',
       keyPointsLabel: 'Isi Penting',
@@ -730,7 +731,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     },
     arcade: {
       worldsTab: 'Peta Kembara (7 Dunia · 28 Tahap)',
-      arcadeTab: 'Arkade Mini (9 Permainan)',
+      arcadeTab: `Arkade Mini (${ARCADE_GAMES.length} Permainan)`,
       filters: {
         all: 'Semua',
         preschool: 'Prasekolah 3-6',
@@ -738,10 +739,10 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
         tahap2: 'Tahap 2',
         heritage: 'Tradisional MY',
       },
-      arcadeHeading: 'Arkade Mini Matematik (9 Permainan)',
+      arcadeHeading: `Arkade Mini Matematik (${ARCADE_GAMES.length} Permainan)`,
       arcadeSubtitle:
         'Pilih permainan ikut umur daripada prasekolah hingga Tahap 2, termasuk permainan warisan Malaysia seperti Congkak dan Batu Seremban.',
-      spotlightTitle: 'Cuba 9 Permainan Arkade Mini Ikut Umur',
+      spotlightTitle: `Cuba ${ARCADE_GAMES.length} Permainan Arkade Mini Ikut Umur`,
       spotlightSubtitle:
         'Kira Epal Prasekolah, Congkak, Batu Seremban, Sudoku Mini, Kilat Sifir, dan Arena Kuiz OX.',
       spotlightCta: 'Buka Arkade Mini',
@@ -908,7 +909,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     home: {
       heroTitle: 'Help your child build strong KSSR Math foundations (Years 1–6), step by step.',
       heroSubtitle:
-        'Bilingual (BM & EN) visual learning with clear notes, 8 interactive manipulative labs, and 42 mastery games — calm, unhurried, and paced for your child.',
+        'Bilingual (BM & EN) visual learning with clear notes, 8 interactive manipulative labs, and 42 mastery games — calm self-paced practice by default with optional timed challenges.',
       startLearning: 'Start 5-Min Diagnostic',
       questBannerTitle: 'Building Confidence Step by Step? Try Progressive Math Quest!',
       questBannerSubtitle:
@@ -954,7 +955,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       openFullLab: 'Open Full Lab',
     },
     notes: {
-      markAsRead: 'Mark Notes Complete (+25 XP)',
+      markAsRead: 'Quick Check & Complete Notes (+25 XP)',
       markedAsRead: 'Notes Complete',
       formulaLabel: 'Key Formula / Rule',
       keyPointsLabel: 'Key Takeaways',
@@ -1198,7 +1199,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     },
     arcade: {
       worldsTab: 'Quest Map (7 Worlds · 28 Stages)',
-      arcadeTab: 'Mini Arcade (9 Games)',
+      arcadeTab: `Mini Arcade (${ARCADE_GAMES.length} Games)`,
       filters: {
         all: 'All',
         preschool: 'Preschool 3-6',
@@ -1206,10 +1207,10 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
         tahap2: 'Stage 2',
         heritage: 'MY Heritage',
       },
-      arcadeHeading: 'Math Mini Arcade (9 Games)',
+      arcadeHeading: `Math Mini Arcade (${ARCADE_GAMES.length} Games)`,
       arcadeSubtitle:
         'Pick age-appropriate games from preschool to Stage 2, including Malaysian heritage classics Congkak and Batu Seremban.',
-      spotlightTitle: 'Try 9 Age-Based Mini Arcade Games',
+      spotlightTitle: `Try ${ARCADE_GAMES.length} Age-Based Mini Arcade Games`,
       spotlightSubtitle:
         'Preschool Apple Counter, Congkak, Batu Seremban, Logic Sudoku, Mental Math Sprint, and OX Arena.',
       spotlightCta: 'Open Mini Arcade',

@@ -6,18 +6,18 @@ import {
   Compass,
   Gamepad2,
   Info,
-  Pause,
   Play,
   ShieldCheck,
   Sparkles,
   Star,
-  VolumeX,
+  X,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { PlacementModal } from '../components/game/PlacementModal';
 import { LAB_LIST } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
+import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import { CHAPTERS_BY_YEAR, KSSR_STRANDS } from '../data/curriculum';
 import { HERO_MEDIA, STRAND_MEDIA } from '../data/mediaAssets';
 import { getWorldById } from '../data/questWorlds';
@@ -47,56 +47,56 @@ function resolveActionHref(href: string): string {
 
 function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
   const { lang, t } = useApp();
+  const isBm = lang === 'bm';
   const bundle = STRAND_MEDIA[strandId];
   const strandMeta = KSSR_STRANDS.find((s) => s.id === strandId);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [playing, setPlaying] = useState(false);
-
-  const togglePlay = async () => {
-    const vid = videoRef.current;
-    if (!vid) return;
-    if (vid.paused) {
-      try {
-        await vid.play();
-        setPlaying(true);
-      } catch {
-        setPlaying(false);
-      }
-    } else {
-      vid.pause();
-      setPlaying(false);
-    }
-  };
+  const [videoOpen, setVideoOpen] = useState(false);
 
   return (
     <article className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col">
       <div className="relative aspect-video w-full overflow-hidden bg-[var(--bg-subtle)]">
-        <video
-          ref={videoRef}
-          src={bundle.videoPath}
-          poster={bundle.posterPath}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          className="h-full w-full object-cover"
-        />
-        <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={togglePlay}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[var(--bg-surface)]/95 px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] shadow-sm hover:bg-[var(--brand-primary)] hover:text-[var(--bg-canvas)] transition-colors"
-          >
-            {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-            {playing ? t.media.pauseVideo : t.media.playVideo}
-          </button>
-          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-surface)]/90 px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-            <VolumeX className="h-3 w-3" />
-            {t.media.silentLoopBadge}
-          </span>
-        </div>
+        {videoOpen ? (
+          <>
+            <video
+              src={bundle.videoPath}
+              poster={bundle.posterPath}
+              controls
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="h-full w-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={() => setVideoOpen(false)}
+              aria-label={isBm ? 'Tutup klip video' : 'Close video clip'}
+              className="absolute right-2.5 top-2.5 inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[var(--bg-surface)]/95 px-2.5 py-1 text-xs font-bold text-[var(--text-primary)] shadow-sm hover:bg-[var(--brand-primary)] hover:text-[var(--bg-canvas)] transition-colors"
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>{isBm ? 'Tutup' : 'Close'}</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <img
+              src={bundle.posterPath}
+              alt={pickText(bundle.alt, lang)}
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-start">
+              <button
+                type="button"
+                onClick={() => setVideoOpen(true)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--bg-surface)]/95 px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] shadow-sm hover:bg-[var(--brand-primary)] hover:text-[var(--bg-canvas)] transition-colors"
+              >
+                <Play className="h-3.5 w-3.5" />
+                <span>{isBm ? 'Tonton Klip' : 'Watch Clip'}</span>
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col justify-between gap-3 p-4">
@@ -123,7 +123,7 @@ function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
 }
 
 export function HomePage() {
-  const { lang, selectedYear, setSelectedYear, completeOnboarding, progress, t } = useApp();
+  const { lang, selectedYear, yearChosen, setSelectedYear, completeOnboarding, progress, t } = useApp();
   const isBm = lang === 'bm';
   const [diagnosticOpen, setDiagnosticOpen] = useState(false);
 
@@ -230,7 +230,7 @@ export function HomePage() {
       </section>
 
       {/* First-Visit Non-Blocking Year Picker Strip */}
-      {!progress.onboardingCompleted && (
+      {!yearChosen && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="rounded-2xl border-2 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-5 space-y-4">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -307,8 +307,8 @@ export function HomePage() {
               </span>
               <span className="rounded-md bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--accent-amber)]">
                 {isBm
-                  ? '9 Arkade Mini (Congkak, Batu Seremban, Sudoku & Arena OX)'
-                  : '9 Mini Arcade Games (Congkak, Batu Seremban, Sudoku & OX Arena)'}
+                  ? `${ARCADE_GAMES.length} Arkade Mini (Congkak, Batu Seremban, Sudoku & Arena OX)`
+                  : `${ARCADE_GAMES.length} Mini Arcade Games (Congkak, Batu Seremban, Sudoku & OX Arena)`}
               </span>
               {questStars > 0 && (
                 <span className="inline-flex items-center gap-1 text-[var(--accent-amber)] tabular-nums">
@@ -319,7 +319,7 @@ export function HomePage() {
               {arcadeStars > 0 && (
                 <span className="inline-flex items-center gap-1 text-[var(--brand-strong)] tabular-nums">
                   <Star className="h-3.5 w-3.5 fill-current" />
-                  {arcadeStars} / 27
+                  {arcadeStars} / {ARCADE_GAMES.length * 3}
                 </span>
               )}
             </div>

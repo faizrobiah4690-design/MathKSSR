@@ -88,14 +88,14 @@ export function KiraCerdasPhaserGame({
 
   return (
     <div className="flex flex-col items-center gap-3">
-      {/* Portrait mobile-first Phaser 3 stage (390x680 logical, zero clip on 390x844 & desktop) */}
+      {/* Portrait mobile-first 2D stage (390x680 logical, zero clip on 390x844 & desktop) */}
       <div
         ref={mountRef}
         data-testid="kira-cerdas-phaser-stage"
         aria-label={
           lang === 'bm'
-            ? 'Kanvas permainan 2D Kira Cerdas Phaser 3'
-            : 'Kira Cerdas Phaser 3 2D game canvas'
+            ? 'Kanvas permainan 2D Kira Cerdas'
+            : 'Kira Cerdas 2D game canvas'
         }
         className="overflow-hidden rounded-2xl border-2 border-[var(--border-subtle)] bg-[#FAF8F3] shadow-[var(--shadow-md)]"
         style={{

@@ -401,7 +401,7 @@ export function ArenaOxGame({
           )}
         </div>
 
-        {/* 2D ZEP-Inspired Split OX Arena Floor */}
+        {/* 2D Split OX Arena Floor */}
         <div className="relative overflow-hidden rounded-2xl border-2 border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-[var(--shadow-sm)]">
           <div className="grid min-h-[196px] grid-cols-2 sm:min-h-[220px]">
             {/* Left Pad: O (BETUL / TRUE) */}
