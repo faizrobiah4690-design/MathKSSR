@@ -329,9 +329,17 @@ describe('UASA Exam/Practice Modes, Submit Guard & Partial Method Marks', () => 
     )!;
     expect(qWithFormula).toBeDefined();
 
-    // Exam mode (default) — pick Year 6 paper (index 5)
+    // Practice mode is now the DEFAULT on UasaPage
     render(wrapApp(createElement(UasaPage)));
+    const practiceBtn = screen.getByRole('button', { name: /Mod Latihan|Practice Mode/i });
+    const examBtn = screen.getByRole('button', { name: /Mod Ujian Sebenar|Exam Mode/i });
+    expect(practiceBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(examBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Switch to Exam mode — pick Year 6 paper (index 5) and confirm hints are hidden
+    fireEvent.click(examBtn);
     fireEvent.click(screen.getAllByRole('button', { name: /Mula Pentaksiran|Start Assessment/i })[5]!);
+    expect(screen.queryByRole('button', { name: /Tunjuk Bantuan Formula|Show Formula Hint/i })).not.toBeInTheDocument();
 
     // Confirm dialog warns on unanswered submit
     fireEvent.click(screen.getByRole('button', { name: /Hantar Kertas Jawapan|Submit Paper/i }));
@@ -340,11 +348,11 @@ describe('UASA Exam/Practice Modes, Submit Guard & Partial Method Marks', () => 
     fireEvent.click(screen.getByRole('button', { name: /Kembali Semak|Go Back & Review/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    // Practice mode formula hint toggle + partial method mark on wrong/unanswered
+    // Default Practice mode formula hint toggle + partial method mark on wrong/unanswered
     cleanup();
     window.localStorage.clear();
     render(wrapApp(createElement(UasaPage)));
-    fireEvent.click(screen.getByRole('button', { name: /Mod Latihan|Practice Mode/i }));
+    expect(screen.getByRole('button', { name: /Mod Latihan|Practice Mode/i })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getAllByRole('button', { name: /Mula Pentaksiran|Start Assessment/i })[5]!);
     const hintBtns = screen.getAllByRole('button', { name: /Tunjuk Bantuan Formula|Show Formula Hint/i });
     expect(hintBtns.length).toBeGreaterThan(0);
@@ -369,16 +377,23 @@ describe('ChapterPage Anti-Gaming, PlaceValueLab Y6, RinggitLab Change & KilatSi
 
     render(wrapApp(createElement(ChapterPage, { chapterId: 'y1-c1' })));
 
-    // 1. Notes Quick Recall Check opens instead of awarding +25 XP immediately
-    fireEvent.click(screen.getByRole('button', { name: /Tandakan Nota Selesai/i }));
+    // 1. Notes 2-3 Q Understanding Check opens instead of awarding +25 XP immediately
+    fireEvent.click(screen.getByRole('button', { name: /Semak Faham & Selesai Nota/i }));
     expect(screen.getByText(/Semakan Faham Mini/i)).toBeInTheDocument();
-    const confirmBtn = screen.getByRole('button', { name: /Sahkan Kefahaman/i });
-    expect(confirmBtn).toBeDisabled();
-
-    // Select correct option A-D letter and confirm
-    const letter = String.fromCharCode(65 + q0.correctIndex);
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${letter}\\b`) }));
-    fireEvent.click(confirmBtn);
+    const expectedRecallCount = Math.min(3, Math.max(2, ch.quiz.length));
+    for (let step = 0; step < expectedRecallCount; step += 1) {
+      expect(screen.getByText(`${step + 1} / ${expectedRecallCount}`)).toBeInTheDocument();
+      const confirmBtn = screen.getByRole('button', { name: /Sahkan Jawapan/i });
+      expect(confirmBtn).toBeDisabled();
+      const recallQ = ch.quiz[step]!;
+      const letter = String.fromCharCode(65 + recallQ.correctIndex);
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${letter}\\b`) }));
+      fireEvent.click(confirmBtn);
+      if (step + 1 < expectedRecallCount) {
+        expect(screen.queryByText(/Kefahaman disahkan — Nota Selesai/i)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Soalan Seterusnya/i }));
+      }
+    }
     expect(screen.getByText(/Kefahaman disahkan — Nota Selesai/i)).toBeInTheDocument();
 
     // 2. Flashcard mastery button disabled until flipped

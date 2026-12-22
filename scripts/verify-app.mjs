@@ -376,7 +376,7 @@ async function main() {
     await page.waitForTimeout(200);
     const arcadeCards = page.locator('#quest-panel-arcade article');
     const initialCardCount = await arcadeCards.count();
-    assert(initialCardCount === 9, `Expected 9 arcade game cards on #/quest/arcade, got ${initialCardCount}`);
+    assert(initialCardCount === 11, `Expected 11 arcade game cards on #/quest/arcade, got ${initialCardCount}`);
     const shotArcadeHub = path.join(ARTIFACT_DIR, 'arcade-hub-desktop-light.png');
     await page.screenshot({ path: shotArcadeHub, fullPage: false });
     console.log(`Saved ${shotArcadeHub}`);
@@ -394,7 +394,7 @@ async function main() {
     await allFilterBtn.click();
     await page.waitForTimeout(150);
     const restoredCount = await arcadeCards.count();
-    assert(restoredCount === 9, `Expected 9 arcade cards after resetting filter to All, got ${restoredCount}`);
+    assert(restoredCount === 11, `Expected 11 arcade cards after resetting filter to All, got ${restoredCount}`);
 
     // Arena OX Desktop Light BM screenshot + E2E interaction
     await navigateAndWait(page, '#/quest/arcade/arena-ox');
@@ -425,38 +425,60 @@ async function main() {
     // Test video play/pause inside BrollPlayer on chapter page
     await testVideoPlayPause(page, '#/chapter/y6-c2');
 
-    // Mark chapter notes as read via inline Semakan Faham Mini (Quick Recall Check)
-    const markReadBtn = page.locator('button', { hasText: /Tandakan Nota Selesai|Mark Notes Complete/i }).first();
+    // Mark chapter notes as read via inline Semakan Faham Mini (2-3 Q Understanding Check)
+    const markReadBtn = page
+      .locator('button', {
+        hasText: /Semak Faham & Selesai Nota|Check Understanding & Complete|Tandakan Nota Selesai|Mark Notes Complete/i,
+      })
+      .first();
     if (await markReadBtn.count() > 0 && await markReadBtn.isEnabled()) {
       await markReadBtn.click();
       await page.waitForTimeout(150);
-      const recallHeading = page.locator('text=/Semakan Faham Mini|Quick Recall Check/i').first();
-      assert((await recallHeading.count()) > 0, 'Quick Recall Check did not open on Mark Notes Complete');
+      const recallHeading = page.locator('text=/Semakan Faham Mini|Quick Understanding Check/i').first();
+      assert((await recallHeading.count()) > 0, 'Quick Understanding Check did not open on Mark Notes Complete');
       let recallPassed = false;
-      for (const letter of ['A', 'B', 'C', 'D']) {
-        const recallOpt = page
-          .locator('header button')
-          .filter({ has: page.locator('span', { hasText: new RegExp(`^${letter}$`) }) })
-          .first();
-        if ((await recallOpt.count()) === 0) continue;
-        await recallOpt.click();
-        await page.waitForTimeout(80);
-        const confirmRecallBtn = page
-          .locator('header button', { hasText: /Sahkan Kefahaman|Confirm Answer/i })
-          .first();
-        if ((await confirmRecallBtn.count()) > 0 && (await confirmRecallBtn.isEnabled())) {
-          await confirmRecallBtn.click();
-          await page.waitForTimeout(150);
+      for (let qStep = 0; qStep < 3; qStep++) {
+        let stepRight = false;
+        for (const letter of ['A', 'B', 'C', 'D']) {
+          const recallOpt = page
+            .locator('header button')
+            .filter({ has: page.locator('span', { hasText: new RegExp(`^${letter}$`) }) })
+            .first();
+          if ((await recallOpt.count()) === 0) continue;
+          if (!(await recallOpt.isEnabled())) {
+            stepRight = true;
+            break;
+          }
+          await recallOpt.click();
+          await page.waitForTimeout(80);
+          const confirmRecallBtn = page
+            .locator('header button', { hasText: /Sahkan Jawapan|Confirm Answer/i })
+            .first();
+          if ((await confirmRecallBtn.count()) > 0 && (await confirmRecallBtn.isEnabled())) {
+            await confirmRecallBtn.click();
+            await page.waitForTimeout(150);
+          }
+          const confirmed = await page
+            .locator('text=/Kefahaman disahkan|Understanding confirmed/i')
+            .count();
+          if (confirmed > 0) {
+            recallPassed = true;
+            stepRight = true;
+            break;
+          }
+          const nextStepBtn = page
+            .locator('header button', { hasText: /Soalan Seterusnya|Next Check/i })
+            .first();
+          if ((await nextStepBtn.count()) > 0) {
+            await nextStepBtn.click();
+            await page.waitForTimeout(120);
+            stepRight = true;
+            break;
+          }
         }
-        const confirmed = await page
-          .locator('text=/Kefahaman disahkan|Understanding confirmed/i')
-          .count();
-        if (confirmed > 0) {
-          recallPassed = true;
-          break;
-        }
+        if (recallPassed || !stepRight) break;
       }
-      assert(recallPassed, 'Could not complete Notes Quick Recall Check on #/chapter/y6-c2');
+      assert(recallPassed, 'Could not complete Notes Understanding Check on #/chapter/y6-c2');
     }
 
     // Switch to Worked Examples & reveal steps
@@ -592,9 +614,14 @@ async function main() {
       await page.waitForTimeout(120);
       await scrollAndCheckMediaAndOverflow(page, `#/labs#${i}`, 'desktop-dark-en');
     }
-    // Select FractionLab and test Area-Grid mode
+    // Select FractionLab + Year 6 preset (fresh default is Year 1 halves/quarters) and test Area-Grid mode
     await labBtns.nth(1).click();
     await page.waitForTimeout(150);
+    const year6Preset = page.locator('main button', { hasText: /^(Year 6|Tahun 6)$/i }).first();
+    if ((await year6Preset.count()) > 0) {
+      await year6Preset.click();
+      await page.waitForTimeout(150);
+    }
     const areaGridBtn = page.locator('button', { hasText: /Multiply|Area Grid|Grid Luas/i }).first();
     await areaGridBtn.click();
     await page.waitForTimeout(200);
@@ -661,13 +688,27 @@ async function main() {
     await page.waitForTimeout(150);
     const questTextAfterHint = await page.evaluate(() => document.body.innerText);
     assert(/Visual Clue|Petunjuk Visual/i.test(questTextAfterHint), 'Quest Hint 1 visual clue did not appear');
-    // Toggle Unlock All & open Grand Boss w6-s4
+    // Toggle Unlock All (via Parent/Teacher PIN gate) & open Grand Boss w6-s4
     await navigateAndWait(page, '#/quest');
     const unlockSwitch = page.locator('button[role="switch"]').first();
     const isChecked = await unlockSwitch.getAttribute('aria-checked');
     if (isChecked !== 'true') {
       await unlockSwitch.click();
       await page.waitForTimeout(150);
+      const pinDialog = page.locator('[role="dialog"]').first();
+      if ((await pinDialog.count()) > 0) {
+        const mathCheck = pinDialog.locator('input[type="text"], input[inputmode="numeric"]').first();
+        if (await mathCheck.count() > 0 && (await pinDialog.locator('input[type="password"]').count()) >= 2) {
+          await mathCheck.fill('84');
+          const pwInputs = pinDialog.locator('input[type="password"]');
+          await pwInputs.nth(0).fill('1234');
+          await pwInputs.nth(1).fill('1234');
+        } else {
+          await pinDialog.locator('input[type="password"]').first().fill('1234');
+        }
+        await pinDialog.locator('button[type="submit"]').click();
+        await page.waitForTimeout(200);
+      }
     }
     await navigateAndWait(page, '#/quest/w6-s4');
     const bossWarmupBtn = page.locator('button', { hasText: /Got It! Let's Play|Faham! Mula Main/i }).first();
