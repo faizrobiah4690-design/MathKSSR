@@ -39,6 +39,7 @@ export interface VfxUpdateParams {
   hitSparkTimer: number;
   lastGuardrailSide: -1 | 0 | 1;
   reducedMotion: boolean;
+  motionBlur?: boolean;
 }
 
 export class VfxSystem {
@@ -78,6 +79,7 @@ export class VfxSystem {
   private rainPoints: THREE.Points | null = null;
   private rainGeom: THREE.BufferGeometry | null = null;
   private rainMat: THREE.PointsMaterial | null = null;
+  private readonly tmpCamUp = new THREE.Vector3();
   private rainCount = 0;
 
   private speedLinesMesh: THREE.LineSegments | null = null;
@@ -257,6 +259,7 @@ export class VfxSystem {
       hitSparkTimer,
       lastGuardrailSide,
       reducedMotion,
+      motionBlur = true,
     } = params;
 
     // 1. Rear tire drift smoke
@@ -401,7 +404,7 @@ export class VfxSystem {
     // 4. High-speed / Nitro speed lines
     if (this.speedLinesMesh && this.speedLinesGeom && this.speedLinesMat) {
       const intensity =
-        reducedMotion
+        reducedMotion || !motionBlur
           ? 0
           : isBoosting
           ? 0.55
@@ -413,7 +416,7 @@ export class VfxSystem {
         this.speedLinesMat.opacity = intensity;
         this.speedLinesMat.color.setHex(isBoosting ? 0x7dd3fc : 0xe2e8f0);
         const right = this.tmpVec.crossVectors(cameraForward, THREE.Object3D.DEFAULT_UP).normalize();
-        const camUp = new THREE.Vector3().crossVectors(right, cameraForward).normalize();
+        const camUp = this.tmpCamUp.crossVectors(right, cameraForward).normalize();
         const attr = this.speedLinesGeom.getAttribute('position') as THREE.BufferAttribute;
         const arr = attr.array as Float32Array;
         const streakLen = isBoosting ? 4.8 : 2.6;

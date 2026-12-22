@@ -433,7 +433,7 @@ export function BayanganCorakGame({
           <button
             type="button"
             onClick={() => setShowHint((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95"
           >
             <HelpCircle aria-hidden="true" className="h-4 w-4 text-[var(--accent-amber)]" />
             <span>{lang === 'bm' ? 'Petunjuk' : 'Hint'}</span>

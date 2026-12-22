@@ -186,7 +186,7 @@ export function SudokuMiniGame({
 
   const applyValue = useCallback(
     (val: number) => {
-      if (solved) return;
+      if (solved || completedRef.current) return;
       const { r, c } = selected;
       if (puzzle.givens[r]?.[c]) {
         playGentleNudge(soundEnabled);
@@ -235,7 +235,7 @@ export function SudokuMiniGame({
   );
 
   const handleHint = useCallback(() => {
-    if (solved) return;
+    if (solved || completedRef.current) return;
     const hint = getSudokuHint(grid, puzzle.solution, puzzle.size);
     if (!hint) return;
 
@@ -377,8 +377,9 @@ export function SudokuMiniGame({
                 : 'max-w-[324px] grid-cols-6 sm:max-w-[396px]'
             }`}
           >
-            {grid.map((row, r) =>
-              row.map((val, c) => {
+            {grid.map((row, r) => (
+              <div key={r} role="row" className="contents">
+                {row.map((val, c) => {
                 const isGiven = puzzle.givens[r][c];
                 const isSelected = selected.r === r && selected.c === c;
                 const isHintCell = activeHint?.r === r && activeHint?.c === c;
@@ -445,8 +446,9 @@ export function SudokuMiniGame({
                     {val > 0 ? val : ''}
                   </button>
                 );
-              })
-            )}
+              })}
+              </div>
+            ))}
           </div>
         </div>
 
@@ -514,7 +516,7 @@ export function SudokuMiniGame({
               type="button"
               disabled={solved}
               onClick={handleHint}
-              className="quest-btn-3d inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-amber)] border-b-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-4 py-2 text-xs font-extrabold text-[var(--accent-amber)] disabled:opacity-45 sm:text-sm"
+              className="quest-btn-3d inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--accent-amber)] border-b-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-4 py-2 text-xs font-extrabold text-[var(--accent-amber)] disabled:opacity-45 sm:text-sm"
             >
               <Lightbulb aria-hidden="true" className="h-4 w-4" />
               <span>{lang === 'bm' ? 'Petunjuk Pintar' : 'Smart Hint'}</span>
@@ -522,7 +524,7 @@ export function SudokuMiniGame({
             <button
               type="button"
               onClick={handleResetBoard}
-              className="quest-btn-3d inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] border-b-[var(--text-secondary)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] sm:text-sm"
+              className="quest-btn-3d inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] border-b-[var(--text-secondary)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] sm:text-sm"
             >
               <RotateCcw aria-hidden="true" className="h-4 w-4" />
               <span>{lang === 'bm' ? 'Kosongkan Grid' : 'Reset Grid'}</span>

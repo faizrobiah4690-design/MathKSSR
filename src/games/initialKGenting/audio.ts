@@ -24,7 +24,7 @@ export class InitialKAudioEngine {
   private sirenGain: GainNode | null = null;
   private sirenOsc: OscillatorNode | null = null;
   private bgmTimer: number | null = null;
-  private pendingTimeouts: number[] = [];
+  private pendingTimeouts = new Set<number>();
   private bgmStep = 0;
   private lastGear = 1;
   private wasBoosting = false;
@@ -240,9 +240,10 @@ export class InitialKAudioEngine {
     if (correct) {
       this.playTone(587.33, 587.33, 0.11, 'triangle', 0.12);
       const id = window.setTimeout(() => {
+        this.pendingTimeouts.delete(id);
         if (!this.disposed) this.playTone(880, 1174.66, 0.24, 'triangle', 0.12);
       }, 85);
-      this.pendingTimeouts.push(id);
+      this.pendingTimeouts.add(id);
     } else {
       this.playTone(320, 240, 0.18, 'sine', 0.08);
     }
@@ -253,9 +254,10 @@ export class InitialKAudioEngine {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, idx) => {
       const id = window.setTimeout(() => {
+        this.pendingTimeouts.delete(id);
         if (!this.disposed) this.playTone(n, n, 0.22, 'triangle', 0.12);
       }, idx * 95);
-      this.pendingTimeouts.push(id);
+      this.pendingTimeouts.add(id);
     });
   }
 
@@ -263,9 +265,10 @@ export class InitialKAudioEngine {
     if (!enabled) return;
     this.playTone(620, 240, 0.45, 'sawtooth', 0.15);
     const id = window.setTimeout(() => {
+      this.pendingTimeouts.delete(id);
       if (!this.disposed) this.playTone(540, 180, 0.55, 'sawtooth', 0.13);
     }, 260);
-    this.pendingTimeouts.push(id);
+    this.pendingTimeouts.add(id);
   }
 
   dispose(): void {
@@ -274,7 +277,7 @@ export class InitialKAudioEngine {
     for (const id of this.pendingTimeouts) {
       window.clearTimeout(id);
     }
-    this.pendingTimeouts.length = 0;
+    this.pendingTimeouts.clear();
     try {
       this.engineOsc1?.stop();
       this.engineOsc2?.stop();

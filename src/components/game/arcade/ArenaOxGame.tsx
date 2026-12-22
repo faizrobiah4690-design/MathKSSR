@@ -70,6 +70,8 @@ export function ArenaOxGame({
 
   const heartTimerRef = useRef<number | null>(null);
   const completedRef = useRef(false);
+  const answeredRef = useRef(false);
+  const roundEndsAtRef = useRef<number>(Date.now() + ROUND_SECONDS * 1000);
 
   const clearTimers = useCallback(() => {
     if (heartTimerRef.current !== null) {
@@ -86,6 +88,8 @@ export function ArenaOxGame({
   useEffect(() => {
     clearTimers();
     completedRef.current = false;
+    answeredRef.current = false;
+    roundEndsAtRef.current = Date.now() + ROUND_SECONDS * 1000;
     setRoundIdx(0);
     setHearts(MAX_HEARTS);
     setHeartHit(false);
@@ -110,7 +114,8 @@ export function ArenaOxGame({
 
   const submitChoice = useCallback(
     (choice: 'O' | 'X' | 'timeout') => {
-      if (answered || !currentQuestion) return;
+      if (answered || answeredRef.current || !currentQuestion) return;
+      answeredRef.current = true;
       setAnswered(true);
 
       if (choice === 'timeout') {
@@ -152,18 +157,19 @@ export function ArenaOxGame({
     [answered, currentQuestion, streak, soundEnabled, clearTimers]
   );
 
-  // Per-round gentle countdown timer when Smartboard Untimed mode is OFF
+  // Per-round gentle countdown timer (deadline-based) when Smartboard Untimed mode is OFF
   useEffect(() => {
     if (smartboardMode || answered) return;
-    const id = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    roundEndsAtRef.current = Date.now() + ROUND_SECONDS * 1000;
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((roundEndsAtRef.current - Date.now()) / 1000));
+      setTimeLeft(rem);
+      if (rem <= 0) {
+        window.clearInterval(id);
+      }
+    };
+    const id = window.setInterval(tick, 250);
+    tick();
     return () => window.clearInterval(id);
   }, [smartboardMode, answered, roundIdx]);
 
@@ -174,7 +180,7 @@ export function ArenaOxGame({
   }, [smartboardMode, answered, timeLeft, submitChoice]);
 
   const handleNext = useCallback(() => {
-    if (!answered) return;
+    if (!answered || !answeredRef.current) return;
     if (isFinalStep) {
       if (completedRef.current) return;
       completedRef.current = true;
@@ -218,6 +224,8 @@ export function ArenaOxGame({
     }
 
     playPopSound(soundEnabled);
+    answeredRef.current = false;
+    roundEndsAtRef.current = Date.now() + ROUND_SECONDS * 1000;
     setRoundIdx((prev) => prev + 1);
     setPosition('center');
     setAnswered(false);
@@ -245,6 +253,8 @@ export function ArenaOxGame({
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
+          target.tagName === 'BUTTON' ||
+          target.tagName === 'A' ||
           target.isContentEditable)
       ) {
         return;
@@ -330,10 +340,11 @@ export function ArenaOxGame({
             aria-pressed={smartboardMode}
             onClick={() => {
               playPopSound(soundEnabled);
+              roundEndsAtRef.current = Date.now() + ROUND_SECONDS * 1000;
               setSmartboardMode((prev) => !prev);
               setTimeLeft(ROUND_SECONDS);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-transform active:scale-95 ${
               smartboardMode
                 ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -551,7 +562,7 @@ export function ArenaOxGame({
               <button
                 type="button"
                 onClick={handleNext}
-                className="quest-btn-3d inline-flex items-center gap-1.5 rounded-xl border border-[var(--brand-primary)] border-b-[var(--brand-strong)] bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold text-[var(--bg-surface)] sm:text-sm"
+                className="quest-btn-3d inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--brand-primary)] border-b-[var(--brand-strong)] bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold text-[var(--bg-surface)] sm:text-sm"
               >
                 <span>
                   {isFinalStep

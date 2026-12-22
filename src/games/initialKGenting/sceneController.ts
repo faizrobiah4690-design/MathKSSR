@@ -117,6 +117,8 @@ export class InitialKSceneController {
   private readonly tmpFwd = new THREE.Vector3();
   private readonly tmpCarFwd = new THREE.Vector3();
   private readonly tmpCarRight = new THREE.Vector3();
+  private readonly tmpPRight = new THREE.Vector3();
+  private readonly tmpAxisY = new THREE.Vector3(0, 1, 0);
   private readonly tmpCamTarget = new THREE.Vector3();
   private readonly tmpCamPos = new THREE.Vector3();
   private readonly tmpLookAt = new THREE.Vector3();
@@ -226,6 +228,7 @@ export class InitialKSceneController {
       this.world.dispose();
       this.world = null;
     }
+    this.textures.clearGateTextures();
     const world = buildWorld(
       this.track,
       this.textures,
@@ -538,6 +541,7 @@ export class InitialKSceneController {
         hitSparkTimer: this.physics.hitSparkTimer,
         lastGuardrailSide: this.physics.lastGuardrailSide,
         reducedMotion: this.reducedMotion,
+        motionBlur: this.config.motionBlur,
       });
     }
 
@@ -583,7 +587,7 @@ export class InitialKSceneController {
 
     // Apply heading offset + arcade drift yaw around track UP axis
     const totalYaw = -(this.physics.headingOffset + this.physics.driftAngle * 0.45);
-    this.tmpYawQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), totalYaw);
+    this.tmpYawQuat.setFromAxisAngle(this.tmpAxisY, totalYaw);
     this.tmpQuat.multiply(this.tmpYawQuat);
 
     this.tmpCarFwd.set(0, 0, -1).applyQuaternion(this.tmpQuat).normalize();
@@ -612,7 +616,7 @@ export class InitialKSceneController {
         const policeS = Math.max(0, this.physics.s - this.physics.policeDistanceM);
         const visualGap = this.physics.s - policeS;
         const pSample = sampleTrackAtDistance(this.track, policeS);
-        const pRight = new THREE.Vector3(pSample.right[0], pSample.right[1], pSample.right[2]).normalize();
+        const pRight = this.tmpPRight.set(pSample.right[0], pSample.right[1], pSample.right[2]).normalize();
         // Keep pursuing police car flanked out of the chase-camera centerline when close/at launch
         let effectivePoliceLat = this.physics.policeLateral;
         if (visualGap < 18) {
@@ -725,13 +729,11 @@ export class InitialKSceneController {
     this.camera.position.copy(this.tmpCamTarget);
     this.camera.lookAt(this.smoothLookAt);
 
-    // Subtle dynamic FOV kick on boost
+    // Subtle dynamic FOV kick on boost (scaled down / capped when motion blur is off or reduced motion)
     const fovLerp = 1 - Math.exp(-6 * dt);
-    this.camera.fov = THREE.MathUtils.lerp(
-      this.camera.fov,
-      this.reducedMotion ? Math.min(targetFov, 66) : targetFov,
-      fovLerp
-    );
+    const effectiveFov =
+      this.reducedMotion || !this.config.motionBlur ? Math.min(targetFov, 64) : targetFov;
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, effectiveFov, fovLerp);
     this.camera.updateProjectionMatrix();
   }
 

@@ -142,7 +142,7 @@ export class SelectScene extends Phaser.Scene {
       const bestScore = this.ctrl.save.bestScores[mode] ?? 0;
       const y = startModeY + idx * modeStepY;
 
-      this.createModeCard(mode, y, meta.symbol, isBm ? meta.labelBm : meta.labelEn, meta.descBm, meta.colorHex, MODE_SHADOWS[mode], bestStars, bestScore, idx + 1);
+      this.createModeCard(mode, y, meta.symbol, isBm ? meta.labelBm : meta.labelEn, isBm ? meta.descBm : meta.descEn, meta.colorHex, MODE_SHADOWS[mode], bestStars, bestScore, idx + 1);
     });
 
     // Footer tip

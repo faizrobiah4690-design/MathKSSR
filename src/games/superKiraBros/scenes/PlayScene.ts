@@ -9,6 +9,7 @@ import {
   generateGentleQuestion,
   generateWorldQuestions,
   getMarioWorld,
+  prefersReducedMotion,
   TILE_SIZE,
 } from '../engine';
 import { marioSfx } from '../sfx';
@@ -112,6 +113,8 @@ export class PlayScene extends Phaser.Scene {
   private lastGroundedAt = 0;
   private keydownHandler?: (ev: KeyboardEvent) => void;
   private keyupHandler?: (ev: KeyboardEvent) => void;
+  private blurHandler?: () => void;
+  private visibilityHandler?: () => void;
 
   // Gameplay & Pedagogy state
   private score = 0;
@@ -214,6 +217,7 @@ export class PlayScene extends Phaser.Scene {
     this.manualAidDismissedForKey = null;
     this.keyState = { left: false, right: false, jump: false };
     this.keyJumpBufferedUntil = 0;
+    this.lastGroundedAt = -COYOTE_MS - 1;
     this.ctrl.clearVirtualControls();
 
     // World bounds & sky
@@ -645,15 +649,15 @@ export class PlayScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(101);
 
-    // Visual Helper 💡 HUD toggle button
+    // Visual Helper 💡 HUD toggle button (enlarged hit targets cleanly above math banner)
     const helpBtn = this.add
-      .rectangle(GAME_W - 90, 16, 28, 22, 0xb45309, 0.95)
+      .rectangle(GAME_W - 96, 18, 34, 30, 0xb45309, 0.95)
       .setStrokeStyle(1.5, 0xfef08a)
       .setScrollFactor(0)
       .setDepth(101)
       .setInteractive({ useHandCursor: true });
     this.add
-      .text(GAME_W - 90, 16, '💡', { fontSize: '11px' })
+      .text(GAME_W - 96, 18, '💡', { fontSize: '13px' })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(102);
@@ -663,13 +667,13 @@ export class PlayScene extends Phaser.Scene {
 
     // Mute button
     const muteBtn = this.add
-      .rectangle(GAME_W - 56, 16, 28, 22, 0x334155, 0.9)
+      .rectangle(GAME_W - 58, 18, 34, 30, 0x334155, 0.9)
       .setStrokeStyle(1, 0x94a3b8)
       .setScrollFactor(0)
       .setDepth(101)
       .setInteractive({ useHandCursor: true });
     this.hudMuteTxt = this.add
-      .text(GAME_W - 56, 16, this.ctrl.muted ? '🔇' : '🔊', { fontSize: '11px' })
+      .text(GAME_W - 58, 18, this.ctrl.muted ? '🔇' : '🔊', { fontSize: '13px' })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(102);
@@ -681,13 +685,13 @@ export class PlayScene extends Phaser.Scene {
 
     // Home / Map button
     const homeBtn = this.add
-      .rectangle(GAME_W - 22, 16, 28, 22, 0x334155, 0.9)
+      .rectangle(GAME_W - 20, 18, 34, 30, 0x334155, 0.9)
       .setStrokeStyle(1, 0x94a3b8)
       .setScrollFactor(0)
       .setDepth(101)
       .setInteractive({ useHandCursor: true });
     this.add
-      .text(GAME_W - 22, 16, '🏠', { fontSize: '11px' })
+      .text(GAME_W - 20, 18, '🏠', { fontSize: '13px' })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(102);
@@ -837,9 +841,25 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private setupKeyboard(): void {
+    const clearHeldInputs = () => {
+      this.keyState.left = false;
+      this.keyState.right = false;
+      this.keyState.jump = false;
+      this.keyJumpBufferedUntil = 0;
+      this.ctrl.clearVirtualControls();
+    };
+
     this.keydownHandler = (ev: KeyboardEvent) => {
       const target = ev.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
 
       if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') {
         this.keyState.left = true;
@@ -876,8 +896,15 @@ export class PlayScene extends Phaser.Scene {
       }
     };
 
+    this.blurHandler = clearHeldInputs;
+    this.visibilityHandler = () => {
+      if (document.hidden) clearHeldInputs();
+    };
+
     window.addEventListener('keydown', this.keydownHandler);
     window.addEventListener('keyup', this.keyupHandler);
+    window.addEventListener('blur', this.blurHandler);
+    document.addEventListener('visibilitychange', this.visibilityHandler);
   }
 
   private cleanupListeners(): void {
@@ -888,6 +915,14 @@ export class PlayScene extends Phaser.Scene {
     if (this.keyupHandler) {
       window.removeEventListener('keyup', this.keyupHandler);
       this.keyupHandler = undefined;
+    }
+    if (this.blurHandler) {
+      window.removeEventListener('blur', this.blurHandler);
+      this.blurHandler = undefined;
+    }
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = undefined;
     }
     this.ctrl.clearVirtualControls();
   }
@@ -983,18 +1018,20 @@ export class PlayScene extends Phaser.Scene {
     const block = gate.blocks[choiceIndex];
     if (!block) return;
 
-    const now = performance.now();
+    const now = this.animClock;
     if (now < block.bonkCooldownUntil) return;
     block.bonkCooldownUntil = now + 350;
 
     // Classic Mario upward bump tween
-    this.tweens.add({
-      targets: [block.sprite, block.label],
-      y: block.baseY - 10,
-      duration: 85,
-      yoyo: true,
-      ease: 'Quad.easeOut',
-    });
+    if (!prefersReducedMotion()) {
+      this.tweens.add({
+        targets: [block.sprite, block.label],
+        y: block.baseY - 10,
+        duration: 85,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+      });
+    }
 
     const isCorrect = choiceIndex === gate.question.correctIndex;
     const isBm = this.ctrl.lang === 'bm';
@@ -1085,7 +1122,9 @@ export class PlayScene extends Phaser.Scene {
       block.label.setColor('#1E293B');
 
       marioSfx.blockWrong(this.ctrl.muted);
-      this.cameras.main.shake(90, 0.003);
+      if (!prefersReducedMotion()) {
+        this.cameras.main.shake(90, 0.003);
+      }
 
       this.recordMistakeForPedagogy(gate.question);
 
@@ -1138,9 +1177,11 @@ export class PlayScene extends Phaser.Scene {
     this.physics.add.collider(this.bossSprite, this.solids);
 
     marioSfx.bossRoar(this.ctrl.muted);
-    this.cameras.main.shake(170, 0.006);
+    if (!prefersReducedMotion()) {
+      this.cameras.main.shake(170, 0.006);
+    }
 
-    const now = performance.now();
+    const now = this.animClock;
     this.bossNextAttackAt = now + 2800;
     this.bossNextHopAt = now + 1800;
     this.loadBossPhaseBlocks(0);
@@ -1201,17 +1242,19 @@ export class PlayScene extends Phaser.Scene {
     const block = this.bossBlocks[choiceIndex];
     if (!q || !block) return;
 
-    const now = performance.now();
+    const now = this.animClock;
     if (now < block.bonkCooldownUntil) return;
     block.bonkCooldownUntil = now + 350;
 
-    this.tweens.add({
-      targets: [block.sprite, block.label],
-      y: block.baseY - 10,
-      duration: 85,
-      yoyo: true,
-      ease: 'Quad.easeOut',
-    });
+    if (!prefersReducedMotion()) {
+      this.tweens.add({
+        targets: [block.sprite, block.label],
+        y: block.baseY - 10,
+        duration: 85,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+      });
+    }
 
     const isBm = this.ctrl.lang === 'bm';
     if (choiceIndex === q.correctIndex) {
@@ -1261,7 +1304,9 @@ export class PlayScene extends Phaser.Scene {
           blast.destroy();
           this.bossHp = Math.max(0, this.bossHp - 1);
           marioSfx.bossHit(this.ctrl.muted);
-          this.cameras.main.shake(150, 0.007);
+          if (!prefersReducedMotion()) {
+            this.cameras.main.shake(150, 0.007);
+          }
           this.spawnSparkBurst(targetX, targetY, 16);
 
           if (this.bossSprite) {
@@ -1301,7 +1346,9 @@ export class PlayScene extends Phaser.Scene {
       block.label.setColor('#1E293B');
 
       marioSfx.blockWrong(this.ctrl.muted);
-      this.cameras.main.shake(80, 0.003);
+      if (!prefersReducedMotion()) {
+        this.cameras.main.shake(80, 0.003);
+      }
 
       this.recordMistakeForPedagogy(q);
       const aidModel = buildVisualAid(q, this.ctrl.lang);
@@ -1497,12 +1544,14 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private applyGentlePlayerHurt(sourceX: number): void {
-    const now = performance.now();
+    const now = this.animClock;
     if (now < this.invulnerableUntil || this.victoryTriggered) return;
     this.invulnerableUntil = now + 1500;
 
     marioSfx.hurt(this.ctrl.muted);
-    this.cameras.main.shake(120, 0.005);
+    if (!prefersReducedMotion()) {
+      this.cameras.main.shake(120, 0.005);
+    }
 
     if (this.powerUp) {
       // Super Bintang absorbs the hit!
@@ -1690,7 +1739,7 @@ export class PlayScene extends Phaser.Scene {
     return null;
   }
 
-  private updateMathBanner(now: number): void {
+  private updateMathBanner(): void {
     if (this.victoryTriggered) return;
     const isBm = this.ctrl.lang === 'bm';
 
@@ -1768,7 +1817,7 @@ export class PlayScene extends Phaser.Scene {
       this.visualAid.hide();
     }
 
-    if (this.currentHintText && now > this.hintExpiresAt) {
+    if (this.currentHintText && this.animClock > this.hintExpiresAt) {
       this.currentHintText = null;
       this.hintBannerBox.setVisible(false);
     }
@@ -1889,9 +1938,11 @@ export class PlayScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.victoryTriggered) return;
 
+    const clampedDelta = Math.min(50, Math.max(0, delta));
+    const dt = clampedDelta / 1000;
+    this.animClock += clampedDelta;
     const now = performance.now();
-    const dt = delta / 1000;
-    this.animClock += delta;
+    const sceneNow = this.animClock;
 
     // 0. Check React external 💡 BANTU button requests
     if (this.ctrl.helpRequestNonce !== this.lastHelpNonce) {
@@ -1937,29 +1988,31 @@ export class PlayScene extends Phaser.Scene {
     // Coyote time + Jump buffer
     const onGround = body.blocked.down || body.touching.down;
     if (onGround) {
-      this.lastGroundedAt = now;
+      this.lastGroundedAt = sceneNow;
     }
 
-    const canCoyoteJump = now - this.lastGroundedAt <= COYOTE_MS;
+    const canCoyoteJump = sceneNow - this.lastGroundedAt <= COYOTE_MS;
     const jumpBuffered =
       now <= this.keyJumpBufferedUntil || now <= this.ctrl.virtualInput.jumpBufferedUntil;
 
     if (canCoyoteJump && jumpBuffered) {
       const jumpVel = this.powerUp ? POWERUP_JUMP_VELOCITY : JUMP_VELOCITY;
       this.player.setVelocityY(jumpVel);
-      this.lastGroundedAt = 0;
+      this.lastGroundedAt = -COYOTE_MS - 1;
       this.keyJumpBufferedUntil = 0;
       this.ctrl.virtualInput.jumpBufferedUntil = 0;
       marioSfx.jump(this.ctrl.muted);
 
       // Subtle squash & stretch feel
-      this.tweens.add({
-        targets: this.player,
-        scaleX: 0.88,
-        scaleY: 1.14,
-        duration: 95,
-        yoyo: true,
-      });
+      if (!prefersReducedMotion()) {
+        this.tweens.add({
+          targets: this.player,
+          scaleX: 0.88,
+          scaleY: 1.14,
+          duration: 95,
+          yoyo: true,
+        });
+      }
     }
 
     // 3. Forgiving underside head-bonk detector (Gate & Boss ? blocks)
@@ -2005,8 +2058,10 @@ export class PlayScene extends Phaser.Scene {
       this.player.setTexture(this.powerUp ? 'hero_star_idle' : 'hero_idle');
     }
 
-    if (now < this.invulnerableUntil) {
-      this.player.setAlpha(Math.floor(this.animClock / 80) % 2 === 0 ? 0.35 : 1);
+    if (sceneNow < this.invulnerableUntil) {
+      this.player.setAlpha(
+        prefersReducedMotion() ? 0.65 : Math.floor(this.animClock / 80) % 2 === 0 ? 0.35 : 1
+      );
     } else {
       this.player.setAlpha(1);
     }
@@ -2056,8 +2111,8 @@ export class PlayScene extends Phaser.Scene {
       enemy.sprite.setFlipX(enemy.dir > 0);
     }
 
-    this.updateBossArena(now);
-    this.updateMathBanner(now);
+    this.updateBossArena(sceneNow);
+    this.updateMathBanner();
     this.publishState('tick');
   }
 }

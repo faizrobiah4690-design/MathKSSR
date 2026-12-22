@@ -91,6 +91,7 @@ export function KiraCerdasPhaserGame({
       {/* Portrait mobile-first 2D stage (390x680 logical, zero clip on 390x844 & desktop) */}
       <div
         ref={mountRef}
+        role="region"
         data-testid="kira-cerdas-phaser-stage"
         aria-label={
           lang === 'bm'

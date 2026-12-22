@@ -103,6 +103,8 @@ export function KilatSifirGame({
 
   const advanceTimerRef = useRef<number | null>(null);
   const completedRef = useRef(false);
+  const advancingRef = useRef(false);
+  const endsAtRef = useRef<number>(0);
   const statsRef = useRef({ score: 0, correctCount: 0, answeredCount: 0, bestStreak: 0 });
 
   useEffect(() => {
@@ -124,6 +126,8 @@ export function KilatSifirGame({
     (nextMode: KilatMode) => {
       clearAdvanceTimer();
       completedRef.current = false;
+      advancingRef.current = false;
+      endsAtRef.current = nextMode === 'blitz' ? Date.now() + BLITZ_SECONDS * 1000 : 0;
       setMode(nextMode);
       setQIndex(0);
       setScore(0);
@@ -213,18 +217,21 @@ export function KilatSifirGame({
     [clearAdvanceTimer, mode, onComplete, soundEnabled]
   );
 
-  // Blitz countdown timer
+  // Blitz countdown timer (deadline-based to avoid interval drift)
   useEffect(() => {
     if (mode !== 'blitz' || finished) return;
-    const id = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    if (endsAtRef.current === 0) {
+      endsAtRef.current = Date.now() + timeLeft * 1000;
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((endsAtRef.current - Date.now()) / 1000));
+      setTimeLeft(rem);
+      if (rem <= 0) {
+        window.clearInterval(id);
+      }
+    };
+    const id = window.setInterval(tick, 250);
+    tick();
     return () => window.clearInterval(id);
   }, [mode, finished]);
 
@@ -245,6 +252,7 @@ export function KilatSifirGame({
 
   const handleNextCalm = useCallback(() => {
     clearAdvanceTimer();
+    advancingRef.current = false;
     if (mode === 'calm' && statsRef.current.answeredCount >= CALM_TOTAL) {
       finishGame(statsRef.current);
       return;
@@ -257,7 +265,7 @@ export function KilatSifirGame({
 
   const handleAnswer = useCallback(
     (optionIdx: number) => {
-      if (finished) return;
+      if (finished || advancingRef.current) return;
       if (feedbackState === 'correct' || feedbackState === 'wrong') return;
       if (disabledWrongIdxs.includes(optionIdx)) return;
 
@@ -312,8 +320,12 @@ export function KilatSifirGame({
         return;
       }
 
+      clearAdvanceTimer();
+      advancingRef.current = true;
       const delayMs = isRight ? 520 : 1050;
       advanceTimerRef.current = window.setTimeout(() => {
+        advanceTimerRef.current = null;
+        advancingRef.current = false;
         if (mode === 'calm' && nextAnswered >= CALM_TOTAL) {
           finishGame(snapshot);
           return;
@@ -350,6 +362,10 @@ export function KilatSifirGame({
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
+          target.tagName === 'BUTTON' ||
+          target.tagName === 'A' ||
+          target.getAttribute('role') === 'radio' ||
+          target.getAttribute('role') === 'button' ||
           target.isContentEditable)
       ) {
         return;
@@ -396,7 +412,7 @@ export function KilatSifirGame({
                 playPopSound(soundEnabled);
                 resetSession('calm');
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-transform active:scale-95 ${
                 mode === 'calm'
                   ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)] shadow-[var(--shadow-sm)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -413,7 +429,12 @@ export function KilatSifirGame({
                 playPopSound(soundEnabled);
                 resetSession('blitz');
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+              aria-label={
+                lang === 'bm'
+                  ? 'Cabaran Laju (Pilihan selepas tepat)'
+                  : 'Speed Challenge (Optional after accuracy)'
+              }
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition-transform active:scale-95 ${
                 mode === 'blitz'
                   ? 'bg-[var(--accent-amber)] text-[var(--bg-surface)] shadow-[var(--shadow-sm)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -421,9 +442,7 @@ export function KilatSifirGame({
             >
               <Timer aria-hidden="true" className="h-3.5 w-3.5" />
               <span>
-                {lang === 'bm'
-                  ? 'Cabaran Laju (Pilihan selepas tepat)'
-                  : 'Speed Challenge (Optional after accuracy)'}
+                {lang === 'bm' ? 'Cabaran Laju' : 'Speed Challenge'}
               </span>
             </button>
           </div>

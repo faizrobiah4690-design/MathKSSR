@@ -197,6 +197,8 @@ export function MemoriMathGame({
 
   const mismatchTimerRef = useRef<number | null>(null);
   const completeTimerRef = useRef<number | null>(null);
+  const lockedRef = useRef(false);
+  const flippedRef = useRef<string[]>([]);
 
   const clearTimers = useCallback(() => {
     if (mismatchTimerRef.current !== null) {
@@ -215,6 +217,8 @@ export function MemoriMathGame({
 
   useEffect(() => {
     clearTimers();
+    lockedRef.current = false;
+    flippedRef.current = [];
     setFlippedIds([]);
     setMatchedPairIds([]);
     setMoves(0);
@@ -228,12 +232,13 @@ export function MemoriMathGame({
   }, [score, matchedPairIds.length, totalPairs, onScoreChange]);
 
   const handleCardTap = (card: MemoryCardData) => {
-    if (isLocked) return;
+    if (isLocked || lockedRef.current) return;
     if (matchedPairIds.includes(card.pairId)) return;
-    if (flippedIds.includes(card.id)) return;
+    if (flippedRef.current.includes(card.id)) return;
 
     playCardFlip(soundEnabled);
-    const nextFlipped = [...flippedIds, card.id];
+    const nextFlipped = [...flippedRef.current, card.id];
+    flippedRef.current = nextFlipped;
     setFlippedIds(nextFlipped);
 
     if (nextFlipped.length < 2) {
@@ -251,6 +256,7 @@ export function MemoriMathGame({
       const bonus = nextMoves <= totalPairs + 3 ? 20 : 15;
       const nextScore = score + bonus;
       setMatchedPairIds(nextMatched);
+      flippedRef.current = [];
       setFlippedIds([]);
       setScore(nextScore);
       setLastStatus({
@@ -260,6 +266,7 @@ export function MemoriMathGame({
       playCorrectChime(soundEnabled);
 
       if (nextMatched.length >= totalPairs) {
+        lockedRef.current = true;
         setIsLocked(true);
         const stars: 1 | 2 | 3 =
           nextMoves <= totalPairs + 4
@@ -267,6 +274,9 @@ export function MemoriMathGame({
             : nextMoves <= totalPairs + 9
               ? 2
               : 1;
+        if (completeTimerRef.current !== null) {
+          window.clearTimeout(completeTimerRef.current);
+        }
         completeTimerRef.current = window.setTimeout(() => {
           playStageVictory(soundEnabled);
           onComplete({
@@ -293,6 +303,7 @@ export function MemoriMathGame({
     }
 
     // Mismatch: lock clicks for 650ms reveal, then flip back cleanly
+    lockedRef.current = true;
     setIsLocked(true);
     setLastStatus({
       bm: 'Belum sepadan. Cuba ingat kedudukan kad ini!',
@@ -300,7 +311,13 @@ export function MemoriMathGame({
     });
     playGentleNudge(soundEnabled);
 
+    if (mismatchTimerRef.current !== null) {
+      window.clearTimeout(mismatchTimerRef.current);
+    }
     mismatchTimerRef.current = window.setTimeout(() => {
+      mismatchTimerRef.current = null;
+      flippedRef.current = [];
+      lockedRef.current = false;
       setFlippedIds([]);
       setIsLocked(false);
     }, 650);
@@ -363,7 +380,7 @@ export function MemoriMathGame({
               type="button"
               onClick={handleRestartBoard}
               aria-label={lang === 'bm' ? 'Kocok semula' : 'Shuffle again'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-transform active:scale-95"
+              className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-transform active:scale-95"
             >
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
             </button>

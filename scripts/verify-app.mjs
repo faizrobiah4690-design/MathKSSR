@@ -376,7 +376,7 @@ async function main() {
     await page.waitForTimeout(200);
     const arcadeCards = page.locator('#quest-panel-arcade article');
     const initialCardCount = await arcadeCards.count();
-    assert(initialCardCount === 11, `Expected 11 arcade game cards on #/quest/arcade, got ${initialCardCount}`);
+    assert(initialCardCount === 13, `Expected 13 arcade game cards on #/quest/arcade, got ${initialCardCount}`);
     const shotArcadeHub = path.join(ARTIFACT_DIR, 'arcade-hub-desktop-light.png');
     await page.screenshot({ path: shotArcadeHub, fullPage: false });
     console.log(`Saved ${shotArcadeHub}`);
@@ -394,7 +394,7 @@ async function main() {
     await allFilterBtn.click();
     await page.waitForTimeout(150);
     const restoredCount = await arcadeCards.count();
-    assert(restoredCount === 11, `Expected 11 arcade cards after resetting filter to All, got ${restoredCount}`);
+    assert(restoredCount === 13, `Expected 13 arcade cards after resetting filter to All, got ${restoredCount}`);
 
     // Arena OX Desktop Light BM screenshot + E2E interaction
     await navigateAndWait(page, '#/quest/arcade/arena-ox');

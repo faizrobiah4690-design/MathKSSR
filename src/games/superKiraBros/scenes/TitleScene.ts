@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { SuperKiraBrosController } from '../controller';
-import { GAME_W, GROUND_Y, MARIO_WORLDS, TILE_SIZE } from '../engine';
+import { GAME_W, GROUND_Y, MARIO_WORLDS, prefersReducedMotion, TILE_SIZE } from '../engine';
 import { marioSfx } from '../sfx';
 import { ensureMarioTextures } from '../sprites';
 import type { MarioWorldDef, MarioWorldId } from '../types';
@@ -63,15 +63,18 @@ export class TitleScene extends Phaser.Scene {
     // Mini diorama on floor: Pipe & Boss peek on right, Hero & ? block on left
     this.add.image(442, GROUND_Y - 14, 'pipe_body');
     this.add.image(442, GROUND_Y - 34, 'pipe_top');
+    const reducedMotion = prefersReducedMotion();
     const bossPeek = this.add.image(402, GROUND_Y - 18, 'boss_1').setScale(0.75);
-    this.tweens.add({
-      targets: bossPeek,
-      y: GROUND_Y - 23,
-      duration: 680,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
+    if (!reducedMotion) {
+      this.tweens.add({
+        targets: bossPeek,
+        y: GROUND_Y - 23,
+        duration: 680,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
 
     this.hero = this.add.image(46, GROUND_Y - 14, 'hero_idle').setScale(1.1);
     this.qBlock = this.add.image(96, GROUND_Y - 56, 'block_q_active').setScale(0.78);
@@ -84,32 +87,34 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.tweens.add({
-      targets: this.hero,
-      y: GROUND_Y - 22,
-      duration: 520,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
+    if (!reducedMotion) {
+      this.tweens.add({
+        targets: this.hero,
+        y: GROUND_Y - 22,
+        duration: 520,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
 
-    this.tweens.add({
-      targets: this.qBlock,
-      scaleX: 0.84,
-      scaleY: 0.84,
-      duration: 700,
-      yoyo: true,
-      repeat: -1,
-    });
+      this.tweens.add({
+        targets: this.qBlock,
+        scaleX: 0.84,
+        scaleY: 0.84,
+        duration: 700,
+        yoyo: true,
+        repeat: -1,
+      });
+    }
 
-    // Top-right mute toggle
+    // Top-right mute toggle (enlarged hit area for touch ergonomics)
     const muteBg = this.add
-      .rectangle(GAME_W - 24, 20, 34, 26, 0x1e293b, 0.82)
+      .rectangle(GAME_W - 26, 20, 40, 32, 0x1e293b, 0.82)
       .setStrokeStyle(2, 0xfef08a)
       .setInteractive({ useHandCursor: true });
     this.muteTxt = this.add
-      .text(GAME_W - 24, 20, this.ctrl.muted ? '🔇' : '🔊', {
-        fontSize: '13px',
+      .text(GAME_W - 26, 20, this.ctrl.muted ? '🔇' : '🔊', {
+        fontSize: '14px',
       })
       .setOrigin(0.5);
     muteBg.on('pointerdown', () => {
@@ -171,7 +176,7 @@ export class TitleScene extends Phaser.Scene {
 
     // Mod Bimbingan Visual (Guided Helper Toggle for struggling learners)
     this.guidedBg = this.add
-      .rectangle(GAME_W / 2, 225, 296, 22, 0x0f172a, 0.88)
+      .rectangle(GAME_W / 2, 225, 304, 28, 0x0f172a, 0.88)
       .setStrokeStyle(2, 0x38bdf8)
       .setInteractive({ useHandCursor: true });
     this.guidedTxt = this.add
@@ -273,7 +278,15 @@ export class TitleScene extends Phaser.Scene {
 
     this.keydownHandler = (ev: KeyboardEvent) => {
       const target = ev.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (ev.repeat) return;
 
       if (ev.key === '1') {
@@ -475,8 +488,10 @@ export class TitleScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (prefersReducedMotion()) return;
+    const dt = Math.min(0.05, delta / 1000);
     for (const c of this.clouds) {
-      c.x -= (delta / 1000) * 14;
+      c.x -= dt * 14;
       if (c.x < -40) c.x = GAME_W + 40;
     }
   }

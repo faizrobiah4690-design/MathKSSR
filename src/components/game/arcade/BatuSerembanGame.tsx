@@ -76,10 +76,10 @@ function layoutGroundStones(stageSeed: number): StoneVisual[] {
   const rng = createRng(stageSeed);
   // Four balanced quadrants on the woven mat so buttons never overlap on 390px mobile
   const anchors = [
-    { x: 24, y: 36 },
-    { x: 74, y: 34 },
-    { x: 28, y: 74 },
-    { x: 72, y: 72 },
+    { x: 24, y: 26 },
+    { x: 74, y: 24 },
+    { x: 28, y: 76 },
+    { x: 72, y: 74 },
   ];
   return anchors.map((anchor, idx) => {
     const palette = GROUND_STONE_PALETTES[idx % GROUND_STONE_PALETTES.length]!;
@@ -89,7 +89,7 @@ function layoutGroundStones(stageSeed: number): StoneVisual[] {
       stroke: palette.stroke,
       accent: palette.accent,
       xPct: anchor.x + Math.round((rng() - 0.5) * 10),
-      yPct: anchor.y + Math.round((rng() - 0.5) * 10),
+      yPct: anchor.y + Math.round((rng() - 0.5) * 8),
       rotateDeg: Math.round((rng() - 0.5) * 28),
     };
   });
@@ -471,7 +471,17 @@ export function BatuSerembanGame({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code !== 'Space') return;
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.tagName === 'BUTTON' ||
+          target.tagName === 'A' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (phaseRef.current === 'ready') {
         e.preventDefault();
         startToss();
@@ -485,7 +495,7 @@ export function BatuSerembanGame({
   }, [handleCatchClick, startToss]);
 
   const handlePickStone = (stoneId: number) => {
-    if (phase !== 'airborne') return;
+    if (phaseRef.current !== 'airborne') return;
     if (collectedIds.includes(stoneId) || pickedThisToss.includes(stoneId)) return;
 
     const nextPicked = [...pickedThisToss, stoneId];
@@ -556,7 +566,7 @@ export function BatuSerembanGame({
             type="button"
             aria-pressed={calmMode}
             onClick={() => setCalmMode((c) => !c)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform active:scale-95 ${
               calmMode
                 ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -570,7 +580,7 @@ export function BatuSerembanGame({
             type="button"
             onClick={resetGame}
             aria-label={lang === 'bm' ? 'Ulang permainan Batu Seremban' : 'Restart Batu Seremban'}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
           >
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{lang === 'bm' ? 'Ulang' : 'Reset'}</span>
@@ -711,7 +721,7 @@ export function BatuSerembanGame({
                     fill={stone.fill}
                     stroke={stone.stroke}
                     accent={stone.accent}
-                    size={54}
+                    size={48}
                   />
                   {isPicked && (
                     <span className="absolute -right-1 -top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--brand-primary)] text-[10px] font-bold text-[var(--bg-surface)]">

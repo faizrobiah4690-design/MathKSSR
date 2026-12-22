@@ -225,6 +225,12 @@ describe('Kafe Kucing Kira — orderEngine', () => {
     expect(computeCafeStars(1, 0.5, 0, 'cozy')).toBe(1);
     expect(computeCafeStars(8, 0.9, 260, 'rush')).toBe(3);
     expect(computeCafeStars(4, 0.7, 130, 'rush')).toBe(2);
+    // Regression: low accuracy ratio must never award 3 stars even on high volume/score
+    expect(computeCafeStars(12, 0.01, 500, 'rush')).toBe(1);
+    expect(computeCafeStars(10, 0.59, 400, 'rush')).toBe(1);
+    expect(computeCafeStars(10, 0.65, 400, 'rush')).toBe(2);
+    expect(computeCafeStars(10, 0.5, 0, 'cozy')).toBe(1);
+    expect(computeCafeStars(10, 0.7, 0, 'cozy')).toBe(2);
     expect(computeCafeArcadeScore(4, 3, 120, 'rush')).toBe(4 * 25 + 3 * 15 + 120);
   });
 });

@@ -124,11 +124,15 @@ export class KafeSceneController {
 
   // Runtime animation & camera orbit state
   private disposed = false;
+  private contextLost = false;
+  private totalTime = 0;
+  private reducedMotion = false;
   private petBounceTimer = 0;
   private fps = 60;
   private fpsSamples = 0;
   private fpsElapsed = 0;
   private lastSnapshotEmit = 0;
+  private resizeObserver: ResizeObserver | null = null;
 
   private readonly camTargetPos = new THREE.Vector3();
   private readonly camLookAtTarget = new THREE.Vector3();
@@ -150,9 +154,11 @@ export class KafeSceneController {
   // Bound event listeners
   private readonly onResizeBound: () => void;
   private readonly onVisibilityBound: () => void;
+  private readonly onBlurBound: () => void;
   private readonly onPointerDownBound: (e: PointerEvent) => void;
   private readonly onPointerMoveBound: (e: PointerEvent) => void;
   private readonly onPointerUpBound: (e: PointerEvent) => void;
+  private readonly onPointerCancelBound: () => void;
   private readonly onContextLostBound: (e: Event) => void;
   private readonly onContextRestoredBound: () => void;
 
@@ -177,23 +183,46 @@ export class KafeSceneController {
       initialState.preferences.sfxEnabled,
     );
 
+    this.reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     this.onResizeBound = () => this.handleResize();
     this.onVisibilityBound = () => {
-      if (!document.hidden && this.timer) {
+      if (document.hidden) {
+        this.isPointerDown = false;
+        this.pointerMoved = false;
+      } else if (this.timer) {
         this.timer.reset();
       }
+    };
+    this.onBlurBound = () => {
+      this.isPointerDown = false;
+      this.pointerMoved = false;
     };
     this.onPointerDownBound = (e) => this.handlePointerDown(e);
     this.onPointerMoveBound = (e) => this.handlePointerMove(e);
     this.onPointerUpBound = (e) => this.handlePointerUp(e);
+    this.onPointerCancelBound = () => {
+      this.isPointerDown = false;
+      this.pointerMoved = false;
+    };
     this.onContextLostBound = (e) => {
       e.preventDefault();
+      this.contextLost = true;
+      this.renderer?.setAnimationLoop(null);
       this.webglError = 'WebGL context lost. Reload or switch tabs to restore.';
       this.callbacks?.onWebglError?.(this.webglError);
       this.emitSnapshot(true);
     };
     this.onContextRestoredBound = () => {
+      this.contextLost = false;
       this.webglError = null;
+      this.timer?.reset();
+      if (!this.disposed && this.renderer) {
+        this.renderer.setAnimationLoop(() => this.tick());
+      }
       this.emitSnapshot(true);
     };
 
@@ -288,11 +317,17 @@ export class KafeSceneController {
 
       // Attach listeners
       window.addEventListener('resize', this.onResizeBound);
+      window.addEventListener('blur', this.onBlurBound);
       document.addEventListener('visibilitychange', this.onVisibilityBound);
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => this.handleResize());
+        this.resizeObserver.observe(this.container);
+      }
       const canvas = renderer.domElement;
       canvas.addEventListener('pointerdown', this.onPointerDownBound);
       window.addEventListener('pointermove', this.onPointerMoveBound);
       window.addEventListener('pointerup', this.onPointerUpBound);
+      window.addEventListener('pointercancel', this.onPointerCancelBound);
       canvas.addEventListener('webglcontextlost', this.onContextLostBound);
       canvas.addEventListener('webglcontextrestored', this.onContextRestoredBound);
 
@@ -301,42 +336,8 @@ export class KafeSceneController {
       timer.connect(document);
       this.timer = timer;
 
-      let totalTime = 0;
-      renderer.setAnimationLoop(() => {
-        if (this.disposed || !this.renderer || !this.scene || !this.camera || !this.timer) return;
-        this.timer.update();
-        const dt = Math.min(0.05, Math.max(0.001, this.timer.getDelta()));
-        totalTime += dt;
-
-        this.fpsSamples++;
-        this.fpsElapsed += dt;
-        if (this.fpsElapsed >= 0.5) {
-          this.fps = Math.round(this.fpsSamples / this.fpsElapsed);
-          this.fpsSamples = 0;
-          this.fpsElapsed = 0;
-        }
-
-        this.updateCamera(dt);
-        if (this.petBounceTimer > 0) {
-          this.petBounceTimer = Math.max(0, this.petBounceTimer - dt);
-        }
-        if (this.activeCatRig) {
-          updateCatRig(this.activeCatRig, {
-            time: totalTime,
-            petBounceTimer: this.petBounceTimer,
-            dt,
-          });
-        }
-        this.world?.update(totalTime, dt);
-        this.vfx?.update(totalTime, dt);
-
-        this.renderer.render(this.scene, this.camera);
-
-        if (totalTime - this.lastSnapshotEmit >= 0.8) {
-          this.lastSnapshotEmit = totalTime;
-          this.emitSnapshot(false);
-        }
-      });
+      this.totalTime = 0;
+      renderer.setAnimationLoop(() => this.tick());
 
       this.emitSnapshot(true);
     } catch (err) {
@@ -344,6 +345,46 @@ export class KafeSceneController {
       this.webglError = msg;
       this.callbacks?.onWebglError?.(msg);
       this.emitSnapshot(true);
+    }
+  }
+
+  private tick(): void {
+    if (this.disposed || this.contextLost || !this.renderer || !this.scene || !this.camera || !this.timer) {
+      return;
+    }
+    this.timer.update();
+    const dt = Math.min(0.05, Math.max(0.001, this.timer.getDelta()));
+    this.totalTime += dt;
+
+    this.fpsSamples++;
+    this.fpsElapsed += dt;
+    if (this.fpsElapsed >= 0.5) {
+      this.fps = Math.round(this.fpsSamples / this.fpsElapsed);
+      this.fpsSamples = 0;
+      this.fpsElapsed = 0;
+    }
+
+    this.updateCamera(dt);
+    if (this.petBounceTimer > 0) {
+      this.petBounceTimer = Math.max(0, this.petBounceTimer - dt);
+    }
+    const animTime = this.reducedMotion ? 0 : this.totalTime;
+    const bounce = this.reducedMotion ? 0 : this.petBounceTimer;
+    if (this.activeCatRig) {
+      updateCatRig(this.activeCatRig, {
+        time: animTime,
+        petBounceTimer: bounce,
+        dt: this.reducedMotion ? 0 : dt,
+      });
+    }
+    this.world?.update(animTime, this.reducedMotion ? 0 : dt);
+    this.vfx?.update(animTime, this.reducedMotion ? 0 : dt);
+
+    this.renderer.render(this.scene, this.camera);
+
+    if (this.totalTime - this.lastSnapshotEmit >= 0.8) {
+      this.lastSnapshotEmit = this.totalTime;
+      this.emitSnapshot(false);
     }
   }
 
@@ -604,9 +645,15 @@ export class KafeSceneController {
     this.disposed = true;
 
     window.removeEventListener('resize', this.onResizeBound);
+    window.removeEventListener('blur', this.onBlurBound);
     document.removeEventListener('visibilitychange', this.onVisibilityBound);
     window.removeEventListener('pointermove', this.onPointerMoveBound);
     window.removeEventListener('pointerup', this.onPointerUpBound);
+    window.removeEventListener('pointercancel', this.onPointerCancelBound);
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
 
     if (this.renderer) {
       const canvas = this.renderer.domElement;

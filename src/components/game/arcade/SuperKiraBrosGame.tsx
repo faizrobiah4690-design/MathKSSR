@@ -103,6 +103,7 @@ export function SuperKiraBrosGame({
       {/* 4:3 Retro Side-Scrolling Platformer Stage (480x360 logical, crisp on mobile 390px & desktop) */}
       <div
         ref={mountRef}
+        role="region"
         data-testid="super-kira-bros-stage"
         aria-label={
           isBm
@@ -118,6 +119,7 @@ export function SuperKiraBrosGame({
 
       {/* Tactile Mobile & Touchscreen Handheld Controls (>= 48px targets, multi-touch safe, zero 390px overflow) */}
       <div
+        role="group"
         className="flex w-full max-w-[640px] select-none items-center justify-between gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 touch-none sm:gap-3 sm:px-3 sm:py-2.5"
         aria-label={isBm ? 'Kawalan sentuh platformer' : 'Platformer touch controls'}
       >
@@ -159,11 +161,7 @@ export function SuperKiraBrosGame({
           <button
             type="button"
             data-testid="mario-btn-help"
-            aria-label={isBm ? 'Tunjuk gambar bantuan cara kira' : 'Show visual math helper'}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              triggerVisualHelp();
-            }}
+            aria-label={isBm ? 'BANTU: Tunjuk gambar cara kira' : 'HELP: Show visual math guide'}
             onClick={triggerVisualHelp}
             className="flex h-14 min-w-[52px] flex-1 items-center justify-center gap-1 rounded-xl border-2 border-amber-700 bg-amber-400 px-2 text-[11px] font-extrabold text-slate-950 shadow active:translate-y-0.5 active:bg-amber-300 sm:flex-none sm:min-w-[78px] sm:px-3 sm:text-xs"
           >

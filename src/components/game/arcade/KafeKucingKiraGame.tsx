@@ -293,6 +293,9 @@ export function KafeKucingKiraGame({
   const recordSkillAttemptRef = useRef(recordSkillAttempt);
   const rushEndedRef = useRef(false);
   const autoAdvanceTimerRef = useRef<number | null>(null);
+  const petToastTimerRef = useRef<number | null>(null);
+  const shopNoticeTimerRef = useRef<number | null>(null);
+  const prevSoundEnabledRef = useRef(soundEnabled);
 
   storageRef.current = storage;
   isBmRef.current = isBm;
@@ -307,6 +310,17 @@ export function KafeKucingKiraGame({
     controllerRef.current?.syncFromStorage(next);
   }, []);
 
+  const showPetToast = useCallback((msg: string) => {
+    if (petToastTimerRef.current !== null) {
+      window.clearTimeout(petToastTimerRef.current);
+    }
+    setPetToast(msg);
+    petToastTimerRef.current = window.setTimeout(() => {
+      petToastTimerRef.current = null;
+      setPetToast(null);
+    }, 2200);
+  }, []);
+
   const currentOrder: CafeOrder = useMemo(
     () =>
       generateCafeOrder(
@@ -316,6 +330,8 @@ export function KafeKucingKiraGame({
       ),
     [difficulty, orderIndex, seed, stationFilter]
   );
+  const currentOrderRef = useRef(currentOrder);
+  currentOrderRef.current = currentOrder;
 
   const resetStationInputs = useCallback((order: CafeOrder) => {
     setSelectedSlices([]);
@@ -349,11 +365,31 @@ export function KafeKucingKiraGame({
     onScoreChangeRef.current(scoreVal, roundLabel);
   }, [rushScore, rushTimeLeft, storage.preferences.mode, storage.rmBalance, storage.totalOrdersServed]);
 
-  // Clean up auto-advance timer on unmount
+  // Sync global shell mute toggle into Kafe audio & storage when toggled
+  useEffect(() => {
+    if (prevSoundEnabledRef.current === soundEnabled) return;
+    prevSoundEnabledRef.current = soundEnabled;
+    const next = updateCafePreferences(storageRef.current, {
+      sfxEnabled: soundEnabled,
+      musicEnabled: soundEnabled,
+    });
+    persistStorage(next);
+  }, [persistStorage, soundEnabled]);
+
+  // Clean up timers on unmount
   useEffect(() => {
     return () => {
       if (autoAdvanceTimerRef.current !== null) {
         window.clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
+      }
+      if (petToastTimerRef.current !== null) {
+        window.clearTimeout(petToastTimerRef.current);
+        petToastTimerRef.current = null;
+      }
+      if (shopNoticeTimerRef.current !== null) {
+        window.clearTimeout(shopNoticeTimerRef.current);
+        shopNoticeTimerRef.current = null;
       }
     };
   }, []);
@@ -377,17 +413,17 @@ export function KafeKucingKiraGame({
           setStorage(next);
           writeKafeStorage(next);
           const spec = getCatSpec(catId);
-          setPetToast(
+          showPetToast(
             isBmRef.current
               ? `${spec.name.bm} gembira dibelai! ♥ (${next.catHappiness[catId]}%)`
               : `${spec.name.en} loved that pet! ♥ (${next.catHappiness[catId]}%)`
           );
-          window.setTimeout(() => setPetToast(null), 2200);
         },
         onWebglError: (msg) => {
           setWebglError(msg);
         },
       });
+      controller.setCustomer(currentOrderRef.current.customer);
       controllerRef.current = controller;
       setWebglError(null);
     } catch (err) {
@@ -401,7 +437,7 @@ export function KafeKucingKiraGame({
       }
       controllerRef.current = null;
     };
-  }, [rewardGate.unlocked]);
+  }, [rewardGate.unlocked, showPetToast]);
 
   // Rush hour countdown loop
   useEffect(() => {
@@ -429,10 +465,15 @@ export function KafeKucingKiraGame({
       return;
     }
     rushEndedRef.current = true;
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
     setRushActive(false);
 
-    const accuracy = rushAttempts > 0 ? Math.round((rushServed / rushAttempts) * 100) : 0;
-    const stars = computeCafeStars(rushServed, accuracy, rushScore, 'rush');
+    const accuracyRatio = rushAttempts > 0 ? rushServed / rushAttempts : 0;
+    const accuracy = Math.round(accuracyRatio * 100);
+    const stars = computeCafeStars(rushServed, accuracyRatio, rushScore, 'rush');
     const arcadeScore = computeCafeArcadeScore(rushServed, rushBestCombo, rushScore, 'rush');
     const { xpEarned, isNewBest } = recordArcadeResultRef.current({
       gameId: 'kafe-kucing-kira',
@@ -471,6 +512,10 @@ export function KafeKucingKiraGame({
   ]);
 
   const startRushShift = useCallback(() => {
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
     rushEndedRef.current = false;
     setRushSummary(null);
     setRushTimeLeft(RUSH_DURATION_SEC);
@@ -486,6 +531,10 @@ export function KafeKucingKiraGame({
   }, []);
 
   const handleModeChange = (mode: CafeMode) => {
+    if (autoAdvanceTimerRef.current !== null) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
     const next = updateCafePreferences(storageRef.current, { mode });
     persistStorage(next);
     controllerRef.current?.playClickTone(mode === 'rush' ? 3 : 1);
@@ -532,12 +581,11 @@ export function KafeKucingKiraGame({
     const next = recordCatPet(storageRef.current, activeCatId);
     persistStorage(next);
     const spec = getCatSpec(activeCatId);
-    setPetToast(
+    showPetToast(
       isBm
         ? `${spec.name.bm} gembira dibelai! ♥ (${next.catHappiness[activeCatId]}%)`
         : `${spec.name.en} loved that pet! ♥ (${next.catHappiness[activeCatId]}%)`
     );
-    window.setTimeout(() => setPetToast(null), 2200);
   };
 
   const handleToggleSlice = (idx: number) => {
@@ -651,7 +699,7 @@ export function KafeKucingKiraGame({
         cozyBatchRef.current += 1;
         const nextCount = cozyBatchRef.current;
         if (nextCount % 5 === 0) {
-          const stars = computeCafeStars(nextCount, 85, 0, 'cozy');
+          const stars = computeCafeStars(nextCount, 0.85, 0, 'cozy');
           const scoreVal = computeCafeArcadeScore(updated.totalOrdersServed, nextCombo, 0, 'cozy');
           recordArcadeResult({
             gameId: 'kafe-kucing-kira',
@@ -670,8 +718,14 @@ export function KafeKucingKiraGame({
   };
 
   const flashShopNotice = (msg: string) => {
+    if (shopNoticeTimerRef.current !== null) {
+      window.clearTimeout(shopNoticeTimerRef.current);
+    }
     setShopNotice(msg);
-    window.setTimeout(() => setShopNotice(null), 2400);
+    shopNoticeTimerRef.current = window.setTimeout(() => {
+      shopNoticeTimerRef.current = null;
+      setShopNotice(null);
+    }, 2400);
   };
 
   const handleBuyOrSelectCat = (catId: CatId) => {
@@ -1165,7 +1219,7 @@ export function KafeKucingKiraGame({
             type="button"
             onClick={handleToggleAudio}
             aria-label={audioOn ? (isBm ? 'Senyapkan audio' : 'Mute audio') : isBm ? 'Hidupkan audio' : 'Enable audio'}
-            className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border border-[#E6D5C3] bg-white text-[#231815] hover:border-[#1F6E58] sm:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#E6D5C3] bg-white text-[#231815] hover:border-[#1F6E58] sm:hidden"
           >
             {audioOn ? (
               <Volume2 aria-hidden="true" className="h-4 w-4 text-[#1F6E58]" />
@@ -1196,7 +1250,7 @@ export function KafeKucingKiraGame({
                   type="button"
                   onClick={() => handleModeChange(m.id)}
                   aria-pressed={active}
-                  className={`min-h-[38px] rounded-lg px-2.5 text-xs font-extrabold transition-colors sm:px-3 ${
+                  className={`min-h-[44px] rounded-lg px-2.5 text-xs font-extrabold transition-colors sm:px-3 ${
                     active
                       ? 'bg-[#1F6E58] text-white'
                       : 'text-[#4E3B35] hover:bg-[#F5EBE0]'
@@ -1224,7 +1278,7 @@ export function KafeKucingKiraGame({
                   aria-pressed={active}
                   aria-label={isBm ? opt.bm : opt.en}
                   title={isBm ? opt.bm : opt.en}
-                  className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2 text-xs font-bold transition-colors ${
+                  className={`inline-flex min-h-[44px] min-w-[40px] items-center justify-center gap-1 rounded-lg px-2 text-xs font-bold transition-colors sm:min-w-0 ${
                     active
                       ? 'bg-[#C93B6B] text-white'
                       : 'text-[#4E3B35] hover:bg-[#F5EBE0]'
@@ -1241,7 +1295,7 @@ export function KafeKucingKiraGame({
             type="button"
             onClick={handleToggleAudio}
             aria-label={audioOn ? (isBm ? 'Senyapkan audio' : 'Mute audio') : isBm ? 'Hidupkan audio' : 'Enable audio'}
-            className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E6D5C3] bg-white text-[#231815] hover:border-[#1F6E58] sm:inline-flex"
+            className="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E6D5C3] bg-white text-[#231815] hover:border-[#1F6E58] sm:inline-flex"
           >
             {audioOn ? (
               <Volume2 aria-hidden="true" className="h-4 w-4 text-[#1F6E58]" />
@@ -1308,7 +1362,7 @@ export function KafeKucingKiraGame({
                     type="button"
                     onClick={() => handleCameraPreset(p.id)}
                     aria-pressed={active}
-                    className={`min-h-[36px] rounded-lg px-2 text-[11px] font-extrabold transition-colors sm:min-h-[34px] sm:px-2.5 ${
+                    className={`min-h-[40px] rounded-lg px-2 text-[11px] font-extrabold transition-colors sm:px-2.5 ${
                       active
                         ? 'bg-[#231815] text-white'
                         : 'text-[#4E3B35] hover:bg-[#EFE0D0]'
@@ -1409,7 +1463,7 @@ export function KafeKucingKiraGame({
                           setOrderIndex((i) => i + 1);
                         }}
                         aria-pressed={active}
-                        className={`min-h-[36px] rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                        className={`min-h-[40px] rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
                           active
                             ? 'border-[#231815] bg-[#231815] text-white'
                             : 'border-[#E6D5C3] bg-white text-[#4E3B35] hover:border-[#C93B6B]'
@@ -1816,7 +1870,7 @@ export function KafeKucingKiraGame({
                               type="button"
                               onClick={() => handleRemoveMoneyChip(idx)}
                               aria-label={isBm ? `Buang ${getMoneyChipLabel(chip)}` : `Remove ${getMoneyChipLabel(chip)}`}
-                              className={`min-h-[32px] rounded-md border px-2 text-[11px] font-black ${getMoneyChipStyle(chip)}`}
+                              className={`min-h-[36px] min-w-[36px] rounded-md border px-2 text-[11px] font-black ${getMoneyChipStyle(chip)}`}
                             >
                               {getMoneyChipLabel(chip)} ×
                             </button>
@@ -1831,7 +1885,7 @@ export function KafeKucingKiraGame({
                           <button
                             type="button"
                             onClick={() => setChangeChips([])}
-                            className="inline-flex min-h-[34px] items-center rounded-lg border border-[#E6D5C3] bg-white px-2 text-[11px] font-bold text-[#9D174D]"
+                            className="inline-flex min-h-[36px] items-center rounded-lg border border-[#E6D5C3] bg-white px-2 text-[11px] font-bold text-[#9D174D]"
                           >
                             {isBm ? 'Padam' : 'Clear'}
                           </button>
@@ -2196,7 +2250,7 @@ export function KafeKucingKiraGame({
                 type="button"
                 onClick={() => setRushSummary(null)}
                 aria-label={isBm ? 'Tutup' : 'Close'}
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E6D5C3] bg-white text-[#231815]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E6D5C3] bg-white text-[#231815]"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>

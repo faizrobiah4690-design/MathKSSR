@@ -523,9 +523,9 @@ export function InitialKGentingGame({
     []
   );
 
-  // Release any held touch inputs if leaving racing phase
+  // Release any held touch inputs if leaving racing phase or window loses focus
   useEffect(() => {
-    if (phase !== 'racing' && phase !== 'countdown') {
+    const clearTouchInputs = () => {
       setSteerValue(0);
       setTouchState({ gas: false, brake: false, drift: false, boost: false });
       controllerRef.current?.setVirtualInput({
@@ -535,7 +535,21 @@ export function InitialKGentingGame({
         drift: false,
         boost: false,
       });
+    };
+
+    if (phase !== 'racing' && phase !== 'countdown') {
+      clearTouchInputs();
     }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) clearTouchInputs();
+    };
+    window.addEventListener('blur', clearTouchInputs);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('blur', clearTouchInputs);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [phase]);
 
   const filteredEntries = useMemo(
@@ -1024,7 +1038,7 @@ export function InitialKGentingGame({
                       ? 'Aktifkan audio permainan'
                       : 'Enable game audio'
                 }
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15]"
               >
                 {config.musicEnabled || config.sfxEnabled ? (
                   <Volume2 aria-hidden="true" className="h-4 w-4" />
@@ -1107,7 +1121,7 @@ export function InitialKGentingGame({
                   type="button"
                   data-testid="initial-k-mode-free"
                   onClick={() => launchMode('free')}
-                  className="flex min-h-[40px] -skew-x-6 items-center justify-between rounded-xl border border-white/25 bg-slate-950/80 px-4 py-1.5 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:bg-slate-900/90 active:scale-[0.98]"
+                  className="flex min-h-[44px] -skew-x-6 items-center justify-between rounded-xl border border-white/25 bg-slate-950/80 px-4 py-1.5 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:bg-slate-900/90 active:scale-[0.98]"
                 >
                   <span className="skew-x-6 flex items-center gap-2 text-xs font-extrabold sm:text-sm">
                     <Play aria-hidden="true" className="h-3.5 w-3.5 text-[#FACC15]" />
@@ -1164,7 +1178,7 @@ export function InitialKGentingGame({
                     type="button"
                     onClick={() => setDrawer('none')}
                     aria-label={isBm ? 'Tutup panel' : 'Close panel'}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-slate-900 text-white hover:border-[#FACC15]"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/20 bg-slate-900 text-white hover:border-[#FACC15]"
                   >
                     <X aria-hidden="true" className="h-4 w-4" />
                   </button>
@@ -1267,7 +1281,7 @@ export function InitialKGentingGame({
                                 aria-label={pickText(paint.label, lang)}
                                 title={pickText(paint.label, lang)}
                                 onClick={() => applyConfigPatch({ paintId: paint.id as PaintId })}
-                                className={`h-8 w-8 rounded-full border-2 transition-transform ${
+                                className={`h-10 w-10 rounded-full border-2 transition-transform ${
                                   active
                                     ? 'scale-110 border-[#FACC15] ring-2 ring-[#FACC15]/50'
                                     : 'border-white/40 hover:scale-105'
@@ -1330,7 +1344,7 @@ export function InitialKGentingGame({
                               type="button"
                               aria-pressed={config.controls === opt.id}
                               onClick={() => applyConfigPatch({ controls: opt.id })}
-                              className={`min-h-[38px] rounded-lg border px-2 py-1.5 font-bold ${
+                              className={`min-h-[44px] rounded-lg border px-2 py-1.5 font-bold ${
                                 config.controls === opt.id
                                   ? 'border-[#FACC15] bg-[#FACC15] text-slate-950'
                                   : 'border-white/20 bg-slate-900 text-white hover:border-white/40'
@@ -1354,7 +1368,7 @@ export function InitialKGentingGame({
                               type="button"
                               aria-pressed={config.graphics === opt.id}
                               onClick={() => applyConfigPatch({ graphics: opt.id })}
-                              className={`min-h-[36px] rounded-lg border px-1.5 py-1 text-[11px] font-bold ${
+                              className={`min-h-[40px] rounded-lg border px-1.5 py-1 text-[11px] font-bold ${
                                 config.graphics === opt.id
                                   ? 'border-[#FACC15] bg-[#FACC15] text-slate-950'
                                   : 'border-white/20 bg-slate-900 text-white hover:border-white/40'
@@ -1635,7 +1649,7 @@ export function InitialKGentingGame({
                 type="button"
                 aria-label={isBm ? 'Jeda permainan (Esc)' : 'Pause game (Esc)'}
                 onClick={() => controllerRef.current?.pause()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
               >
                 <Pause aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
@@ -1644,7 +1658,7 @@ export function InitialKGentingGame({
                 aria-label={`${isBm ? 'Tukar kamera' : 'Cycle camera'} (${getCameraLabel(snapshot?.cameraMode ?? 'chase-close', lang)})`}
                 title={getCameraLabel(snapshot?.cameraMode ?? 'chase-close', lang)}
                 onClick={() => controllerRef.current?.cycleCamera()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
               >
                 <Camera aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
@@ -1652,7 +1666,7 @@ export function InitialKGentingGame({
                 type="button"
                 aria-label={isBm ? 'Betulkan kereta ke jalan (R)' : 'Reset car to road (R)'}
                 onClick={() => controllerRef.current?.resetCar()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
               >
                 <RotateCcw aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
@@ -1668,7 +1682,7 @@ export function InitialKGentingGame({
                       : 'Unmute audio'
                 }
                 onClick={toggleAudio}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
               >
                 {config.musicEnabled || config.sfxEnabled ? (
                   <Volume2 aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -1684,7 +1698,7 @@ export function InitialKGentingGame({
                 <div
                   className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-black tabular-nums shadow-lg backdrop-blur-sm sm:px-3 sm:py-1.5 sm:text-sm ${
                     isHairpin
-                      ? 'animate-pulse border-red-400 bg-red-600/90 text-white'
+                      ? 'animate-pulse motion-reduce:animate-none border-red-400 bg-red-600/90 text-white'
                       : 'border-amber-300/70 bg-slate-950/85 text-amber-300'
                   }`}
                 >
@@ -1709,7 +1723,7 @@ export function InitialKGentingGame({
                 <div
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-black tracking-wide uppercase tabular-nums shadow-lg ${
                     isPoliceUrgent
-                      ? 'animate-pulse border-red-300 bg-gradient-to-r from-red-600 to-blue-600 text-white'
+                      ? 'animate-pulse motion-reduce:animate-none border-red-300 bg-gradient-to-r from-red-600 to-blue-600 text-white'
                       : 'border-blue-400/60 bg-slate-950/85 text-sky-300'
                   }`}
                 >
@@ -2040,7 +2054,7 @@ export function InitialKGentingGame({
                   role="switch"
                   aria-checked={config.musicEnabled}
                   onClick={() => applyConfigPatch({ musicEnabled: !config.musicEnabled })}
-                  className={`min-h-[38px] rounded-xl border px-2 py-1 text-[11px] font-bold ${
+                  className={`min-h-[44px] rounded-xl border px-2 py-1 text-[11px] font-bold ${
                     config.musicEnabled
                       ? 'border-[#FACC15] bg-[#FACC15]/20 text-[#FACC15]'
                       : 'border-white/15 bg-slate-950 text-slate-400'
@@ -2053,7 +2067,7 @@ export function InitialKGentingGame({
                   role="switch"
                   aria-checked={config.motionBlur}
                   onClick={() => applyConfigPatch({ motionBlur: !config.motionBlur })}
-                  className={`min-h-[38px] rounded-xl border px-2 py-1 text-[11px] font-bold ${
+                  className={`min-h-[44px] rounded-xl border px-2 py-1 text-[11px] font-bold ${
                     config.motionBlur
                       ? 'border-cyan-300 bg-cyan-400/20 text-cyan-200'
                       : 'border-white/15 bg-slate-950 text-slate-400'
@@ -2065,7 +2079,7 @@ export function InitialKGentingGame({
               <button
                 type="button"
                 onClick={handleReturnToLobby}
-                className="flex min-h-[40px] w-full items-center justify-center rounded-xl border border-white/15 bg-transparent px-4 py-2 text-xs font-bold text-slate-300 hover:border-white/40 hover:text-white"
+                className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/15 bg-transparent px-4 py-2 text-xs font-bold text-slate-300 hover:border-white/40 hover:text-white"
               >
                 MENU
               </button>

@@ -25,6 +25,15 @@ export const TILE_SIZE = 32;
 export const GROUND_Y = 304; // Top of ground surface (bottom 56px = ground tiles)
 export const WORLD_WIDTH = 2688; // 84 tiles wide
 
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
 export const MARIO_WORLDS: MarioWorldDef[] = [
   {
     id: 'world-1-1',

@@ -488,7 +488,22 @@ export class TextureLibrary {
   getLicensePlate(plateText: string): THREE.CanvasTexture {
     const normalized = (plateText || 'KSR 2026').trim().toUpperCase().slice(0, 10) || 'KSR 2026';
     const cached = this.licensePlates.get(normalized);
-    if (cached) return cached;
+    if (cached) {
+      // Refresh LRU insertion order
+      this.licensePlates.delete(normalized);
+      this.licensePlates.set(normalized, cached);
+      return cached;
+    }
+
+    const MAX_LICENSE_PLATES = 12;
+    if (this.licensePlates.size >= MAX_LICENSE_PLATES) {
+      const oldestKey = this.licensePlates.keys().next().value;
+      if (oldestKey !== undefined) {
+        const oldestTex = this.licensePlates.get(oldestKey);
+        oldestTex?.dispose();
+        this.licensePlates.delete(oldestKey);
+      }
+    }
 
     const [canvas, ctx] = makeCanvas(256, 64);
     ctx.fillStyle = '#0d1015';
@@ -605,6 +620,13 @@ export class TextureLibrary {
     });
     this.gateTextures.push(tex);
     return tex;
+  }
+
+  clearGateTextures(): void {
+    for (const tex of this.gateTextures) {
+      tex.dispose();
+    }
+    this.gateTextures.length = 0;
   }
 
   dispose(): void {

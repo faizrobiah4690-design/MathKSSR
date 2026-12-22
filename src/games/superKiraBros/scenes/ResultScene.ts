@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { SuperKiraBrosController } from '../controller';
-import { GAME_H, GAME_W, getMarioWorld, getNextMarioWorldId } from '../engine';
+import { GAME_H, GAME_W, getMarioWorld, getNextMarioWorldId, prefersReducedMotion } from '../engine';
 import { marioSfx } from '../sfx';
 import { ensureMarioTextures } from '../sprites';
 
@@ -79,15 +79,17 @@ export class ResultScene extends Phaser.Scene {
           strokeThickness: 3,
         })
         .setOrigin(0.5)
-        .setScale(0.2);
+        .setScale(prefersReducedMotion() ? 1 : 0.2);
 
-      this.tweens.add({
-        targets: starTxt,
-        scale: 1,
-        duration: 280,
-        delay: 90 + i * 110,
-        ease: 'Back.easeOut',
-      });
+      if (!prefersReducedMotion()) {
+        this.tweens.add({
+          targets: starTxt,
+          scale: 1,
+          duration: 280,
+          delay: 90 + i * 110,
+          ease: 'Back.easeOut',
+        });
+      }
     }
 
     // Score & Stats Grid
@@ -287,6 +289,16 @@ export class ResultScene extends Phaser.Scene {
     });
 
     this.keydownHandler = (ev: KeyboardEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (ev.repeat) return;
       if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault();

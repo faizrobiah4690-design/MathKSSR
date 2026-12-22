@@ -279,6 +279,7 @@ export class PlayScene extends Phaser.Scene {
         if (this.ctrl.save.inputStyle !== 'numpad') {
           this.ctrl.setInputStyle('numpad');
           this.typedBuffer = '';
+          this.buildCoachBar();
           this.rebuildControls();
         }
         if (this.typedBuffer.length < 4) {
@@ -458,7 +459,7 @@ export class PlayScene extends Phaser.Scene {
       this.comboBg.clear();
       this.comboBg.fillStyle(isHigh ? PALETTE.coral : PALETTE.amber, 1);
       this.comboBg.fillRoundedRect(-64, -12, 128, 24, 12);
-      this.comboTxt.setText(`🔥 KOMBO ×${this.session.streak}`);
+      this.comboTxt.setText(`🔥 ${this.ctrl.lang === 'bm' ? 'KOMBO' : 'COMBO'} ×${this.session.streak}`);
       if (!prefersReducedMotion()) {
         this.comboContainer.setScale(1.18);
         this.tweens.add({

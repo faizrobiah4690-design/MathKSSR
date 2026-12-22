@@ -66,7 +66,7 @@ const SEED_OFFSETS: readonly { cx: number; cy: number; fill: string }[] = [
 
 function SeedCluster({ count, compact }: { count: number; compact?: boolean }) {
   const visible = Math.min(Math.max(0, count), 9);
-  const size = compact ? 30 : 38;
+  const size = compact ? 24 : 38;
   return (
     <svg
       width={size}
@@ -145,6 +145,8 @@ export function CongkakGame({
 
   const timersRef = useRef<number[]>([]);
   const completedRef = useRef(false);
+  const animatingRef = useRef(false);
+  const bonusDialogRef = useRef<HTMLDivElement | null>(null);
   const bonusSeedRef = useRef(seed + 101);
   const aiSeedRef = useRef(seed + 211);
   const mountedRef = useRef(true);
@@ -194,6 +196,7 @@ export function CongkakGame({
     (nextMode?: GameMode) => {
       clearAllTimers();
       completedRef.current = false;
+      animatingRef.current = false;
       bonusSeedRef.current = seed + 101;
       aiSeedRef.current = seed + 211;
       const fresh = createCongkakBoard(difficulty);
@@ -300,7 +303,7 @@ export function CongkakGame({
 
   const executeMove = useCallback(
     (holeIndex: number, actor: 1 | 2) => {
-      if (isAnimating || board.gameOver || bonusQuestion) return;
+      if (isAnimating || animatingRef.current || board.gameOver || bonusQuestion) return;
       if (actor !== board.currentPlayer) return;
       const valid = getValidMoves(board, actor);
       if (!valid.includes(holeIndex)) return;
@@ -308,6 +311,7 @@ export function CongkakGame({
       const result = sowFromHole(board, actor, holeIndex);
       if (result.frames.length === 0) return;
 
+      animatingRef.current = true;
       setIsAnimating(true);
       setLastHighlight('none');
       setCaptureOppositeTarget(null);
@@ -386,6 +390,7 @@ export function CongkakGame({
 
       schedule(() => {
         setBoard(result.nextBoard);
+        animatingRef.current = false;
         setIsAnimating(false);
         setActiveTarget(null);
         setSeedsInHand(0);
@@ -521,14 +526,12 @@ export function CongkakGame({
     if (isCorrect) {
       playCorrectChime(soundEnabled);
       setBonusCorrect((n) => n + 1);
-      setBonusScore((s) => {
-        const nextBonus = s + 15;
-        onScoreChange(
-          computeHudScore(pendingNextBoard ?? board, capturesP1, nextBonus),
-          `${(pendingNextBoard ?? board).p1Store} - ${(pendingNextBoard ?? board).p2Store}`
-        );
-        return nextBonus;
-      });
+      const nextBonus = bonusScore + 15;
+      setBonusScore(nextBonus);
+      onScoreChange(
+        computeHudScore(pendingNextBoard ?? board, capturesP1, nextBonus),
+        `${(pendingNextBoard ?? board).p1Store} - ${(pendingNextBoard ?? board).p2Store}`
+      );
     } else {
       playGentleNudge(soundEnabled);
     }
@@ -554,6 +557,50 @@ export function CongkakGame({
               : 'Player 2 continues.',
       });
     }, 850);
+  };
+
+  useEffect(() => {
+    if (!bonusQuestion) return;
+    const firstBtn = bonusDialogRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])');
+    firstBtn?.focus();
+  }, [bonusQuestion]);
+
+  const handleBonusKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!bonusFeedback) {
+        const nextB = pendingNextBoard ?? board;
+        setBonusQuestion(null);
+        setBonusFeedback(null);
+        setPendingNextBoard(null);
+        setCaptureOppositeTarget(null);
+        setStatusMessage({
+          bm:
+            nextB.currentPlayer === 1
+              ? 'Giliran Pemain 1 diteruskan.'
+              : `${mode === 'ai' ? 'Cikgu Kira' : 'Pemain 2'} sedang bersedia.`,
+          en:
+            nextB.currentPlayer === 1
+              ? 'Player 1 turn continues.'
+              : `${mode === 'ai' ? 'Cikgu Kira' : 'Player 2'} is getting ready.`,
+        });
+      }
+      return;
+    }
+    if (e.key !== 'Tab' || !bonusDialogRef.current) return;
+    const focusables = Array.from(
+      bonusDialogRef.current.querySelectorAll<HTMLButtonElement>('button:not([disabled])')
+    );
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   };
 
   const renderHole = (player: 1 | 2, idx: number, count: number) => {
@@ -583,8 +630,8 @@ export function CongkakGame({
           disabled={!isPlayable}
           onClick={() => executeMove(idx, player)}
           aria-label={ariaLabel}
-          className={`group relative flex w-full min-w-0 flex-col items-center justify-center rounded-2xl border-2 p-1 transition-transform sm:rounded-full sm:p-2 ${
-            isSeven ? 'min-h-[58px] sm:min-h-[78px]' : 'min-h-[68px] sm:min-h-[88px]'
+          className={`group relative flex w-full min-w-0 flex-col items-center justify-center rounded-2xl border-2 transition-transform sm:rounded-full sm:p-2 ${
+            isSeven ? 'min-h-[54px] p-0.5 sm:min-h-[78px]' : 'min-h-[68px] p-1 sm:min-h-[88px]'
           } ${
             isHighlighted
               ? 'scale-105 border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-[var(--shadow-md)]'
@@ -640,7 +687,7 @@ export function CongkakGame({
               setMode('ai');
               resetMatch('ai');
             }}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform active:scale-95 ${
               mode === 'ai'
                 ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -655,7 +702,7 @@ export function CongkakGame({
               setMode('pvp');
               resetMatch('pvp');
             }}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform active:scale-95 ${
               mode === 'pvp'
                 ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -671,7 +718,7 @@ export function CongkakGame({
             type="button"
             aria-pressed={bonusEnabled}
             onClick={() => setBonusEnabled((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform active:scale-95 ${
               bonusEnabled
                 ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
@@ -689,7 +736,7 @@ export function CongkakGame({
                 ? `Kelajuan tabur: ${speed === 'fast' ? 'Laju' : 'Biasa'}`
                 : `Sowing speed: ${speed === 'fast' ? 'Fast' : 'Normal'}`
             }
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
           >
             {speed === 'fast' ? (
               <Zap aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
@@ -711,7 +758,7 @@ export function CongkakGame({
             type="button"
             onClick={() => resetMatch()}
             aria-label={lang === 'bm' ? 'Ulang papan' : 'Reset board'}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
           >
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{lang === 'bm' ? 'Ulang' : 'Reset'}</span>
@@ -837,7 +884,7 @@ export function CongkakGame({
           </div>
 
           {/* Center Kampung Rows */}
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2 sm:gap-3 sm:rounded-[28px] sm:p-4">
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1.5 sm:gap-3 sm:rounded-[28px] sm:p-4">
             {/* Top Row: Player 2 (moves right-to-left) */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -852,7 +899,7 @@ export function CongkakGame({
                 )}
               </div>
               <div
-                className="grid gap-1 sm:gap-2"
+                className="grid gap-0.5 sm:gap-2"
                 style={{
                   gridTemplateColumns: `repeat(${board.holesPerSide}, minmax(0, 1fr))`,
                 }}
@@ -873,7 +920,7 @@ export function CongkakGame({
             {/* Bottom Row: Player 1 (moves left-to-right) */}
             <div className="space-y-1.5">
               <div
-                className="grid gap-1 sm:gap-2"
+                className="grid gap-0.5 sm:gap-2"
                 style={{
                   gridTemplateColumns: `repeat(${board.holesPerSide}, minmax(0, 1fr))`,
                 }}
@@ -927,9 +974,11 @@ export function CongkakGame({
         {/* Bonus Kira Cepat Pop-up Overlay */}
         {bonusQuestion && (
           <div
+            ref={bonusDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={lang === 'bm' ? 'Soalan Bonus Kira Cepat' : 'Quick Sum Bonus Question'}
+            onKeyDown={handleBonusKeyDown}
             className="absolute inset-0 z-10 flex items-center justify-center rounded-[26px] bg-[var(--bg-canvas)]/90 p-3 backdrop-blur-sm"
           >
             <div className="w-full max-w-sm space-y-3 rounded-2xl border-2 border-[var(--accent-amber)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-md)]">

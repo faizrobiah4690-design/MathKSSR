@@ -23,6 +23,7 @@ export const MODE_META: Record<
     labelBm: string;
     labelEn: string;
     descBm: string;
+    descEn: string;
     colorHex: number;
     colorCss: string;
   }
@@ -32,6 +33,7 @@ export const MODE_META: Record<
     labelBm: 'Tambah',
     labelEn: 'Add',
     descBm: 'Gabung nombor pantas',
+    descEn: 'Combine numbers quickly',
     colorHex: 0x087246,
     colorCss: '#087246',
   },
@@ -40,6 +42,7 @@ export const MODE_META: Record<
     labelBm: 'Tolak',
     labelEn: 'Subtract',
     descBm: 'Cari baki dengan tepat',
+    descEn: 'Find the remainder accurately',
     colorHex: 0x0284c7,
     colorCss: '#0284c7',
   },
@@ -48,6 +51,7 @@ export const MODE_META: Record<
     labelBm: 'Darab (Sifir 2–12)',
     labelEn: 'Multiply (2–12)',
     descBm: 'Kuasai semua sifir KSSR',
+    descEn: 'Master times tables 2–12',
     colorHex: 0xd97706,
     colorCss: '#d97706',
   },
@@ -56,6 +60,7 @@ export const MODE_META: Record<
     labelBm: 'Bahagi',
     labelEn: 'Divide',
     descBm: 'Agih sama rata',
+    descEn: 'Share equally into groups',
     colorHex: 0x7c3aed,
     colorCss: '#7c3aed',
   },
@@ -64,6 +69,7 @@ export const MODE_META: Record<
     labelBm: 'Mod Campuran',
     labelEn: 'Mixed Mode',
     descBm: 'Semua operasi + − × ÷',
+    descEn: 'All operations + − × ÷',
     colorHex: 0xe11d48,
     colorCss: '#e11d48',
   },

@@ -184,11 +184,8 @@ export function KiraEpalGame({
     if (locked || basketIds.length >= BASKET_APPLE_SLOTS.length) return;
     setFeedback(null);
     setTreeIds((prev) => prev.filter((id) => id !== appleId));
-    setBasketIds((prev) => {
-      const next = [...prev, appleId];
-      playStepNote(next.length - 1, soundEnabled);
-      return next;
-    });
+    playStepNote(basketIds.length, soundEnabled);
+    setBasketIds((prev) => [...prev, appleId]);
   };
 
   const handleReturnFromBasket = (appleId: number) => {
@@ -333,7 +330,7 @@ export function KiraEpalGame({
           <button
             type="button"
             onClick={() => setShowHint((prev) => !prev)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--accent-amber)]"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--accent-amber)]"
           >
             <HelpCircle aria-hidden="true" className="h-4 w-4 text-[var(--accent-amber)]" />
             <span>{lang === 'bm' ? 'Petunjuk' : 'Hint'}</span>
@@ -414,7 +411,7 @@ export function KiraEpalGame({
                       handlePickFromTree(appleId);
                     }
                   }}
-                  className="cursor-pointer focus:outline-none"
+                  className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
                 >
                   <AppleGlyph x={slot.x} y={slot.y} radius={16} />
                 </g>
@@ -485,7 +482,7 @@ export function KiraEpalGame({
                       handleReturnFromBasket(appleId);
                     }
                   }}
-                  className="cursor-pointer focus:outline-none"
+                  className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
                 >
                   <AppleGlyph x={slot.x + 6} y={slot.y + 8} radius={14.5} />
                 </g>

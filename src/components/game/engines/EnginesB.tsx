@@ -178,7 +178,7 @@ export const PathBoardEngine: React.FC<EngineComponentProps> = ({
             <svg
               viewBox={`0 0 ${svgSize} ${svgSize}`}
               className="h-[296px] w-[296px] max-w-full select-none sm:h-[312px] sm:w-[312px]"
-              role="img"
+              role="group"
               aria-label={lang === 'bm' ? 'Grid koordinat interaktif' : 'Interactive coordinate grid'}
             >
               {/* Grid lines */}
@@ -328,7 +328,7 @@ export const PathBoardEngine: React.FC<EngineComponentProps> = ({
                           setCoordFeedback(null);
                         }
                       }}
-                      className="cursor-pointer focus:outline-none"
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
                     >
                       <circle cx={toSvgX(x)} cy={toSvgY(y)} r="16" fill="transparent" />
                       <circle
@@ -837,7 +837,7 @@ export const ShopSimulationEngine: React.FC<EngineComponentProps> = ({
                     disabled={disabled || completed}
                     onClick={() => removeAt(idx)}
                     title={lang === 'bm' ? 'Ketik untuk buang' : 'Tap to remove'}
-                    className="min-h-[36px] rounded-lg border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-extrabold text-[var(--text-primary)] tabular-nums hover:border-[var(--danger)] hover:text-[var(--danger)]"
+                    className="min-h-[44px] rounded-lg border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--text-primary)] tabular-nums hover:border-[var(--danger)] hover:text-[var(--danger)]"
                   >
                     {cents >= 100 ? `RM${cents / 100}` : `${cents}s`} ×
                   </button>
@@ -1180,7 +1180,7 @@ export const ToolBuilderEngine: React.FC<EngineComponentProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowDigital(true)}
-                  className="text-xs font-bold text-[var(--brand-primary)] underline"
+                  className="min-h-[44px] inline-flex items-center px-2 text-xs font-bold text-[var(--brand-primary)] underline"
                 >
                   {lang === 'bm' ? 'Tunjuk digital' : 'Show digital'}
                 </button>

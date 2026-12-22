@@ -94,7 +94,7 @@ export function ArcadeGameShell({
           <div className="flex min-w-0 items-center gap-3">
             <a
               href="#/quest/arcade"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               <span className="hidden sm:inline">
@@ -132,7 +132,7 @@ export function ArcadeGameShell({
                     role="radio"
                     aria-checked={active}
                     onClick={() => onDifficultyChange(d.id)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition-transform active:scale-95 ${
+                    className={`min-h-[44px] rounded-lg px-2.5 py-2 text-xs font-bold transition-transform active:scale-95 ${
                       active
                         ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)] shadow-[var(--shadow-sm)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -164,7 +164,7 @@ export function ArcadeGameShell({
                     : 'Enable sound'
               }
               aria-pressed={soundEnabled}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
+              className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
             >
               {soundEnabled ? (
                 <Volume2 aria-hidden="true" className="h-4 w-4 text-[var(--brand-primary)]" />
@@ -187,7 +187,7 @@ export function ArcadeGameShell({
                     : 'Fullscreen'
               }
               aria-pressed={isFullscreen}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
+              className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
             >
               {isFullscreen ? (
                 <Minimize2 aria-hidden="true" className="h-4 w-4" />

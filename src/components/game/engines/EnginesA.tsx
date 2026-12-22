@@ -145,7 +145,7 @@ export const DragDropBuilderEngine: React.FC<EngineComponentProps> = ({
             disabled={disabled || checked || remaining <= 0}
             draggable={!disabled && !checked && remaining > 0}
             onDragStart={(e) => e.dataTransfer.setData('text/plain', 'item')}
-            className="min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold bg-[var(--brand-primary)] text-white shadow-sm disabled:opacity-40 cursor-pointer"
+            className="min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold bg-[var(--brand-primary)] text-[var(--bg-surface)] shadow-sm disabled:opacity-40 cursor-pointer"
           >
             +1 → {t(data.zoneLabel, lang)} {activeZone + 1}
           </button>
@@ -177,27 +177,31 @@ export const DragDropBuilderEngine: React.FC<EngineComponentProps> = ({
                 e.preventDefault();
                 addOne(idx);
               }}
-              onClick={() => setActiveZone(idx)}
-              className={`rounded-2xl border-2 p-3 transition-colors cursor-pointer ${
+              className={`rounded-2xl border-2 p-3 transition-colors ${
                 isSelected
                   ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
               }`}
             >
-              <div className="flex items-center justify-between mb-2">
+              <button
+                type="button"
+                onClick={() => setActiveZone(idx)}
+                aria-pressed={isSelected}
+                className="flex w-full min-h-[44px] items-center justify-between mb-2 rounded-lg text-left cursor-pointer"
+              >
                 <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                   {t(data.zoneLabel, lang)} {idx + 1}
                 </span>
                 <span className="rounded-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-xs font-bold tabular-nums text-[var(--text-primary)]">
                   {c}
                 </span>
-              </div>
+              </button>
 
               <div className="flex flex-wrap gap-1.5 min-h-[40px] mb-2">
                 {Array.from({ length: Math.min(c, 20) }).map((_, i) => (
                   <span
                     key={i}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-primary)] text-[10px] font-bold text-white"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-primary)] text-[10px] font-bold text-[var(--bg-surface)]"
                   >
                     {i + 1}
                   </span>
@@ -212,7 +216,7 @@ export const DragDropBuilderEngine: React.FC<EngineComponentProps> = ({
                     addOne(idx);
                   }}
                   disabled={disabled || checked || remaining <= 0}
-                  className="flex-1 min-h-[44px] rounded-xl bg-[var(--brand-primary)] text-white text-sm font-bold disabled:opacity-40 cursor-pointer"
+                  className="flex-1 min-h-[44px] rounded-xl bg-[var(--brand-primary)] text-[var(--bg-surface)] text-sm font-bold disabled:opacity-40 cursor-pointer"
                 >
                   +1
                 </button>
@@ -245,7 +249,7 @@ export const DragDropBuilderEngine: React.FC<EngineComponentProps> = ({
           type="button"
           onClick={handleCheck}
           disabled={disabled || checked}
-          className="flex-1 min-h-[48px] rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-strong)] text-white font-bold text-base px-5 py-2.5 flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
+          className="flex-1 min-h-[48px] rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-strong)] text-[var(--bg-surface)] font-bold text-base px-5 py-2.5 flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
         >
           <CheckCircle2 className="h-5 w-5" />
           {lang === 'bm' ? 'Semak Kumpulan' : 'Check Groups'}
@@ -360,7 +364,6 @@ export const NumberLineJumpEngine: React.FC<EngineComponentProps> = ({
       msgEn = `You landed on ${fmt(pos)}. Compare your arc with the green arc to ${fmt(data.target)}.`;
     }
 
-    setChecked(true);
     setFeedback(lang === 'bm' ? msgBm : msgEn);
     onAnswer({
       correct: false,
@@ -512,6 +515,7 @@ export const NumberLineJumpEngine: React.FC<EngineComponentProps> = ({
           type="button"
           onClick={handleUndo}
           disabled={disabled || checked || hops.length === 0}
+          aria-label={lang === 'bm' ? 'Undur satu langkah' : 'Undo last jump'}
           className="min-h-[48px] min-w-[48px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] px-3 flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer"
         >
           <Undo2 className="h-4 w-4" />
@@ -529,7 +533,7 @@ export const NumberLineJumpEngine: React.FC<EngineComponentProps> = ({
         type="button"
         onClick={handleCheck}
         disabled={disabled || checked}
-        className="w-full min-h-[48px] rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-strong)] text-white font-bold text-base px-5 py-2.5 flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
+        className="w-full min-h-[48px] rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-strong)] text-[var(--bg-surface)] font-bold text-base px-5 py-2.5 flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
       >
         <CheckCircle2 className="h-5 w-5" />
         {lang === 'bm' ? 'Semak Lompatan' : 'Check Jump'}
@@ -615,7 +619,6 @@ export const BuildTheNumberEngine: React.FC<EngineComponentProps> = ({
       msgEn = 'Remember: after borrowing 1 ten → 10 ones, tens MUST drop by 1!';
     }
 
-    setChecked(true);
     setFeedback(lang === 'bm' ? msgBm : msgEn);
     onAnswer({
       correct: false,
@@ -728,7 +731,7 @@ export const BuildTheNumberEngine: React.FC<EngineComponentProps> = ({
         type="button"
         onClick={handleCheck}
         disabled={disabled || checked}
-        className="w-full min-h-[48px] rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-strong)] text-white font-bold text-base px-5 py-2.5 flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
+        className="w-full min-h-[48px] rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-strong)] text-[var(--bg-surface)] font-bold text-base px-5 py-2.5 flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
       >
         <CheckCircle2 className="h-5 w-5" />
         {lang === 'bm' ? 'Semak Nombor' : 'Check Number'}
@@ -765,7 +768,7 @@ const BlockCol: React.FC<BlockColProps> = ({ label, count, dotClass, disabled, o
         type="button"
         onClick={onAdd}
         disabled={disabled}
-        className="flex-1 min-h-[44px] rounded-xl bg-[var(--brand-primary)] text-white text-base font-bold disabled:opacity-40 cursor-pointer"
+        className="flex-1 min-h-[44px] rounded-xl bg-[var(--brand-primary)] text-[var(--bg-surface)] text-base font-bold disabled:opacity-40 cursor-pointer"
       >
         +
       </button>
@@ -807,12 +810,16 @@ export const MatchPairsEngine: React.FC<EngineComponentProps> = ({
       raw.push({ key: `${p.id}-L`, pairId: p.id, side: 'L', label: p.left, relationNote: p.relationNote });
       raw.push({ key: `${p.id}-R`, pairId: p.id, side: 'R', label: p.right, relationNote: p.relationNote });
     }
-    // Deterministic shuffle by key hash
-    return raw.sort((a, b) => {
-      const ha = (a.key.charCodeAt(0) * 31 + a.key.charCodeAt(a.key.length - 1) * 17) % 97;
-      const hb = (b.key.charCodeAt(0) * 31 + b.key.charCodeAt(b.key.length - 1) * 17) % 97;
-      return ha - hb;
-    });
+    // Deterministic full-string FNV-1a shuffle by key hash
+    const fnv1a = (s: string): number => {
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i += 1) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    };
+    return raw.sort((a, b) => fnv1a(a.key) - fnv1a(b.key));
   }, [pairs.map((p) => p.id).join('|')]);
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);

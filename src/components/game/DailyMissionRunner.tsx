@@ -444,6 +444,7 @@ export const DailyMissionRunner: React.FC = () => {
           </div>
 
           <MasteryGameRunner
+            key={targetGame.gameId}
             gameId={targetGame.gameId}
             embedded
             onMissionComplete={(stats) => {

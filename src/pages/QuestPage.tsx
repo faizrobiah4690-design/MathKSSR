@@ -958,7 +958,7 @@ export function QuestPage({
   if (blueprintGameId) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
-        <MasteryGameRunner gameId={blueprintGameId} onExitHref="#/quest/mastery-games" />
+        <MasteryGameRunner key={blueprintGameId} gameId={blueprintGameId} onExitHref="#/quest/mastery-games" />
       </div>
     );
   }

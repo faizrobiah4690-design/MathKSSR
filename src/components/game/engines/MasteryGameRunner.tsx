@@ -8,6 +8,7 @@ import {
   Lightbulb,
   Play,
   RefreshCw,
+  RotateCcw,
   ShieldAlert,
   Sparkles,
   Star,
@@ -161,8 +162,8 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
   useEffect(() => {
     if (!speedMode || finished || questionSolved || rescueMode !== 'none') return;
     const id = window.setInterval(() => {
-      setElapsedSec((prev) => prev + 1);
-    }, 1000);
+      setElapsedSec(Math.floor((Date.now() - qStartRef.current) / 1000));
+    }, 500);
     return () => window.clearInterval(id);
   }, [speedMode, finished, questionSolved, rescueMode]);
 
@@ -686,7 +687,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
           <button
             type="button"
             onClick={handleRestartNewNumbers}
-            className="underline"
+            className="min-h-[44px] inline-flex items-center px-2 underline"
           >
             {lang === 'bm' ? 'Mula semula' : 'Restart'}
           </button>
@@ -928,6 +929,17 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
                   <MathExpr expr={wrongFeedback.wrongExplanation[lang]} />
                 </p>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  setWrongFeedback(null);
+                  setRetryToken((t) => t + 1);
+                }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--accent-amber)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--accent-amber)] hover:bg-[var(--accent-amber-soft)]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {lang === 'bm' ? 'Cuba Lagi' : 'Try Again'}
+              </button>
             </div>
           )}
 

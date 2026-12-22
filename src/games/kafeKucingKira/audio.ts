@@ -5,6 +5,21 @@ export class KafeAudioEngine {
   private sfxEnabled = true;
   private chordStep = 0;
   private disposed = false;
+  private readonly onVisibilityChangeBound: () => void;
+
+  constructor() {
+    this.onVisibilityChangeBound = () => {
+      if (typeof document === 'undefined') return;
+      if (document.hidden) {
+        this.stopMusicLoop();
+      } else if (!this.disposed && this.musicEnabled && this.ctx && this.ctx.state === 'running') {
+        this.startMusicLoop();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisibilityChangeBound);
+    }
+  }
 
   // Warm cozy patisserie lo-fi kalimba/rhodes chord progression (Fmaj7 - Dm7 - Gm7 - C9)
   private readonly chords: number[][] = [
@@ -51,8 +66,17 @@ export class KafeAudioEngine {
 
   private startMusicLoop(): void {
     if (this.disposed || this.musicTimer !== null || !this.musicEnabled) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
     const playStep = () => {
-      if (this.disposed || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (
+        this.disposed ||
+        !this.musicEnabled ||
+        !this.ctx ||
+        this.ctx.state !== 'running' ||
+        (typeof document !== 'undefined' && document.hidden)
+      ) {
+        return;
+      }
       const now = this.ctx.currentTime;
       const chord = this.chords[this.chordStep % this.chords.length];
 
@@ -203,6 +227,9 @@ export class KafeAudioEngine {
   public dispose(): void {
     this.disposed = true;
     this.stopMusicLoop();
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibilityChangeBound);
+    }
     if (this.ctx) {
       this.ctx.close().catch(() => {});
       this.ctx = null;

@@ -45,6 +45,7 @@ export function LabirinNomborGame({
 
   const nudgeTimerRef = useRef<number | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
+  const lockedRef = useRef(false);
 
   const maze = useMemo(
     () => generateNumberMaze(difficulty, seed + mazeIdx * 997),
@@ -69,6 +70,7 @@ export function LabirinNomborGame({
   // Full reset on difficulty or seed change
   useEffect(() => {
     clearTimers();
+    lockedRef.current = false;
     setMazeIdx(0);
     setPos([0, 0]);
     setVisitedKeys(['0,0']);
@@ -81,6 +83,7 @@ export function LabirinNomborGame({
 
   // Reset position when moving to a new maze
   useEffect(() => {
+    lockedRef.current = false;
     setPos([0, 0]);
     setVisitedKeys(['0,0']);
     setWrongKey(null);
@@ -94,7 +97,7 @@ export function LabirinNomborGame({
 
   const tryMoveTo = useCallback(
     (nr: number, nc: number) => {
-      if (locked) return;
+      if (locked || lockedRef.current) return;
       if (nr < 0 || nc < 0 || nr >= maze.size || nc >= maze.size) return;
 
       const [cr, cc] = pos;
@@ -168,6 +171,7 @@ export function LabirinNomborGame({
         const earned = 30;
         const nextScore = score + earned;
         setScore(nextScore);
+        lockedRef.current = true;
         setLocked(true);
         setStatus({
           kind: 'success',
@@ -178,6 +182,9 @@ export function LabirinNomborGame({
         });
         playCorrectChime(soundEnabled);
 
+        if (advanceTimerRef.current !== null) {
+          window.clearTimeout(advanceTimerRef.current);
+        }
         advanceTimerRef.current = window.setTimeout(() => {
           if (mazeIdx + 1 >= TOTAL_MAZES) {
             const stars: 1 | 2 | 3 =
@@ -228,7 +235,8 @@ export function LabirinNomborGame({
         target &&
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT')
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
       ) {
         return;
       }
@@ -290,8 +298,9 @@ export function LabirinNomborGame({
           aria-label={lang === 'bm' ? 'Grid labirin nombor' : 'Number maze grid'}
           className={`grid gap-1.5 sm:gap-2 ${gridColsClass}`}
         >
-          {maze.cells.flatMap((row) =>
-            row.map((cell) => {
+          {maze.cells.map((row, rowIdx) => (
+            <div key={rowIdx} role="row" className="contents">
+              {row.map((cell) => {
               const key = `${cell.r},${cell.c}`;
               const isCurrent = pos[0] === cell.r && pos[1] === cell.c;
               const isGoal =
@@ -305,6 +314,7 @@ export function LabirinNomborGame({
                 <button
                   key={key}
                   type="button"
+                  role="gridcell"
                   onClick={() => tryMoveTo(cell.r, cell.c)}
                   disabled={locked || (!isAdjacent && !isCurrent)}
                   aria-label={
@@ -347,8 +357,9 @@ export function LabirinNomborGame({
                   )}
                 </button>
               );
-            })
-          )}
+            })}
+            </div>
+          ))}
         </div>
       </section>
 
