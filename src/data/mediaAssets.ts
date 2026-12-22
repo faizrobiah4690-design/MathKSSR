@@ -274,6 +274,11 @@ export const EXTRA_MEDIA: FeaturedMediaAsset[] = [
   },
 ];
 
+export const FRACTIONS_YEAR1_NOTE: BilingualText = {
+  bm: 'Apabila sekeping piza atau sebiji kek dipotong kepada 2 bahagian sama besar, setiap potong ialah satu perdua (1/2). Jika dipotong kepada 4 bahagian sama besar, setiap potong ialah satu perempat (1/4).',
+  en: 'When a pizza or cake is cut into 2 equal slices, each slice is one half (1/2). When cut into 4 equal slices, each slice is one quarter (1/4).',
+};
+
 export const STRAND_MEDIA: Record<StrandId, StrandMediaBundle> = {
   numbers: {
     strandId: 'numbers',

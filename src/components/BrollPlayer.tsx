@@ -1,24 +1,34 @@
-import { ExternalLink, Pause, Play, VolumeX } from 'lucide-react';
+import { ExternalLink, ImageOff, Pause, Play, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { pickText } from '../i18n/ui';
-import { ALL_MEDIA_CREDITS } from '../data/mediaAssets';
-import type { StrandMediaBundle } from '../types/math';
+import { ALL_MEDIA_CREDITS, FRACTIONS_YEAR1_NOTE } from '../data/mediaAssets';
+import type { StrandMediaBundle, YearLevel } from '../types/math';
 
 export interface BrollPlayerProps {
   media: StrandMediaBundle;
   compact?: boolean;
+  year?: YearLevel;
 }
 
-export function BrollPlayer({ media, compact = false }: BrollPlayerProps) {
+export function BrollPlayer({ media, compact = false, year }: BrollPlayerProps) {
   const { lang, t } = useApp();
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
-    setImgLoaded(false);
+    setImgError(false);
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth === 0) {
+      setImgError(true);
+    }
   }, [media.imagePath]);
+
+  const realWorldNote =
+    media.strandId === 'fractions' && year === 1
+      ? FRACTIONS_YEAR1_NOTE
+      : media.realWorldNote;
 
   const imageCredit = ALL_MEDIA_CREDITS.find((c) => c.id === media.imageCreditId);
   const videoCredit = ALL_MEDIA_CREDITS.find((c) => c.id === media.videoCreditId);
@@ -55,23 +65,29 @@ export function BrollPlayer({ media, compact = false }: BrollPlayerProps) {
       {/* Real-world reference photograph */}
       <figure className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col">
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--bg-subtle)]">
-          <img
-            src={media.imagePath}
-            alt={pickText(media.alt, lang)}
-            loading="lazy"
-            decoding="async"
-            onLoad={() => setImgLoaded(true)}
-            className={`h-full w-full object-cover transition-opacity duration-300 ${
-              imgLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
+          {imgError ? (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--bg-subtle)] p-4 text-center text-xs font-medium text-[var(--text-secondary)]">
+              <ImageOff className="h-6 w-6 opacity-60" aria-hidden="true" />
+              <span>{pickText(media.alt, lang)}</span>
+            </div>
+          ) : (
+            <img
+              ref={imgRef}
+              src={media.imagePath}
+              alt={pickText(media.alt, lang)}
+              loading="lazy"
+              decoding="async"
+              onError={() => setImgError(true)}
+              className="h-full w-full object-cover"
+            />
+          )}
           <span className="absolute left-3 top-3 rounded-md bg-[var(--bg-surface)]/90 px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] backdrop-blur-sm">
             {t.media.realWorldContext}
           </span>
         </div>
         <figcaption className="flex flex-1 flex-col justify-between gap-2 p-4">
           <p className="text-sm leading-relaxed text-[var(--text-primary)]">
-            {pickText(media.realWorldNote, lang)}
+            {pickText(realWorldNote, lang)}
           </p>
           {imageCredit && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[var(--text-secondary)]">

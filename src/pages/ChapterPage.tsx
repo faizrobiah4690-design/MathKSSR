@@ -18,7 +18,9 @@ import {
 import { useEffect, useState } from 'react';
 import { BrollPlayer } from '../components/BrollPlayer';
 import { ChapterVisualGuide, TipVisualBadge } from '../components/ChapterVisualGuide';
+import { GameVisualBoard } from '../components/game/GameVisualBoard';
 import { LazimTable, MathExpr } from '../components/MathExpr';
+import { SpeakButton } from '../components/SpeakButton';
 import { InteractiveLabHost } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
 import { getChapterById } from '../data/curriculum';
@@ -303,10 +305,12 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const chapter = getChapterById(chapterId);
   const [activeTab, setActiveTab] = useState<ChapterTab>('notes');
 
-  // Anti-gaming Quick Recall Check state for Notes Completion
+  // Anti-gaming Quick Recall Check state for Notes Completion (2-3 questions)
   const [recallOpen, setRecallOpen] = useState(false);
+  const [recallStep, setRecallStep] = useState(0);
   const [recallSelected, setRecallSelected] = useState<number | null>(null);
   const [recallFeedback, setRecallFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
+  const [recallCompletedAll, setRecallCompletedAll] = useState(false);
 
   // Quiz state (unlimited attempts, retry-with-hint)
   const [qIdx, setQIdx] = useState(0);
@@ -317,13 +321,18 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const [highestTpHit, setHighestTpHit] = useState<TpLevel>(1);
   const [quizFinished, setQuizFinished] = useState(false);
   const [lastXpEarned, setLastXpEarned] = useState(0);
-  const [showVisualGuide, setShowVisualGuide] = useState(false);
+  const [showVisualGuide, setShowVisualGuide] = useState<boolean>(() =>
+    chapter ? chapter.year <= 3 : false
+  );
 
   useEffect(() => {
+    const ch = getChapterById(chapterId);
     setActiveTab('notes');
     setRecallOpen(false);
+    setRecallStep(0);
     setRecallSelected(null);
     setRecallFeedback('idle');
+    setRecallCompletedAll(false);
     setQIdx(0);
     setSelectedOpt(null);
     setWrongTriedOnCurrent([]);
@@ -332,7 +341,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
     setHighestTpHit(1);
     setQuizFinished(false);
     setLastXpEarned(0);
-    setShowVisualGuide(false);
+    setShowVisualGuide(ch ? ch.year <= 3 : false);
   }, [chapterId]);
 
   if (!chapter) {
@@ -355,27 +364,44 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const noteCompleted = progress.completedNotes.includes(chapter.id);
   const mediaBundle = STRAND_MEDIA[chapter.strandId];
   const currentQuestion = chapter.quiz[qIdx];
-  const recallQuestion = chapter.quiz[0];
+  const recallQuestions = chapter.quiz.slice(
+    0,
+    Math.min(3, Math.max(2, chapter.quiz.length))
+  );
+  const recallQuestion = recallQuestions[recallStep];
   const chapterSkill = getSkillForChapterId(chapter.id) ?? getSkillForStrand(chapter.strandId, chapter.year);
 
   const handleMarkNotesClick = () => {
     if (noteCompleted) return;
-    if (!recallQuestion) {
+    if (recallQuestions.length === 0) {
       markNoteCompleted(chapter.id);
       return;
     }
     setRecallOpen((prev) => !prev);
+    setRecallStep(0);
+    setRecallSelected(null);
     setRecallFeedback('idle');
   };
 
   const handleCheckRecall = () => {
     if (!recallQuestion || recallSelected === null) return;
     if (recallSelected === recallQuestion.correctIndex) {
-      setRecallFeedback('correct');
-      markNoteCompleted(chapter.id);
+      if (recallStep + 1 < recallQuestions.length) {
+        setRecallFeedback('correct');
+      } else {
+        setRecallFeedback('correct');
+        setRecallCompletedAll(true);
+        markNoteCompleted(chapter.id);
+      }
     } else {
       setRecallFeedback('wrong');
     }
+  };
+
+  const handleNextRecallStep = () => {
+    setRecallStep((s) => Math.min(recallQuestions.length - 1, s + 1));
+    setRecallSelected(null);
+    setRecallFeedback('idle');
   };
 
   const handleCheckAnswer = () => {
@@ -522,8 +548,8 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
           </button>
         </div>
 
-        {/* Inline Semakan Faham Mini (Quick Recall Check) */}
-        {recallFeedback === 'correct' && (
+        {/* Inline Semakan Faham Mini (2-3 Question Understanding Check) */}
+        {recallCompletedAll && (
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-3 text-sm font-bold text-[var(--brand-strong)]">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
             <span>
@@ -537,23 +563,40 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
         {!noteCompleted && recallOpen && recallQuestion && (
           <div className="mt-4 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-subtle)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-bold text-[var(--brand-strong)]">
-                {lang === 'bm'
-                  ? 'Semakan Faham Mini (Sahkan +25 XP)'
-                  : 'Quick Recall Check (Confirm +25 XP)'}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-sm font-bold text-[var(--brand-strong)]">
+                  {lang === 'bm'
+                    ? 'Semakan Faham Mini (Sahkan +25 XP)'
+                    : 'Quick Understanding Check (Confirm +25 XP)'}
+                </h2>
+                <span className="rounded-md bg-[var(--brand-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--brand-strong)] tabular-nums">
+                  {recallStep + 1} / {recallQuestions.length}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setRecallOpen(false)}
-                className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="min-h-[44px] px-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 {lang === 'bm' ? 'Tutup' : 'Close'}
               </button>
             </div>
 
-            <p className="text-sm font-semibold text-[var(--text-primary)]">
-              <MathExpr expr={pickText(recallQuestion.prompt, lang)} />
-            </p>
+            {recallQuestion.visual && (
+              <GameVisualBoard
+                spec={recallQuestion.visual}
+                lang={lang}
+                hintLevel={0}
+                questionKey={recallQuestion.id}
+              />
+            )}
+
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                <MathExpr expr={pickText(recallQuestion.prompt, lang)} />
+              </p>
+              <SpeakButton text={pickText(recallQuestion.prompt, lang)} lang={lang} compact />
+            </div>
             {recallQuestion.promptMath && (
               <MathExpr expr={recallQuestion.promptMath} block size="md" />
             )}
@@ -565,11 +608,12 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                   <button
                     key={idx}
                     type="button"
+                    disabled={recallFeedback === 'correct'}
                     onClick={() => {
                       setRecallSelected(idx);
                       setRecallFeedback('idle');
                     }}
-                    className={`flex min-h-[44px] items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                    className={`flex min-h-[44px] items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors disabled:opacity-75 ${
                       picked
                         ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--text-primary)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
@@ -591,32 +635,64 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
               })}
             </div>
 
-            {recallFeedback === 'wrong' && (
-              <div className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] space-y-1">
-                <p className="font-bold">
+            {recallFeedback === 'correct' && recallStep + 1 < recallQuestions.length && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-3.5 py-2.5 text-xs font-bold text-[var(--brand-strong)]">
+                <span>
                   {lang === 'bm'
-                    ? 'Hampir tepat! Semak semula nota di bawah dan cuba lagi.'
-                    : 'Almost there! Review the notes below and try again.'}
-                </p>
-                {recallQuestion.steps?.[0] && (
-                  <p>
-                    <span className="font-bold">{lang === 'bm' ? 'Petunjuk: ' : 'Hint: '}</span>
-                    <MathExpr expr={pickText(recallQuestion.steps[0], lang)} />
-                  </p>
-                )}
+                    ? `Betul! (${recallStep + 1}/${recallQuestions.length}) Teruskan ke soalan seterusnya.`
+                    : `Correct! (${recallStep + 1}/${recallQuestions.length}) Continue to the next check.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleNextRecallStep}
+                  className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)]"
+                >
+                  {lang === 'bm' ? 'Soalan Seterusnya' : 'Next Check'}
+                </button>
               </div>
             )}
 
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={recallSelected === null}
-                onClick={handleCheckRecall}
-                className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)] disabled:opacity-40"
-              >
-                {lang === 'bm' ? 'Sahkan Kefahaman' : 'Confirm Answer'}
-              </button>
-            </div>
+            {recallFeedback === 'wrong' && (
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
+                <div className="space-y-1">
+                  <p className="font-bold">
+                    {lang === 'bm'
+                      ? 'Hampir tepat! Semak semula nota di bawah dan cuba lagi.'
+                      : 'Almost there! Review the notes below and try again.'}
+                  </p>
+                  {recallQuestion.steps?.[0] && (
+                    <p>
+                      <span className="font-bold">{lang === 'bm' ? 'Petunjuk: ' : 'Hint: '}</span>
+                      <MathExpr expr={pickText(recallQuestion.steps[0], lang)} />
+                    </p>
+                  )}
+                </div>
+                <SpeakButton
+                  text={
+                    recallQuestion.steps?.[0]
+                      ? pickText(recallQuestion.steps[0], lang)
+                      : lang === 'bm'
+                        ? 'Hampir tepat! Semak semula nota di bawah dan cuba lagi.'
+                        : 'Almost there! Review the notes below and try again.'
+                  }
+                  lang={lang}
+                  compact
+                />
+              </div>
+            )}
+
+            {recallFeedback !== 'correct' && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={recallSelected === null}
+                  onClick={handleCheckRecall}
+                  className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)] disabled:opacity-40"
+                >
+                  {lang === 'bm' ? 'Sahkan Jawapan' : 'Confirm Answer'}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </header>
@@ -673,7 +749,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
           </section>
 
           {/* Real-world Photo + B-roll Video */}
-          {mediaBundle && <BrollPlayer media={mediaBundle} />}
+          {mediaBundle && <BrollPlayer media={mediaBundle} year={chapter.year} />}
 
           {/* Structured Note Blocks */}
           <div className="space-y-4">
@@ -890,7 +966,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                     </p>
                   </div>
                   <div className="space-y-2.5">
-                    <TipVisualBadge kind={tip.kind} strandId={chapter.strandId} lang={lang} />
+                    <TipVisualBadge kind={tip.kind} strandId={chapter.strandId} lang={lang} year={chapter.year} />
                     {tip.example && <MathExpr expr={tip.example} block size="sm" />}
                   </div>
                 </article>
@@ -970,10 +1046,22 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                   </span>
                 </div>
 
+                {currentQuestion.visual && (
+                  <GameVisualBoard
+                    spec={currentQuestion.visual}
+                    lang={lang}
+                    hintLevel={0}
+                    questionKey={currentQuestion.id}
+                  />
+                )}
+
                 <div className="space-y-3">
-                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                    <MathExpr expr={pickText(currentQuestion.prompt, lang)} />
-                  </h2>
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                      <MathExpr expr={pickText(currentQuestion.prompt, lang)} />
+                    </h2>
+                    <SpeakButton text={pickText(currentQuestion.prompt, lang)} lang={lang} compact />
+                  </div>
                   {currentQuestion.promptMath && (
                     <MathExpr expr={currentQuestion.promptMath} block size="lg" />
                   )}
@@ -1038,24 +1126,37 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
                 {/* Retry-with-Hint Cue after 1st wrong try */}
                 {!checked && wrongTriedOnCurrent.length > 0 && (
-                  <div className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-4 space-y-1.5">
-                    <p className="text-sm font-bold text-[var(--text-primary)]">
-                      {lang === 'bm'
-                        ? 'Belum tepat lagi — kamu ada 1 peluang cuba semula!'
-                        : 'Not quite yet — you have 1 retry left!'}
-                    </p>
-                    <p className="text-xs leading-relaxed text-[var(--text-primary)]">
-                      <span className="font-bold">
-                        {lang === 'bm' ? 'Petunjuk: ' : 'Hint: '}
-                      </span>
-                      {currentQuestion.steps?.[0] ? (
-                        <MathExpr expr={pickText(currentQuestion.steps[0], lang)} />
-                      ) : lang === 'bm' ? (
-                        'Baca semula soalan dengan teliti dan semak nilai tempat atau operasi.'
-                      ) : (
-                        'Re-read the question carefully and double-check the place value or operation.'
-                      )}
-                    </p>
+                  <div className="flex items-start justify-between gap-3 rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-4">
+                    <div className="space-y-1.5">
+                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                        {lang === 'bm'
+                          ? 'Belum tepat lagi — kamu ada 1 peluang cuba semula!'
+                          : 'Not quite yet — you have 1 retry left!'}
+                      </p>
+                      <p className="text-xs leading-relaxed text-[var(--text-primary)]">
+                        <span className="font-bold">
+                          {lang === 'bm' ? 'Petunjuk: ' : 'Hint: '}
+                        </span>
+                        {currentQuestion.steps?.[0] ? (
+                          <MathExpr expr={pickText(currentQuestion.steps[0], lang)} />
+                        ) : lang === 'bm' ? (
+                          'Baca semula soalan dengan teliti dan semak nilai tempat atau operasi.'
+                        ) : (
+                          'Re-read the question carefully and double-check the place value or operation.'
+                        )}
+                      </p>
+                    </div>
+                    <SpeakButton
+                      text={
+                        currentQuestion.steps?.[0]
+                          ? pickText(currentQuestion.steps[0], lang)
+                          : lang === 'bm'
+                            ? 'Baca semula soalan dengan teliti dan semak nilai tempat atau operasi.'
+                            : 'Re-read the question carefully and double-check the place value or operation.'
+                      }
+                      lang={lang}
+                      compact
+                    />
                   </div>
                 )}
 

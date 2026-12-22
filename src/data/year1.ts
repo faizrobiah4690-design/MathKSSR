@@ -305,6 +305,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'What is the place value of digit 8 in the number 84?',
         },
         promptMath: '84',
+        visual: { kind: 'base-ten', value: 84 },
         options: [
           { bm: 'Puluh', en: 'Tens' },
           { bm: 'Sa', en: 'Ones' },
@@ -329,6 +330,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'What is the digit value of 6 in the number 96?',
         },
         promptMath: '96',
+        visual: { kind: 'base-ten', value: 96 },
         options: [
           { bm: '60', en: '60' },
           { bm: '6', en: '6' },
@@ -352,6 +354,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Antara berikut, nombor manakah terletak di antara 48 dan 52?',
           en: 'Which of the following numbers lies between 48 and 52?',
         },
+        visual: { kind: 'number-line', min: 45, max: 55, start: 48, jump: 0, showJump: false, markers: [48, 52] },
         options: [
           { bm: '47', en: '47' },
           { bm: '50', en: '50' },
@@ -376,6 +379,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Round 74 to the nearest ten.',
         },
         promptMath: '74 ≈ ?',
+        visual: { kind: 'number-line', min: 70, max: 80, start: 74, jump: 0, showJump: false, markers: [70, 74, 80] },
         options: [
           { bm: '70', en: '70' },
           { bm: '75', en: '75' },
@@ -716,6 +720,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
         tpLevel: 2,
         prompt: { bm: 'Hitung 34 + 25.', en: 'Calculate 34 + 25.' },
         promptMath: '34 + 25 = ?',
+        visual: { kind: 'base-ten', value: 34, secondValue: 25, operation: '+' },
         options: [
           { bm: '58', en: '58' },
           { bm: '59', en: '59' },
@@ -737,6 +742,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
         tpLevel: 3,
         prompt: { bm: 'Cari hasil tambah bagi 48 + 37.', en: 'Find the sum of 48 + 37.' },
         promptMath: '48 + 37 = ?',
+        visual: { kind: 'base-ten', value: 48, secondValue: 37, operation: '+', showRegroup: true },
         options: [
           { bm: '75', en: '75' },
           { bm: '85', en: '85' },
@@ -758,6 +764,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
         tpLevel: 3,
         prompt: { bm: 'Kira 73 - 26.', en: 'Calculate 73 - 26.' },
         promptMath: '73 - 26 = ?',
+        visual: { kind: 'base-ten', value: 73, secondValue: 26, operation: '-', showRegroup: true },
         options: [
           { bm: '47', en: '47' },
           { bm: '53', en: '53' },
@@ -805,6 +812,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Sebuah bakul ada 42 biji epal. 15 biji telah dimakan dan 10 biji lagi ditambah. Berapakah bilangan epal sekarang?',
           en: 'A basket has 42 apples. 15 are eaten and 10 more are added. How many apples are there now?',
         },
+        visual: { kind: 'base-ten', value: 42, secondValue: 15, operation: '-' },
         options: [
           { bm: '27', en: '27' },
           { bm: '37', en: '37' },
@@ -1059,6 +1067,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Sebuah bulatan dibahagikan kepada 2 bahagian sama besar dan 1 bahagian dilorekkan. Apakah pecahan bahagian berlorek?',
           en: 'A circle is divided into 2 equal parts and 1 part is shaded. What fraction is shaded?',
         },
+        visual: { kind: 'fraction-visual', mode: 'pie', num: 1, den: 2 },
         options: [
           { bm: 'Satu perdua', en: 'One half' },
           { bm: 'Satu perempat', en: 'One quarter' },
@@ -1083,6 +1092,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Sebuah segi empat sama dibahagikan kepada 4 bahagian sama besar. 3 bahagian dilorekkan. Apakah pecahan yang dilorekkan?',
           en: 'A square is divided into 4 equal parts. 3 parts are shaded. What fraction is shaded?',
         },
+        visual: { kind: 'fraction-visual', mode: 'bar', num: 3, den: 4 },
         options: [
           { bm: 'Satu pertiga', en: 'One third' },
           { bm: 'Satu perempat', en: 'One quarter' },
@@ -1108,6 +1118,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'Which of the following fractions is equal in value to one half?',
         },
         promptMath: 'frac(1,2) = ?',
+        visual: { kind: 'fraction-visual', mode: 'bar', num: 2, den: 4 },
         options: [
           { bm: 'Satu perempat', en: 'One quarter' },
           { bm: 'Dua perempat', en: 'Two quarters' },
@@ -1132,6 +1143,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Sebiji kek dipotong kepada 4 bahagian sama besar. Mei makan 1 bahagian dan Ali makan 2 bahagian. Berapakah pecahan kek yang tinggal?',
           en: 'A cake is cut into 4 equal slices. Mei eats 1 slice and Ali eats 2 slices. What fraction of the cake is left?',
         },
+        visual: { kind: 'fraction-visual', mode: 'pie', num: 1, den: 4 },
         options: [
           { bm: 'Satu perempat', en: 'One quarter' },
           { bm: 'Dua perempat', en: 'Two quarters' },
@@ -1440,6 +1452,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Harga sebuah buku cerita ialah RM7. Lina membayar menggunakan wang kertas RM10. Berapakah baki wangnya?',
           en: 'A storybook costs RM7. Lina pays with an RM10 note. How much change does she receive?',
         },
+        visual: { kind: 'money-clock', mode: 'money', notes: [10] },
         options: [
           { bm: 'RM2', en: 'RM2' },
           { bm: 'RM3', en: 'RM3' },
@@ -1750,6 +1763,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Jarum jam berada di antara 9 dan 10, manakala jarum minit menunjuk ke 6. Pukul berapakah itu?',
           en: 'The hour hand is between 9 and 10, and the minute hand points to 6. What time is it?',
         },
+        visual: { kind: 'money-clock', mode: 'clock', hour: 9, minute: 30, is24h: false },
         options: [
           { bm: '9:00', en: '9:00' },
           { bm: '9:15', en: '9:15' },
@@ -1819,6 +1833,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Sekolah bermula pada pukul 7:30 pagi. Ke nombor manakah jarum minit menunjuk pada pukul 7:30?',
           en: 'School starts at 7:30 in the morning. Which number does the minute hand point to at 7:30?',
         },
+        visual: { kind: 'money-clock', mode: 'clock', hour: 7, minute: 30, is24h: false },
         options: [
           { bm: '12', en: '12' },
           { bm: '3', en: '3' },
@@ -2089,6 +2104,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: '1 bottle of juice fills 3 full cups. How many cups can 3 identical bottles fill?',
         },
         promptMath: '3 + 3 + 3 = ?',
+        visual: { kind: 'array-groups', rows: 3, cols: 3, mode: 'multiply' },
         options: [
           { bm: '6', en: '6' },
           { bm: '9', en: '9' },
@@ -2113,6 +2129,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'A crayon is 4 erasers long. A marker pen is 7 erasers long. What is the difference in their lengths?',
         },
         promptMath: '7 - 4 = ?',
+        visual: { kind: 'number-line', min: 0, max: 10, start: 4, jump: 3, showJump: true, markers: [4, 7] },
         options: [
           { bm: '2 pemadam', en: '2 erasers' },
           { bm: '3 pemadam', en: '3 erasers' },
@@ -2402,6 +2419,7 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           bm: 'Bentuk 2D manakah mempunyai 4 sisi lurus yang sama panjang dan 4 bucu?',
           en: 'Which 2D shape has 4 equal straight sides and 4 corners?',
         },
+        visual: { kind: 'geometry-grid', mode: 'rect', width: 4, height: 4, highlight: 'perimeter' },
         options: [
           { bm: 'Segi empat tepat', en: 'Rectangle' },
           { bm: 'Segi tiga', en: 'Triangle' },
@@ -2692,6 +2710,14 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'In a pictograph (1 icon = 1 pupil), Banana has 7 icons and Apple has 5 icons. How many more pupils prefer Banana?',
         },
         promptMath: '7 - 5 = ?',
+        visual: {
+          kind: 'data-bars',
+          mode: 'bars',
+          values: [
+            { label: 'Pisang', value: 7 },
+            { label: 'Epal', value: 5 },
+          ],
+        },
         options: [
           { bm: '2', en: '2' },
           { bm: '5', en: '5' },
@@ -2716,6 +2742,15 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
           en: 'A pet vote shows Cat: 6, Fish: 3, Rabbit: 4. How many pupils voted altogether?',
         },
         promptMath: '6 + 3 + 4 = ?',
+        visual: {
+          kind: 'data-bars',
+          mode: 'bars',
+          values: [
+            { label: 'Kucing', value: 6 },
+            { label: 'Ikan', value: 3 },
+            { label: 'Arnab', value: 4 },
+          ],
+        },
         options: [
           { bm: '9', en: '9' },
           { bm: '10', en: '10' },
@@ -2738,6 +2773,14 @@ export const YEAR1_CHAPTERS: ChapterData[] = [
         prompt: {
           bm: 'Gundalan buku yang dipinjam pada hari Isnin ialah ||||/ | dan hari Selasa ialah ||||/ ||||/. Apakah beza antara hari Selasa dan Isnin?',
           en: 'Tally marks for books borrowed on Monday are ||||/ | and on Tuesday are ||||/ ||||/. What is the difference between Tuesday and Monday?',
+        },
+        visual: {
+          kind: 'data-bars',
+          mode: 'bars',
+          values: [
+            { label: 'Isnin', value: 6 },
+            { label: 'Selasa', value: 10 },
+          ],
         },
         options: [
           { bm: '3', en: '3' },

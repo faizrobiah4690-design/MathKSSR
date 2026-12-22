@@ -13,7 +13,7 @@ import type { LabId, YearLevel } from '../types/math';
 const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
 
 export function LabsPage({ initialLabId }: { initialLabId?: string }) {
-  const { lang, selectedYear, t } = useApp();
+  const { lang, selectedYear, yearChosen, setSelectedYear, t } = useApp();
 
   const isValidLab = (id?: string): id is LabId =>
     Boolean(id && Object.prototype.hasOwnProperty.call(LAB_META, id));
@@ -23,7 +23,9 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
     : 'place-value';
 
   const [activeLabId, setActiveLabId] = useState<LabId>(resolvedInitialLab);
-  const [presetYear, setPresetYear] = useState<YearLevel>(selectedYear);
+  const [presetYear, setPresetYear] = useState<YearLevel | null>(() =>
+    yearChosen ? selectedYear : null
+  );
 
   useEffect(() => {
     if (isValidLab(initialLabId)) {
@@ -31,11 +33,19 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
     }
   }, [initialLabId]);
 
+  useEffect(() => {
+    if (yearChosen) {
+      setPresetYear(selectedYear);
+    }
+  }, [yearChosen, selectedYear]);
+
   const linkedChapters = useMemo(
     () =>
-      ALL_CHAPTERS.filter(
-        (ch) => ch.labId === activeLabId && ch.year === presetYear
-      ),
+      presetYear === null
+        ? []
+        : ALL_CHAPTERS.filter(
+            (ch) => ch.labId === activeLabId && ch.year === presetYear
+          ),
     [activeLabId, presetYear]
   );
 
@@ -50,6 +60,11 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
   const selectLab = (labId: LabId) => {
     setActiveLabId(labId);
     window.location.hash = `#/labs/${labId}`;
+  };
+
+  const handleSelectYear = (yr: YearLevel) => {
+    setPresetYear(yr);
+    setSelectedYear(yr);
   };
 
   return (
@@ -92,6 +107,17 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
 
       {/* Year Level Preset Bar + Interactive Lab Host (no card-in-card wrapper) */}
       <section className="space-y-4">
+        {presetYear === null && (
+          <div
+            role="status"
+            className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-4 py-3 text-sm font-semibold text-[var(--text-primary)]"
+          >
+            {lang === 'bm'
+              ? 'Pilih Tahun anak dahulu (Tahun 1–6) untuk tetapan makmal yang sesuai:'
+              : "Pick your child's year first (Year 1–6) to match lab difficulty:"}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-bold text-[var(--text-secondary)]">
             {t.labs.yearPresetLabel}
@@ -103,9 +129,9 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
                 <button
                   key={yr}
                   type="button"
-                  onClick={() => setPresetYear(yr)}
+                  onClick={() => handleSelectYear(yr)}
                   aria-pressed={active}
-                  className={`rounded-lg border px-3 py-1 text-xs font-bold tabular-nums transition-colors ${
+                  className={`min-h-[44px] rounded-lg border px-3.5 py-2 text-xs font-bold tabular-nums transition-colors ${
                     active
                       ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
@@ -121,7 +147,7 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
         <InteractiveLabHost
           labId={activeLabId}
           lang={lang}
-          initialPreset={presetYear}
+          initialPreset={presetYear ?? 1}
         />
       </section>
 

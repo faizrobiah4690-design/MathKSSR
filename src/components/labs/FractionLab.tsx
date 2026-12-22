@@ -77,7 +77,38 @@ interface FractionChallenge {
   };
 }
 
-function buildFractionChallenge(seed: number): FractionChallenge {
+function getFractionName(num: number, den: number, lang: Lang): string {
+  if (num === 0) return lang === 'bm' ? 'Sifar bahagian' : 'Zero parts';
+  if (num === den) return lang === 'bm' ? 'Satu keseluruhan' : 'One whole';
+  if (den === 2 && num === 1) return lang === 'bm' ? 'Satu perdua (setengah)' : 'One half';
+  if (den === 4 && num === 1) return lang === 'bm' ? 'Satu perempat (suku)' : 'One quarter';
+  if (den === 4 && num === 2) return lang === 'bm' ? 'Dua perempat (sama dengan satu perdua)' : 'Two quarters (equal to one half)';
+  if (den === 4 && num === 3) return lang === 'bm' ? 'Tiga perempat' : 'Three quarters';
+  return `${num}/${den}`;
+}
+
+function buildFractionChallenge(seed: number, isYear1 = false): FractionChallenge {
+  if (isYear1) {
+    const y1Pairs = [
+      { n: 1, d: 2, labelBm: 'satu perdua', labelEn: 'one half' },
+      { n: 1, d: 4, labelBm: 'satu perempat', labelEn: 'one quarter' },
+      { n: 3, d: 4, labelBm: 'tiga perempat', labelEn: 'three quarters' },
+      { n: 2, d: 4, labelBm: 'dua perempat', labelEn: 'two quarters' },
+    ];
+    const p = y1Pairs[seed % y1Pairs.length];
+    return {
+      id: seed,
+      requiredMode: 'explore',
+      checkType: 'match-explore',
+      targetNum: p.n,
+      targetDen: p.d,
+      promptBm: `Laraskan pengangka dan penyebut supaya carta menunjukkan ${p.labelBm} (${p.n}/${p.d}).`,
+      promptEn: `Adjust numerator and denominator to show ${p.labelEn} (${p.n}/${p.d}).`,
+      hintBm: `Pilih penyebut = ${p.d} dan lorekkan ${p.n} bahagian.`,
+      hintEn: `Choose denominator = ${p.d} and shade ${p.n} equal parts.`,
+    };
+  }
+
   const kind = seed % 4;
   if (kind === 0) {
     const pairs = [
@@ -190,11 +221,16 @@ function buildFractionChallenge(seed: number): FractionChallenge {
 }
 
 export function FractionLab({ lang, initialPreset }: FractionLabProps) {
+  const isYear1 = initialPreset === 1;
   const [mode, setMode] = useState<FractionMode>(() => (initialPreset === 6 ? 'multiply' : 'explore'));
 
+  // Predict First (Ramal Dahulu) state
+  const [predictMode, setPredictMode] = useState(true);
+  const [revealed, setRevealed] = useState(false);
+
   // Explore / Add state
-  const [num1, setNum1] = useState(3);
-  const [den1, setDen1] = useState(4);
+  const [num1, setNum1] = useState(() => (initialPreset === 1 ? 1 : 3));
+  const [den1, setDen1] = useState(() => (initialPreset === 1 ? 2 : 4));
   const [num2, setNum2] = useState(1);
   const [den2, setDen2] = useState(4);
   const [equivMult, setEquivMult] = useState(2);
@@ -208,7 +244,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
   // Mini challenge state
   const [challengeOpen, setChallengeOpen] = useState(false);
   const [seed, setSeed] = useState(0);
-  const [challenge, setChallenge] = useState<FractionChallenge>(() => buildFractionChallenge(0));
+  const [challenge, setChallenge] = useState<FractionChallenge>(() => buildFractionChallenge(0, initialPreset === 1));
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [showHint, setShowHint] = useState(false);
@@ -220,6 +256,8 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
   const den2Id = useId();
 
   useEffect(() => {
+    setRevealed(false);
+    setFeedback('idle');
     if (initialPreset === 1) {
       setMode('explore');
       setNum1(1);
@@ -229,9 +267,9 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
       setNum1(3);
       setDen1(4);
     } else if (initialPreset === 3 || initialPreset === 4) {
-      setMode('add');
-      setNum1(1);
-      setDen1(2);
+      setMode('explore');
+      setNum1(3);
+      setDen1(4);
       setNum2(1);
       setDen2(4);
     } else if (initialPreset === 5) {
@@ -246,6 +284,13 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
       setMultD(4);
     }
   }, [initialPreset]);
+
+  // Reset revealed answer whenever user changes any fraction parameter or mode
+  useEffect(() => {
+    setRevealed(false);
+  }, [mode, num1, den1, num2, den2, equivMult, multA, multB, multC, multD]);
+
+  const showAnswers = !predictMode || revealed;
 
   const g1 = gcd(num1, den1);
   const simpN1 = num1 / g1;
@@ -267,10 +312,10 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
   const simpProdD = prodDen / prodGcd;
 
   const activateChallenge = (nextSeed: number) => {
-    const next = buildFractionChallenge(nextSeed);
+    const next = buildFractionChallenge(nextSeed, isYear1);
     setSeed(nextSeed);
     setChallenge(next);
-    setMode(next.requiredMode);
+    setMode(isYear1 ? 'explore' : next.requiredMode);
     if (next.setup) {
       setNum1(next.setup.n1);
       setDen1(next.setup.d1);
@@ -311,8 +356,10 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
   const t =
     lang === 'bm'
       ? {
-          title: 'Makmal Pecahan, Perpuluhan & Grid Luas',
-          modeExplore: 'Bar, Pai & Setara',
+          title: isYear1
+            ? 'Makmal Pecahan Tahun 1 (1/2 & 1/4)'
+            : 'Makmal Pecahan, Perpuluhan & Grid Luas',
+          modeExplore: isYear1 ? 'Bar & Pai (1/2 & 1/4)' : 'Bar, Pai & Setara',
           modeAdd: 'Tambah Pecahan',
           modeMultiply: 'Darab Pecahan (Grid Luas)',
           challengeBtn: 'Cabaran Mini',
@@ -321,13 +368,14 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
           fractionA: 'Pecahan Pertama',
           fractionB: 'Pecahan Kedua',
           fractionLabel: 'Pecahan',
+          fractionNameLabel: 'Nama Pecahan',
           simplified: 'Bentuk Termudah',
           decimal: 'Perpuluhan',
           percentage: 'Peratus',
           equivalent: 'Pecahan Setara',
           multiplier: 'Pengganda',
           pieTitle: 'Carta Pai',
-          barTitle: 'Bar Pecahan & Garis Nombor',
+          barTitle: isYear1 ? 'Bar Pecahan' : 'Bar Pecahan & Garis Nombor',
           commonDenLabel: 'Penyebut Sepunya',
           rowsLabel: 'Baris (Pecahan 1)',
           colsLabel: 'Lajur (Pecahan 2)',
@@ -335,6 +383,10 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
           totalCells: 'Jumlah Petak',
           equationLabel: 'Persamaan Lengkap',
           checkAnswer: 'Semak Jawapan',
+          revealAnswer: 'Semak Jawapan / Reveal Answer',
+          predictBadge: 'Ramal Dahulu (Predict First)',
+          autoShowToggle: 'Tunjuk terus (Mod Guru)',
+          predictPrompt: 'Cuba ramal jawapan dahulu sebelum menekan butang di bawah!',
           nextPuzzle: 'Soalan Seterusnya',
           hint: 'Petunjuk',
           scoreLabel: 'Skor',
@@ -342,8 +394,10 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
           wrongMsg: 'Belum tepat. Perhatikan lorekan visual dan cuba lagi!',
         }
       : {
-          title: 'Fractions, Decimals & Area-Grid Lab',
-          modeExplore: 'Bar, Pie & Equivalence',
+          title: isYear1
+            ? 'Year 1 Fractions Lab (Halves & Quarters)'
+            : 'Fractions, Decimals & Area-Grid Lab',
+          modeExplore: isYear1 ? 'Bar & Pie (1/2 & 1/4)' : 'Bar, Pie & Equivalence',
           modeAdd: 'Add Fractions',
           modeMultiply: 'Multiply Fractions (Area Grid)',
           challengeBtn: 'Mini Challenge',
@@ -352,13 +406,14 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
           fractionA: 'First Fraction',
           fractionB: 'Second Fraction',
           fractionLabel: 'Fraction',
+          fractionNameLabel: 'Fraction Name',
           simplified: 'Simplest Form',
           decimal: 'Decimal',
           percentage: 'Percentage',
           equivalent: 'Equivalent Fraction',
           multiplier: 'Multiplier',
           pieTitle: 'Pie Model',
-          barTitle: 'Fraction Bar & Number Line',
+          barTitle: isYear1 ? 'Fraction Bar' : 'Fraction Bar & Number Line',
           commonDenLabel: 'Common Denominator',
           rowsLabel: 'Rows (Fraction 1)',
           colsLabel: 'Columns (Fraction 2)',
@@ -366,6 +421,10 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
           totalCells: 'Total Cells',
           equationLabel: 'Complete Equation',
           checkAnswer: 'Check Answer',
+          revealAnswer: 'Reveal Answer',
+          predictBadge: 'Predict First Mode',
+          autoShowToggle: 'Auto-show (Teacher Mode)',
+          predictPrompt: 'Try predicting the answer first before clicking reveal below!',
           nextPuzzle: 'Next Puzzle',
           hint: 'Hint',
           scoreLabel: 'Score',
@@ -402,32 +461,72 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
         </button>
       </div>
 
-      {/* Sub-mode tabs */}
-      <div className="flex flex-wrap gap-1.5 mb-5 p-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-        {(
-          [
-            { id: 'explore', label: t.modeExplore },
-            { id: 'add', label: t.modeAdd },
-            { id: 'multiply', label: t.modeMultiply },
-          ] as { id: FractionMode; label: string }[]
-        ).map((tab) => (
+      {/* Sub-mode tabs (hidden for Year 1 halves/quarters-only mode) */}
+      {!isYear1 && (
+        <div className="flex flex-wrap gap-1.5 mb-4 p-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+          {(
+            [
+              { id: 'explore', label: t.modeExplore },
+              { id: 'add', label: t.modeAdd },
+              { id: 'multiply', label: t.modeMultiply },
+            ] as { id: FractionMode; label: string }[]
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setMode(tab.id);
+                setFeedback('idle');
+              }}
+              aria-pressed={mode === tab.id}
+              className={`min-h-[44px] flex-1 min-w-[120px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+                mode === tab.id
+                  ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] border border-[var(--brand-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Predict First / Teacher Mode Bar */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 text-xs font-bold text-[var(--accent-amber)]">
+            {t.predictBadge}
+          </span>
+          {!showAnswers && (
+            <span className="text-xs text-[var(--text-secondary)]">{t.predictPrompt}</span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {predictMode && !revealed && (
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)] transition-colors"
+            >
+              {t.revealAnswer}
+            </button>
+          )}
           <button
-            key={tab.id}
             type="button"
             onClick={() => {
-              setMode(tab.id);
-              setFeedback('idle');
+              setPredictMode((p) => !p);
+              setRevealed(false);
             }}
-            aria-pressed={mode === tab.id}
-            className={`flex-1 min-w-[120px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
-              mode === tab.id
-                ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] border border-[var(--brand-primary)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            aria-pressed={!predictMode}
+            className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              !predictMode
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            {tab.label}
+            {t.autoShowToggle}
           </button>
-        ))}
+        </div>
       </div>
 
       {/* Mini Challenge Panel */}
@@ -528,12 +627,12 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                   <label htmlFor={num1Id} className="text-sm font-semibold text-[var(--text-primary)]">
                     {t.numerator}: <span className="tabular-nums font-bold text-[var(--brand-strong)]">{num1}</span>
                   </label>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5">
                     <button
                       type="button"
                       onClick={() => setNum1((n) => Math.max(0, n - 1))}
                       aria-label={`${t.numerator} -1`}
-                      className="px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-bold"
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
                     >
                       −
                     </button>
@@ -541,7 +640,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                       type="button"
                       onClick={() => setNum1((n) => Math.min(den1, n + 1))}
                       aria-label={`${t.numerator} +1`}
-                      className="px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-bold"
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
                     >
                       +
                     </button>
@@ -557,106 +656,178 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                     setNum1(Number(e.target.value));
                     setFeedback('idle');
                   }}
-                  className="w-full accent-[var(--brand-primary)]"
+                  className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label htmlFor={den1Id} className="text-sm font-semibold text-[var(--text-primary)]">
+              {isYear1 ? (
+                <div>
+                  <div className="text-sm font-semibold text-[var(--text-primary)] mb-2">
                     {t.denominator}: <span className="tabular-nums font-bold text-[var(--brand-strong)]">{den1}</span>
-                  </label>
-                  <div className="flex gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextD = Math.max(1, den1 - 1);
-                        setDen1(nextD);
-                        setNum1((n) => Math.min(n, nextD));
-                      }}
-                      aria-label={`${t.denominator} -1`}
-                      className="px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-bold"
-                    >
-                      −
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDen1((d) => Math.min(12, d + 1))}
-                      aria-label={`${t.denominator} +1`}
-                      className="px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-bold"
-                    >
-                      +
-                    </button>
+                  </div>
+                  <div className="flex gap-2">
+                    {([2, 4] as const).map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => {
+                          setDen1(d);
+                          setNum1((n) => Math.min(n, d));
+                          setFeedback('idle');
+                        }}
+                        aria-pressed={den1 === d}
+                        className={`min-h-[44px] flex-1 rounded-xl border px-3 py-2 text-sm font-bold transition-colors ${
+                          den1 === d
+                            ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                        }`}
+                      >
+                        {d === 2
+                          ? lang === 'bm'
+                            ? '2 (Perdua)'
+                            : '2 (Halves)'
+                          : lang === 'bm'
+                            ? '4 (Perempat)'
+                            : '4 (Quarters)'}
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <input
-                  id={den1Id}
-                  type="range"
-                  min={1}
-                  max={12}
-                  value={den1}
-                  onChange={(e) => {
-                    const nextD = Number(e.target.value);
-                    setDen1(nextD);
-                    setNum1((n) => Math.min(n, nextD));
-                    setFeedback('idle');
-                  }}
-                  className="w-full accent-[var(--brand-primary)]"
-                />
-              </div>
-
-              {/* Equivalence multiplier */}
-              <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                  {t.equivalent} (×{equivMult}):
-                </span>
-                <div className="flex items-center gap-1">
-                  {[2, 3, 4, 5].map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setEquivMult(m)}
-                      aria-pressed={equivMult === m}
-                      className={`px-2 py-0.5 rounded text-xs font-bold tabular-nums border ${
-                        equivMult === m
-                          ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] border-[var(--brand-primary)]'
-                          : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-                      }`}
-                    >
-                      ×{m}
-                    </button>
-                  ))}
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label htmlFor={den1Id} className="text-sm font-semibold text-[var(--text-primary)]">
+                      {t.denominator}: <span className="tabular-nums font-bold text-[var(--brand-strong)]">{den1}</span>
+                    </label>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextD = Math.max(1, den1 - 1);
+                          setDen1(nextD);
+                          setNum1((n) => Math.min(n, nextD));
+                        }}
+                        aria-label={`${t.denominator} -1`}
+                        className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDen1((d) => Math.min(12, d + 1))}
+                        aria-label={`${t.denominator} +1`}
+                        className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    id={den1Id}
+                    type="range"
+                    min={1}
+                    max={12}
+                    value={den1}
+                    onChange={(e) => {
+                      const nextD = Number(e.target.value);
+                      setDen1(nextD);
+                      setNum1((n) => Math.min(n, nextD));
+                      setFeedback('idle');
+                    }}
+                    className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
+                  />
                 </div>
-              </div>
+              )}
+
+              {/* Equivalence multiplier (hidden for Year 1) */}
+              {!isYear1 && (
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                    {t.equivalent} (×{equivMult}):
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {[2, 3, 4, 5].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setEquivMult(m)}
+                        aria-pressed={equivMult === m}
+                        className={`min-h-[44px] min-w-[44px] rounded-lg text-xs font-bold tabular-nums border ${
+                          equivMult === m
+                            ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] border-[var(--brand-primary)]'
+                            : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                        }`}
+                      >
+                        ×{m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Live Converter Cards */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col justify-center items-center text-center">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.fractionLabel}</span>
-                <div className="mt-1 text-2xl text-[var(--brand-strong)]">
-                  <MathExpr expr={`frac(${num1},${den1}) = frac(${num1 * equivMult},${den1 * equivMult})`} size="lg" />
+            {isYear1 ? (
+              <div className="grid grid-cols-1 gap-3">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 flex flex-col justify-center items-center text-center">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.fractionLabel}</span>
+                  <div className="mt-2 text-3xl text-[var(--brand-strong)]">
+                    <MathExpr expr={`frac(${num1},${den1})`} size="lg" />
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 flex flex-col justify-center items-center text-center">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.fractionNameLabel}</span>
+                  {showAnswers ? (
+                    <div className="mt-1.5 font-display text-lg font-extrabold text-[var(--text-primary)]">
+                      {getFractionName(num1, den1, lang)}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setRevealed(true)}
+                      className="mt-2 min-h-[44px] rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-2 text-xs font-bold text-[var(--brand-strong)]"
+                    >
+                      ? · {t.revealAnswer}
+                    </button>
+                  )}
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col justify-center items-center text-center">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.simplified}</span>
-                <div className="mt-1 text-2xl text-[var(--text-primary)]">
-                  <MathExpr expr={num1 === 0 ? '0' : simpD1 === 1 ? `${simpN1}` : `frac(${simpN1},${simpD1})`} size="lg" />
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col justify-center items-center text-center">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.fractionLabel}</span>
+                  <div className="mt-1 text-2xl text-[var(--brand-strong)]">
+                    {showAnswers ? (
+                      <MathExpr expr={`frac(${num1},${den1}) = frac(${num1 * equivMult},${den1 * equivMult})`} size="lg" />
+                    ) : (
+                      <MathExpr expr={`frac(${num1},${den1}) = ?`} size="lg" />
+                    )}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col justify-center items-center text-center">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.simplified}</span>
+                  <div className="mt-1 text-2xl text-[var(--text-primary)]">
+                    {showAnswers ? (
+                      <MathExpr expr={num1 === 0 ? '0' : simpD1 === 1 ? `${simpN1}` : `frac(${simpN1},${simpD1})`} size="lg" />
+                    ) : (
+                      <span className="font-display font-extrabold text-[var(--text-secondary)]">?</span>
+                    )}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col justify-center items-center text-center">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.decimal}</span>
+                  <div className="mt-1 text-2xl font-display font-extrabold tabular-nums text-[var(--text-primary)]">
+                    {showAnswers ? Number(dec1.toFixed(4)) : '?'}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col justify-center items-center text-center">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.percentage}</span>
+                  <div className="mt-1 text-2xl font-display font-extrabold tabular-nums text-[var(--accent-amber)]">
+                    {showAnswers ? `${Number(pct1.toFixed(1))}%` : '?'}
+                  </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col justify-center items-center text-center">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.decimal}</span>
-                <div className="mt-1 text-2xl font-display font-extrabold tabular-nums text-[var(--text-primary)]">
-                  {Number(dec1.toFixed(4))}
-                </div>
-              </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col justify-center items-center text-center">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">{t.percentage}</span>
-                <div className="mt-1 text-2xl font-display font-extrabold tabular-nums text-[var(--accent-amber)]">
-                  {Number(pct1.toFixed(1))}%
-                </div>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Visual Pie + Bar + Number Line */}
@@ -738,50 +909,54 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                   );
                 })}
 
-                {/* Equivalent Bar */}
-                <text x={10} y={82} fontSize="11" fontWeight="700" fill="var(--accent-amber)">
-                  {num1 * equivMult}/{den1 * equivMult} (×{equivMult})
-                </text>
-                {Array.from({ length: den1 * equivMult }).map((_, i) => {
-                  const total = den1 * equivMult;
-                  const w = 400 / total;
-                  const filled = i < num1 * equivMult;
-                  return (
-                    <rect
-                      key={i}
-                      x={10 + i * w}
-                      y={88}
-                      width={w}
-                      height={30}
-                      fill={filled ? 'var(--accent-amber)' : 'var(--bg-surface)'}
-                      fillOpacity={filled ? 0.8 : 1}
-                      stroke="var(--text-primary)"
-                      strokeWidth={0.9}
-                    />
-                  );
-                })}
+                {/* Equivalent Bar (hidden for Year 1) */}
+                {!isYear1 && (
+                  <>
+                    <text x={10} y={82} fontSize="11" fontWeight="700" fill="var(--accent-amber)">
+                      {showAnswers ? `${num1 * equivMult}/${den1 * equivMult} (×${equivMult})` : `? (×${equivMult})`}
+                    </text>
+                    {Array.from({ length: den1 * equivMult }).map((_, i) => {
+                      const total = den1 * equivMult;
+                      const w = 400 / total;
+                      const filled = i < num1 * equivMult;
+                      return (
+                        <rect
+                          key={i}
+                          x={10 + i * w}
+                          y={88}
+                          width={w}
+                          height={30}
+                          fill={filled ? 'var(--accent-amber)' : 'var(--bg-surface)'}
+                          fillOpacity={filled ? 0.8 : 1}
+                          stroke="var(--text-primary)"
+                          strokeWidth={0.9}
+                        />
+                      );
+                    })}
 
-                {/* Number line 0 to 1 */}
-                <line x1={10} y1={155} x2={410} y2={155} stroke="var(--text-primary)" strokeWidth={2} />
-                {Array.from({ length: den1 + 1 }).map((_, i) => {
-                  const x = 10 + (400 * i) / den1;
-                  return (
-                    <g key={i}>
-                      <line x1={x} y1={148} x2={x} y2={162} stroke="var(--text-primary)" strokeWidth={1.4} />
-                      <text x={x} y={178} textAnchor="middle" fontSize="10" fill="var(--text-secondary)">
-                        {i === 0 ? '0' : i === den1 ? '1' : `${i}/${den1}`}
-                      </text>
-                    </g>
-                  );
-                })}
-                <circle
-                  cx={10 + 400 * (num1 / den1)}
-                  cy={155}
-                  r={7}
-                  fill="var(--brand-strong)"
-                  stroke="#FFFFFF"
-                  strokeWidth={2}
-                />
+                    {/* Number line 0 to 1 */}
+                    <line x1={10} y1={155} x2={410} y2={155} stroke="var(--text-primary)" strokeWidth={2} />
+                    {Array.from({ length: den1 + 1 }).map((_, i) => {
+                      const x = 10 + (400 * i) / den1;
+                      return (
+                        <g key={i}>
+                          <line x1={x} y1={148} x2={x} y2={162} stroke="var(--text-primary)" strokeWidth={1.4} />
+                          <text x={x} y={178} textAnchor="middle" fontSize="10" fill="var(--text-secondary)">
+                            {i === 0 ? '0' : i === den1 ? '1' : `${i}/${den1}`}
+                          </text>
+                        </g>
+                      );
+                    })}
+                    <circle
+                      cx={10 + 400 * (num1 / den1)}
+                      cy={155}
+                      r={7}
+                      fill="var(--brand-strong)"
+                      stroke="#FFFFFF"
+                      strokeWidth={2}
+                    />
+                  </>
+                )}
               </svg>
             </div>
           </div>
@@ -796,9 +971,29 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 space-y-3">
               <div className="text-sm font-bold text-[var(--brand-strong)]">{t.fractionA}</div>
               <div>
-                <label htmlFor={num1Id} className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                  {t.numerator}: {num1}
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor={num1Id} className="text-xs font-semibold text-[var(--text-secondary)]">
+                    {t.numerator}: {num1}
+                  </label>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setNum1((n) => Math.max(0, n - 1))}
+                      aria-label={`${t.fractionA} ${t.numerator} -1`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNum1((n) => Math.min(den1, n + 1))}
+                      aria-label={`${t.fractionA} ${t.numerator} +1`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
                 <input
                   id={num1Id}
                   type="range"
@@ -806,13 +1001,37 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                   max={den1}
                   value={num1}
                   onChange={(e) => setNum1(Number(e.target.value))}
-                  className="w-full accent-[var(--brand-primary)]"
+                  className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                 />
               </div>
               <div>
-                <label htmlFor={den1Id} className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                  {t.denominator}: {den1}
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor={den1Id} className="text-xs font-semibold text-[var(--text-secondary)]">
+                    {t.denominator}: {den1}
+                  </label>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nd = Math.max(1, den1 - 1);
+                        setDen1(nd);
+                        setNum1((n) => Math.min(n, nd));
+                      }}
+                      aria-label={`${t.fractionA} ${t.denominator} -1`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDen1((d) => Math.min(10, d + 1))}
+                      aria-label={`${t.fractionA} ${t.denominator} +1`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
                 <input
                   id={den1Id}
                   type="range"
@@ -824,7 +1043,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                     setDen1(nd);
                     setNum1((n) => Math.min(n, nd));
                   }}
-                  className="w-full accent-[var(--brand-primary)]"
+                  className="w-full min-h-[44px] cursor-pointer accent-[var(--brand-primary)]"
                 />
               </div>
             </div>
@@ -833,9 +1052,29 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 space-y-3">
               <div className="text-sm font-bold text-[var(--accent-amber)]">{t.fractionB}</div>
               <div>
-                <label htmlFor={num2Id} className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                  {t.numerator}: {num2}
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor={num2Id} className="text-xs font-semibold text-[var(--text-secondary)]">
+                    {t.numerator}: {num2}
+                  </label>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setNum2((n) => Math.max(0, n - 1))}
+                      aria-label={`${t.fractionB} ${t.numerator} -1`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNum2((n) => Math.min(den2, n + 1))}
+                      aria-label={`${t.fractionB} ${t.numerator} +1`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
                 <input
                   id={num2Id}
                   type="range"
@@ -843,13 +1082,37 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                   max={den2}
                   value={num2}
                   onChange={(e) => setNum2(Number(e.target.value))}
-                  className="w-full accent-[var(--accent-amber)]"
+                  className="w-full min-h-[44px] cursor-pointer accent-[var(--accent-amber)]"
                 />
               </div>
               <div>
-                <label htmlFor={den2Id} className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                  {t.denominator}: {den2}
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor={den2Id} className="text-xs font-semibold text-[var(--text-secondary)]">
+                    {t.denominator}: {den2}
+                  </label>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nd = Math.max(1, den2 - 1);
+                        setDen2(nd);
+                        setNum2((n) => Math.min(n, nd));
+                      }}
+                      aria-label={`${t.fractionB} ${t.denominator} -1`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDen2((d) => Math.min(10, d + 1))}
+                      aria-label={`${t.fractionB} ${t.denominator} +1`}
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
                 <input
                   id={den2Id}
                   type="range"
@@ -861,7 +1124,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                     setDen2(nd);
                     setNum2((n) => Math.min(n, nd));
                   }}
-                  className="w-full accent-[var(--accent-amber)]"
+                  className="w-full min-h-[44px] cursor-pointer accent-[var(--accent-amber)]"
                 />
               </div>
             </div>
@@ -870,19 +1133,32 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
           {/* Stacked Fraction Addition Readout */}
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
             <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
-              {t.commonDenLabel}: {commonDen}
+              {t.commonDenLabel}: {showAnswers ? commonDen : '?'}
             </div>
-            <div className="overflow-x-auto">
-              <MathExpr
-                block
-                size="lg"
-                expr={`frac(${num1},${den1}) + frac(${num2},${den2}) = frac(${eqN1},${commonDen}) + frac(${eqN2},${commonDen}) = frac(${sumNum},${commonDen})${
-                  gcd(sumNum, commonDen) > 1 || sumNum >= commonDen
-                    ? ` = ${formatFractionExpr(sumNum, commonDen)}`
-                    : ''
-                }`}
-              />
-            </div>
+            {showAnswers ? (
+              <div className="overflow-x-auto">
+                <MathExpr
+                  block
+                  size="lg"
+                  expr={`frac(${num1},${den1}) + frac(${num2},${den2}) = frac(${eqN1},${commonDen}) + frac(${eqN2},${commonDen}) = frac(${sumNum},${commonDen})${
+                    gcd(sumNum, commonDen) > 1 || sumNum >= commonDen
+                      ? ` = ${formatFractionExpr(sumNum, commonDen)}`
+                      : ''
+                  }`}
+                />
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
+                <MathExpr expr={`frac(${num1},${den1}) + frac(${num2},${den2}) = ?`} size="lg" />
+                <button
+                  type="button"
+                  onClick={() => setRevealed(true)}
+                  className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)]"
+                >
+                  {t.revealAnswer}
+                </button>
+              </div>
+            )}
 
             {/* Visual Common-Denominator Bars */}
             <svg viewBox="0 0 460 110" className="w-full h-auto mt-4" role="img" aria-label={t.modeAdd}>
@@ -951,7 +1227,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                         type="button"
                         onClick={() => setMultA(val)}
                         aria-pressed={multA === val}
-                        className={`w-8 h-8 rounded-lg text-xs font-bold tabular-nums border ${
+                        className={`min-h-[44px] min-w-[44px] rounded-lg text-xs font-bold tabular-nums border ${
                           multA === val
                             ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] border-[var(--brand-primary)]'
                             : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)]'
@@ -975,7 +1251,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                         setMultA((a) => Math.min(a, d));
                       }}
                       aria-pressed={multB === d}
-                      className={`w-8 h-8 rounded-lg text-xs font-bold tabular-nums border ${
+                      className={`min-h-[44px] min-w-[44px] rounded-lg text-xs font-bold tabular-nums border ${
                         multB === d
                           ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] border-[var(--brand-primary)]'
                           : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)]'
@@ -1005,7 +1281,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                         type="button"
                         onClick={() => setMultC(val)}
                         aria-pressed={multC === val}
-                        className={`w-8 h-8 rounded-lg text-xs font-bold tabular-nums border ${
+                        className={`min-h-[44px] min-w-[44px] rounded-lg text-xs font-bold tabular-nums border ${
                           multC === val
                             ? 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border-[var(--accent-amber)]'
                             : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)]'
@@ -1029,7 +1305,7 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                         setMultC((c) => Math.min(c, d));
                       }}
                       aria-pressed={multD === d}
-                      className={`w-8 h-8 rounded-lg text-xs font-bold tabular-nums border ${
+                      className={`min-h-[44px] min-w-[44px] rounded-lg text-xs font-bold tabular-nums border ${
                         multD === d
                           ? 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] border-[var(--accent-amber)]'
                           : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-subtle)]'
@@ -1129,26 +1405,39 @@ export function FractionLab({ lang, initialPreset }: FractionLabProps) {
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
                   {t.equationLabel}
                 </div>
-                <MathExpr
-                  block
-                  size="lg"
-                  expr={`frac(${multA},${multB}) × frac(${multC},${multD}) = frac(${multA} × ${multC},${multB} × ${multD}) = frac(${prodNum},${prodDen})${
-                    prodGcd > 1 ? ` = frac(${simpProdN},${simpProdD})` : ''
-                  }`}
-                />
+                {showAnswers ? (
+                  <MathExpr
+                    block
+                    size="lg"
+                    expr={`frac(${multA},${multB}) × frac(${multC},${multD}) = frac(${multA} × ${multC},${multB} × ${multD}) = frac(${prodNum},${prodDen})${
+                      prodGcd > 1 ? ` = frac(${simpProdN},${simpProdD})` : ''
+                    }`}
+                  />
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <MathExpr expr={`frac(${multA},${multB}) × frac(${multC},${multD}) = ?`} size="lg" />
+                    <button
+                      type="button"
+                      onClick={() => setRevealed(true)}
+                      className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)]"
+                    >
+                      {t.revealAnswer}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-center">
                   <div className="text-xs font-semibold text-[var(--text-secondary)]">{t.overlapSummary}</div>
                   <div className="text-2xl font-display font-extrabold tabular-nums text-[var(--brand-strong)] mt-1">
-                    {prodNum}
+                    {showAnswers ? prodNum : '?'}
                   </div>
                 </div>
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-center">
                   <div className="text-xs font-semibold text-[var(--text-secondary)]">{t.totalCells}</div>
                   <div className="text-2xl font-display font-extrabold tabular-nums text-[var(--text-primary)] mt-1">
-                    {prodDen}
+                    {showAnswers ? prodDen : '?'}
                   </div>
                 </div>
               </div>

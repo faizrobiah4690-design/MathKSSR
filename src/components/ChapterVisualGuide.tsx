@@ -12,11 +12,79 @@ interface TipVisualBadgeProps {
   kind: 'tip' | 'mistake' | 'kbat';
   strandId: StrandId;
   lang: Lang;
+  year?: YearLevel;
 }
 
-function StrandDiagramSvg({ strandId, lang }: { strandId: StrandId; lang: Lang }) {
+function StrandDiagramSvg({
+  strandId,
+  year,
+  lang,
+}: {
+  strandId: StrandId;
+  year: YearLevel;
+  lang: Lang;
+}) {
   switch (strandId) {
     case 'numbers':
+      if (year <= 2) {
+        return (
+          <svg
+            viewBox="0 0 420 130"
+            className="w-full max-w-lg mx-auto"
+            role="img"
+            aria-label={
+              lang === 'bm'
+                ? 'Diagram Blok Asas-10 Puluh dan Sa'
+                : 'Base-Ten Tens and Ones Blocks Diagram'
+            }
+          >
+            {/* Tens Rod Visual */}
+            <rect x="20" y="14" width="160" height="100" rx="10" fill="var(--brand-soft)" stroke="var(--brand-primary)" strokeWidth="1.5" />
+            <text x="100" y="34" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--brand-strong)">
+              {lang === 'bm' ? 'Puluh (10)' : 'Tens (10)'}
+            </text>
+            {[0, 1, 2].map((rodIdx) => (
+              <g key={rodIdx} transform={`translate(${54 + rodIdx * 34}, 42)`}>
+                <rect x="0" y="0" width="16" height="50" rx="3" fill="var(--brand-primary)" stroke="var(--bg-surface)" strokeWidth="1" />
+                {[10, 20, 30, 40].map((yLine) => (
+                  <line key={yLine} x1="0" y1={yLine} x2="16" y2={yLine} stroke="var(--bg-surface)" strokeWidth="1" />
+                ))}
+              </g>
+            ))}
+            <text x="100" y="106" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">
+              {lang === 'bm' ? '3 batang puluh = 30' : '3 tens rods = 30'}
+            </text>
+
+            {/* Plus sign */}
+            <text x="210" y="68" textAnchor="middle" fontSize="20" fontWeight="800" fill="var(--text-secondary)">
+              +
+            </text>
+
+            {/* Ones Cubes Visual */}
+            <rect x="240" y="14" width="160" height="100" rx="10" fill="var(--accent-amber-soft)" stroke="var(--accent-amber)" strokeWidth="1.5" />
+            <text x="320" y="34" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--accent-amber)">
+              {lang === 'bm' ? 'Sa (1)' : 'Ones (1)'}
+            </text>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <rect
+                key={i}
+                x={262 + i * 24}
+                y="56"
+                width="16"
+                height="16"
+                rx="3"
+                fill="var(--accent-amber)"
+                stroke="var(--bg-surface)"
+                strokeWidth="1"
+              />
+            ))}
+            <text x="320" y="106" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">
+              {lang === 'bm' ? '5 kiub sa = 5 (30 + 5 = 35)' : '5 ones cubes = 5 (30 + 5 = 35)'}
+            </text>
+          </svg>
+        );
+      }
+
       return (
         <svg
           viewBox="0 0 420 130"
@@ -66,6 +134,71 @@ function StrandDiagramSvg({ strandId, lang }: { strandId: StrandId; lang: Lang }
       );
 
     case 'fractions':
+      if (year === 1) {
+        return (
+          <svg
+            viewBox="0 0 420 130"
+            className="w-full max-w-lg mx-auto"
+            role="img"
+            aria-label={
+              lang === 'bm'
+                ? 'Diagram Pecahan Tahun 1: Satu Perdua, Satu Perempat dan Tiga Perempat'
+                : 'Year 1 Fractions Diagram: One Half, One Quarter and Three Quarters'
+            }
+          >
+            {/* 1/2 Pie */}
+            <g transform="translate(65, 52)">
+              <circle cx="0" cy="0" r="34" fill="var(--bg-surface)" stroke="var(--text-primary)" strokeWidth="1.8" />
+              <path d="M 0 0 L 0 -34 A 34 34 0 0 1 0 34 Z" fill="var(--brand-primary)" />
+              <line x1="0" y1="-34" x2="0" y2="34" stroke="var(--text-primary)" strokeWidth="1.5" />
+              <text x="0" y="52" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--brand-strong)">
+                {lang === 'bm' ? '1/2 (Satu perdua)' : '1/2 (One half)'}
+              </text>
+            </g>
+
+            {/* 1/4 Bar */}
+            <g transform="translate(150, 22)">
+              <text x="120" y="0" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--accent-amber)">
+                {lang === 'bm' ? '1/4 (Satu perempat)' : '1/4 (One quarter)'}
+              </text>
+              {[0, 1, 2, 3].map((i) => (
+                <rect
+                  key={`q1-${i}`}
+                  x={i * 60}
+                  y="8"
+                  width="58"
+                  height="26"
+                  rx="5"
+                  fill={i < 1 ? 'var(--accent-amber)' : 'var(--bg-surface)'}
+                  stroke="var(--text-primary)"
+                  strokeWidth="1.4"
+                />
+              ))}
+            </g>
+
+            {/* 3/4 Bar */}
+            <g transform="translate(150, 74)">
+              <text x="120" y="0" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--brand-strong)">
+                {lang === 'bm' ? '3/4 (Tiga perempat)' : '3/4 (Three quarters)'}
+              </text>
+              {[0, 1, 2, 3].map((i) => (
+                <rect
+                  key={`q3-${i}`}
+                  x={i * 60}
+                  y="8"
+                  width="58"
+                  height="26"
+                  rx="5"
+                  fill={i < 3 ? 'var(--brand-primary)' : 'var(--bg-surface)'}
+                  stroke="var(--text-primary)"
+                  strokeWidth="1.4"
+                />
+              ))}
+            </g>
+          </svg>
+        );
+      }
+
       return (
         <svg
           viewBox="0 0 420 130"
@@ -362,8 +495,14 @@ function StrandDiagramSvg({ strandId, lang }: { strandId: StrandId; lang: Lang }
 
 export function ChapterVisualGuide({ strandId, year, lang, compact }: ChapterVisualGuideProps) {
   const titleMap: Record<StrandId, { bm: string; en: string }> = {
-    numbers: { bm: 'Peta Visual Nombor & Operasi', en: 'Numbers & Operations Visual Map' },
-    fractions: { bm: 'Peta Visual Pecahan, Perpuluhan & Peratus', en: 'Fractions, Decimals & % Visual Map' },
+    numbers:
+      year <= 2
+        ? { bm: 'Peta Visual Puluh & Sa', en: 'Tens & Ones Visual Map' }
+        : { bm: 'Peta Visual Nombor & Operasi', en: 'Numbers & Operations Visual Map' },
+    fractions:
+      year === 1
+        ? { bm: 'Peta Visual Pecahan: 1/2 & 1/4', en: 'Fractions Visual Map: Halves & Quarters' }
+        : { bm: 'Peta Visual Pecahan, Perpuluhan & Peratus', en: 'Fractions, Decimals & % Visual Map' },
     money: { bm: 'Peta Visual Wang & Kewangan', en: 'Money & Financial Visual Map' },
     time: { bm: 'Peta Visual Masa & Waktu', en: 'Time & Duration Visual Map' },
     measurement: { bm: 'Peta Visual Sukatan & Unit', en: 'Measurement & Units Visual Map' },
@@ -384,13 +523,13 @@ export function ChapterVisualGuide({ strandId, year, lang, compact }: ChapterVis
         </span>
       </div>
       <div className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${compact ? 'p-2.5' : 'p-3 sm:p-4'}`}>
-        <StrandDiagramSvg strandId={strandId} lang={lang} />
+        <StrandDiagramSvg strandId={strandId} year={year} lang={lang} />
       </div>
     </section>
   );
 }
 
-export function TipVisualBadge({ kind, strandId, lang }: TipVisualBadgeProps) {
+export function TipVisualBadge({ kind, strandId, lang, year }: TipVisualBadgeProps) {
   if (kind === 'mistake') {
     return (
       <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-[11px] font-bold">
@@ -430,7 +569,10 @@ export function TipVisualBadge({ kind, strandId, lang }: TipVisualBadgeProps) {
 
   const cueMap: Record<StrandId, { bm: string; en: string }> = {
     numbers: { bm: 'Kumpul / Nilai Tempat', en: 'Group / Place Value' },
-    fractions: { bm: 'Samakan Penyebut', en: 'Equal Parts First' },
+    fractions:
+      year === 1
+        ? { bm: 'Bahagian Sama Besar', en: 'Equal Parts' }
+        : { bm: 'Samakan Penyebut', en: 'Equal Parts First' },
     money: { bm: 'Jajar Titik RM.sen', en: 'Align RM.sen Dot' },
     time: { bm: '1 Jam = 60 Minit', en: '1 Hr = 60 Mins' },
     measurement: { bm: 'Semak Unit (× / ÷)', en: 'Check Units (× / ÷)' },
