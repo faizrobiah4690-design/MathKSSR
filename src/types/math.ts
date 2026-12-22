@@ -267,7 +267,8 @@ export type ArcadeGameId =
   | 'arena-ox'
   | 'kira-cerdas-phaser'
   | 'super-kira-bros'
-  | 'initial-k-genting';
+  | 'initial-k-genting'
+  | 'kafe-kucing-kira';
 
 export type ArcadeAgeBand = 'preschool' | 'tahap1' | 'tahap2' | 'heritage';
 

@@ -77,6 +77,9 @@ const LAZY_ARCADE_GAMES: Record<
   'initial-k-genting': lazy(() =>
     import('./InitialKGentingGame').then((m) => ({ default: m.InitialKGentingGame }))
   ),
+  'kafe-kucing-kira': lazy(() =>
+    import('./KafeKucingKiraGame').then((m) => ({ default: m.KafeKucingKiraGame }))
+  ),
 };
 
 export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
@@ -178,7 +181,7 @@ export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
       roundLabel={roundLabel}
       summary={summary}
       onReplay={handleReplay}
-      immersive={game.id === 'initial-k-genting'}
+      immersive={game.id === 'initial-k-genting' || game.id === 'kafe-kucing-kira'}
     >
       <Suspense
         fallback={

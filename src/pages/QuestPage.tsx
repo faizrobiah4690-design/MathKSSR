@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   CircleDot,
   Clock,
+  Coffee,
   Compass,
   Crown,
   Flame,
@@ -132,6 +133,7 @@ const ARCADE_ICON_MAP: Record<ArcadeGameId, ComponentType<{ className?: string }
   'kira-cerdas-phaser': Gamepad2,
   'super-kira-bros': Flame,
   'initial-k-genting': Car,
+  'kafe-kucing-kira': Coffee,
 };
 
 function StarRow({ count, size = 'sm' }: { count: number; size?: 'sm' | 'lg' }) {
@@ -1773,14 +1775,14 @@ export function QuestPage({
           aria-labelledby="quest-tab-arcade"
           className="space-y-5"
         >
-          {/* Special Student Reward Banner */}
-          <div className="relative overflow-hidden rounded-2xl border-2 border-[#FACC15] bg-slate-950 p-5 text-white shadow-[var(--shadow-md)]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-8 -top-10 h-36 w-56 -skew-x-12 bg-[#FACC15]/15"
-            />
-            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-1.5">
+          {/* Special Student Reward Banners */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#FACC15] bg-slate-950 p-5 text-white shadow-[var(--shadow-md)]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-8 -top-10 h-36 w-56 -skew-x-12 bg-[#FACC15]/15"
+              />
+              <div className="relative min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="inline-flex items-center gap-1.5 rounded-md bg-[#FACC15] px-2.5 py-0.5 text-[11px] font-black tracking-wide text-slate-950 uppercase">
                     <Car aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1799,7 +1801,7 @@ export function QuestPage({
                 <h2 className="font-display text-xl font-black italic tracking-tight sm:text-2xl">
                   INITIAL <span className="text-[#FACC15]">K</span>: Genting Drift 3D
                 </h2>
-                <p className="max-w-2xl text-xs leading-relaxed text-slate-200 sm:text-sm">
+                <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
                   {rewardGate.unlocked
                     ? isBm
                       ? 'Pecut & drift menuruni Genting Highlands 3D! Pilih 4 kereta Malaysia, 4 cuaca, Turbo Sifir & Kejar Polis.'
@@ -1809,11 +1811,72 @@ export function QuestPage({
                       : `Pass all ${rewardGate.totalChapters} Chapter Quizzes (≥60%) & Year ${selectedYear} UASA (Grade A/B/C) to unlock this reward game.`}
                 </p>
               </div>
-              <a
-                href="#/hadiah"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 -skew-x-6 rounded-xl bg-[#FACC15] px-5 py-2.5 text-sm font-black italic text-slate-950 transition-transform hover:bg-yellow-300 active:scale-95"
-              >
-                <span className="skew-x-6 inline-flex items-center gap-1.5">
+              <div className="relative mt-4">
+                <a
+                  href="#/hadiah"
+                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 -skew-x-6 rounded-xl bg-[#FACC15] px-5 py-2.5 text-sm font-black italic text-slate-950 transition-transform hover:bg-yellow-300 active:scale-95 sm:w-auto"
+                >
+                  <span className="skew-x-6 inline-flex items-center gap-1.5">
+                    {rewardGate.unlocked ? (
+                      <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+                    ) : (
+                      <Lock aria-hidden="true" className="h-4 w-4" />
+                    )}
+                    <span>
+                      {rewardGate.unlocked
+                        ? isBm
+                          ? 'PANDU SEKARANG >>'
+                          : 'DRIVE NOW >>'
+                        : isBm
+                          ? 'Lihat Syarat Hadiah >>'
+                          : 'View Unlock Progress >>'}
+                    </span>
+                  </span>
+                </a>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#C93B6B] bg-[#FFF9F2] p-5 text-[#231815] shadow-[var(--shadow-md)]">
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-md bg-[#C93B6B] px-2.5 py-0.5 text-[11px] font-black tracking-wide text-white uppercase">
+                    <Coffee aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>{isBm ? 'Hadiah Istimewa Pelajar' : 'Special Student Reward'}</span>
+                  </div>
+                  <span
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+                      rewardGate.unlocked
+                        ? 'border-[#1F6E58] bg-[#E6F4EF] text-[#1F6E58]'
+                        : 'border-[#D97706]/50 bg-[#FEF3C7] text-[#78350F]'
+                    }`}
+                  >
+                    {rewardGate.unlocked
+                      ? isBm
+                        ? 'Hadiah Terbuka!'
+                        : 'Reward Unlocked!'
+                      : isBm
+                        ? `Terkunci · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Kuiz + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Tahun ${selectedYear}`
+                        : `Locked · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Quizzes + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Year ${selectedYear}`}
+                  </span>
+                </div>
+                <h2 className="font-display text-xl font-black tracking-tight text-[#231815] sm:text-2xl">
+                  Kafe <span className="text-[#C93B6B]">Kucing Kira</span> 3D
+                </h2>
+                <p className="text-xs leading-relaxed text-[#4A3732] sm:text-sm">
+                  {rewardGate.unlocked
+                    ? isBm
+                      ? 'Urus kafe kucing comel 3D! Potong kek pecahan, sukat boba, susun dulang sifir & beri baki RM.'
+                      : 'Run a cozy 3D cat café! Slice fraction cakes, measure boba, pack array trays & count RM change.'
+                    : isBm
+                      ? `Lulus semua ${rewardGate.totalChapters} Kuiz Bab (≥60%) & UASA Tahun ${selectedYear} (Gred A/B/C) untuk membuka kafe kucing 3D ini.`
+                      : `Pass all ${rewardGate.totalChapters} Chapter Quizzes (≥60%) & Year ${selectedYear} UASA (Grade A/B/C) to unlock this 3D cat café.`}
+                </p>
+              </div>
+              <div className="mt-4">
+                <a
+                  href="#/hadiah-kafe"
+                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1F6E58] px-5 py-2.5 text-sm font-black text-white transition-transform hover:bg-[#175544] active:scale-95 sm:w-auto"
+                >
                   {rewardGate.unlocked ? (
                     <Play aria-hidden="true" className="h-4 w-4 fill-current" />
                   ) : (
@@ -1822,14 +1885,14 @@ export function QuestPage({
                   <span>
                     {rewardGate.unlocked
                       ? isBm
-                        ? 'PANDU SEKARANG >>'
-                        : 'DRIVE NOW >>'
+                        ? 'BUKA KAFE 3D'
+                        : 'OPEN 3D CAFÉ'
                       : isBm
-                        ? 'Lihat Syarat Hadiah >>'
-                        : 'View Unlock Progress >>'}
+                        ? 'Lihat Syarat Kafe'
+                        : 'View Unlock Progress'}
                   </span>
-                </span>
-              </a>
+                </a>
+              </div>
             </div>
           </div>
 

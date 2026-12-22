@@ -57,6 +57,9 @@ function AppShell() {
     if (routePath === '/hadiah' || routePath.startsWith('/hadiah/')) {
       return <QuestPage initialTab="arcade" arcadeGameId="initial-k-genting" />;
     }
+    if (routePath === '/hadiah-kafe' || routePath.startsWith('/hadiah-kafe/')) {
+      return <QuestPage initialTab="arcade" arcadeGameId="kafe-kucing-kira" />;
+    }
     if (routePath.startsWith('/permainan/')) {
       const gameId = routePath.slice('/permainan/'.length).split('/')[0];
       return <QuestPage blueprintGameId={gameId} />;

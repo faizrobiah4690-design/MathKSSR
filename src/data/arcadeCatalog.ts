@@ -276,6 +276,32 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     skillIds: ['sifir_2_9', 'add_sub_20', 'div_remainder'],
     targetYears: [1, 2, 3, 4, 5, 6],
   },
+  {
+    id: 'kafe-kucing-kira',
+    ageBand: 'tahap1',
+    ageRange: { bm: '6-12 tahun', en: '6-12 years' },
+    title: {
+      bm: 'Kafe Kucing Kira 3D (Hadiah Pelajar)',
+      en: "Kira's 3D Cat Café (Student Reward)",
+    },
+    subtitle: {
+      bm: 'Hadiah istimewa pelajar MathKSSR! Urus kafe kucing comel 3D sambil memotong kek pecahan, menyukat boba, menyusun dulang sifir dan mengira baki RM.',
+      en: 'Special reward for MathKSSR students! Run a cozy 3D cat café while slicing fraction cakes, measuring boba, packing array trays, and counting RM change.',
+    },
+    skillFocus: {
+      bm: 'Pecahan, Sukatan (mℓ/g), Sifir Darab & Wang RM',
+      en: 'Fractions, Measurement (mℓ/g), Multiplication Arrays & RM Money',
+    },
+    inspirationNote: {
+      bm: 'Kafe kek buatan tangan 3D dengan 4 kucing comel, 4 tema hiasan, mod Santai & mod Sibuk 90 saat sebagai ganjaran murid yang lulus ujian KSSR.',
+      en: 'Handcrafted 3D patisserie café with 4 adorable cats, 4 decor themes, Cozy & 90s Rush modes as a reward for passing KSSR assessments.',
+    },
+    xpBase: 100,
+    isTimedOptional: true,
+    linkedLabId: 'fractions',
+    skillIds: ['fractions_basic', 'measurement_units', 'sifir_2_9', 'money_change'],
+    targetYears: [1, 2, 3, 4, 5, 6],
+  },
 ];
 
 export function getArcadeGameById(id: string): ArcadeGameMeta | undefined {

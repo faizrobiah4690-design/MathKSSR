@@ -4,6 +4,7 @@ import {
   Car,
   CheckCircle2,
   Clock,
+  Coffee,
   Compass,
   Gamepad2,
   Info,
@@ -402,10 +403,10 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Special Student Reward Spotlight: INITIAL K 3D */}
-        <div className="mt-4 overflow-hidden rounded-2xl border-2 border-[#FACC15] bg-slate-950 p-5 text-white shadow-[var(--shadow-md)] sm:p-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="min-w-0 space-y-1.5">
+        {/* Special Student Reward Spotlight: INITIAL K 3D & Kafe Kucing Kira 3D */}
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#FACC15] bg-slate-950 p-5 text-white shadow-[var(--shadow-md)] sm:p-6">
+            <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-[#FACC15] px-2.5 py-0.5 text-[11px] font-black tracking-wide text-slate-950 uppercase">
                   <Car aria-hidden="true" className="h-3.5 w-3.5" />
@@ -424,7 +425,7 @@ export function HomePage() {
               <h3 className="font-display text-xl font-black italic tracking-tight sm:text-2xl">
                 INITIAL <span className="text-[#FACC15]">K</span>: Genting Drift 3D
               </h3>
-              <p className="max-w-2xl text-xs leading-relaxed text-slate-200 sm:text-sm">
+              <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
                 {rewardGate.unlocked
                   ? isBm
                     ? 'Tahniah! Semua ujian lulus — kumpul bintang Matematik KSSR untuk membuka 4 kereta tempatan dan pecut turun bukit Genting Highlands!'
@@ -434,25 +435,86 @@ export function HomePage() {
                     : `Pass all ${rewardGate.totalChapters} Chapter Quizzes (≥60%) and the Year ${selectedYear} UASA paper (Grade A/B/C) to unlock this 3D reward game.`}
               </p>
             </div>
-            <a
-              href="#/hadiah"
-              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-5 py-3 text-sm font-black italic text-slate-950 transition-transform hover:bg-yellow-300 active:scale-95"
-            >
-              {rewardGate.unlocked ? (
-                <Play aria-hidden="true" className="h-4 w-4 fill-current" />
-              ) : (
-                <Lock aria-hidden="true" className="h-4 w-4" />
-              )}
-              <span>
+            <div className="mt-4">
+              <a
+                href="#/hadiah"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-5 py-3 text-sm font-black italic text-slate-950 transition-transform hover:bg-yellow-300 active:scale-95 sm:w-auto"
+              >
+                {rewardGate.unlocked ? (
+                  <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+                ) : (
+                  <Lock aria-hidden="true" className="h-4 w-4" />
+                )}
+                <span>
+                  {rewardGate.unlocked
+                    ? isBm
+                      ? 'PANDU SEKARANG >>'
+                      : 'DRIVE NOW >>'
+                    : isBm
+                      ? 'Lihat Syarat Hadiah >>'
+                      : 'View Unlock Progress >>'}
+                </span>
+              </a>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#C93B6B] bg-[#FFF9F2] p-5 text-[#231815] shadow-[var(--shadow-md)] sm:p-6">
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-[#C93B6B] px-2.5 py-0.5 text-[11px] font-black tracking-wide text-white uppercase">
+                  <Coffee aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>{isBm ? 'Hadiah Untuk Pelajar' : 'Student Reward'}</span>
+                </span>
+                <span
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+                    rewardGate.unlocked
+                      ? 'border-[#1F6E58] bg-[#E6F4EF] text-[#1F6E58]'
+                      : 'border-[#D97706]/50 bg-[#FEF3C7] text-[#78350F]'
+                  }`}
+                >
+                  {rewardGate.unlocked
+                    ? isBm
+                      ? 'Hadiah Terbuka!'
+                      : 'Reward Unlocked!'
+                    : isBm
+                      ? `Terkunci · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Kuiz + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Tahun ${selectedYear}`
+                      : `Locked · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Quizzes + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Year ${selectedYear}`}
+                </span>
+              </div>
+              <h3 className="font-display text-xl font-black tracking-tight text-[#231815] sm:text-2xl">
+                Kafe <span className="text-[#C93B6B]">Kucing Kira</span> 3D
+              </h3>
+              <p className="text-xs leading-relaxed text-[#4A3732] sm:text-sm">
                 {rewardGate.unlocked
                   ? isBm
-                    ? 'PANDU SEKARANG >>'
-                    : 'DRIVE NOW >>'
+                    ? 'Urus kafe kucing comel 3D! Potong kek pecahan, sukat boba, susun dulang sifir dan beri baki RM untuk menghias kafe idaman.'
+                    : 'Run a cozy 3D cat café! Slice fraction cakes, measure boba, pack array trays, and count RM change to decorate your dream café.'
                   : isBm
-                    ? 'Lihat Syarat Hadiah >>'
-                    : 'View Unlock Progress >>'}
-              </span>
-            </a>
+                    ? `Lulus semua ${rewardGate.totalChapters} Kuiz Bab (≥60%) dan Kertas UASA Tahun ${selectedYear} (Gred A/B/C) untuk membuka kafe kucing 3D ini.`
+                    : `Pass all ${rewardGate.totalChapters} Chapter Quizzes (≥60%) and the Year ${selectedYear} UASA paper (Grade A/B/C) to unlock this 3D cat café.`}
+              </p>
+            </div>
+            <div className="mt-4">
+              <a
+                href="#/hadiah-kafe"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F6E58] px-5 py-3 text-sm font-black text-white transition-transform hover:bg-[#175544] active:scale-95 sm:w-auto"
+              >
+                {rewardGate.unlocked ? (
+                  <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+                ) : (
+                  <Lock aria-hidden="true" className="h-4 w-4" />
+                )}
+                <span>
+                  {rewardGate.unlocked
+                    ? isBm
+                      ? 'BUKA KAFE 3D'
+                      : 'OPEN 3D CAFÉ'
+                    : isBm
+                      ? 'Lihat Syarat Kafe'
+                      : 'View Unlock Progress'}
+                </span>
+              </a>
+            </div>
           </div>
         </div>
       </section>
