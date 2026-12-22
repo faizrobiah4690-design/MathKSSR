@@ -1054,7 +1054,7 @@ export function MasteryPage() {
               className={`flex items-start gap-3 rounded-xl border p-4 ${
                 b.unlocked
                   ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] opacity-65'
+                  : 'border-dashed border-[var(--border-subtle)] bg-[var(--bg-subtle)]'
               }`}
             >
               <CheckCircle2
