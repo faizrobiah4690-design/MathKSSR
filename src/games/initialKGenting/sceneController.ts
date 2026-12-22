@@ -695,14 +695,15 @@ export class InitialKSceneController {
     }
 
     // Update vehicle visual poses & effects
-    this.syncVehicleTransforms(dt);
+    const simVisualDt = this.phase === 'racing' ? dt * this.physics.gateTimeScale : dt;
+    this.syncVehicleTransforms(simVisualDt);
     this.updateCamera(dt, false);
-    this.world?.update(dt, this.camera.position);
+    this.world?.update(simVisualDt, this.camera.position);
 
     if (this.vfx) {
       this.camera.getWorldDirection(this.tmpFwd);
       this.vfx.update({
-        dt,
+        dt: simVisualDt,
         scene: this.config.scene,
         carPos: this.tmpPos,
         carRight: this.tmpCarRight,
@@ -734,6 +735,7 @@ export class InitialKSceneController {
         policeDistanceM: this.physics.policeDistanceM,
         sfxEnabled: this.config.sfxEnabled,
         musicEnabled: this.config.musicEnabled,
+        timeScale: this.phase === 'racing' ? this.physics.gateTimeScale : 1,
       },
       dt
     );
@@ -933,6 +935,17 @@ export class InitialKSceneController {
         .addScaledVector(this.tmpFwd, lookAhead)
         .addScaledVector(this.tmpUp, 1.2);
       targetFov = this.physics.isBoosting ? 78 : 62 + Math.min(8, (this.physics.speedKmh / 240) * 8);
+    }
+
+    // Subtle focus FOV tightening during Turbo Sifir slow-motion approach
+    if (
+      this.phase === 'racing' &&
+      !isLookBack &&
+      !this.reducedMotion &&
+      this.physics.gateTimeScale < 0.95
+    ) {
+      const focusFactor = Math.min(1, (1 - this.physics.gateTimeScale) / 0.62);
+      targetFov -= focusFactor * 5;
     }
 
     if (snap || !this.camInitialized || this.cameraMode === 'hood' || isLookBack) {

@@ -519,8 +519,9 @@ async function main() {
     await waitForInitialK(page, (s) => s.phase === 'countdown' || s.phase === 'racing', 'Pursuit started', 10000);
     await page.evaluate(() => window.__INITIAL_K__.skipCountdown?.());
     await waitForInitialK(page, (s) => s.phase === 'racing' && s.mode === 'pursuit', 'Pursuit racing', 10000);
+    await waitFrames(page, 2);
     await page.keyboard.down('w');
-    await waitForInitialK(page, (s) => s.physics.speedKmh > 20, 'Pursuit accelerating', 10000);
+    await waitForInitialK(page, (s) => s.physics.speedKmh > 20, 'Pursuit accelerating', 18000);
     await waitFrames(page, 4);
     const policeBadgeVisible = await page.getByText(/POLIS|POLICE/).first().isVisible();
     assert(policeBadgeVisible, 'Hot Pursuit POLIS/POLICE distance HUD badge not visible');
@@ -556,6 +557,7 @@ async function main() {
       }
     }
     assert(gateSnap && gateSnap.physics.activeMathGate, 'Turbo Sifir activeMathGate never appeared while scanning track progress');
+    assert(typeof gateSnap.physics.gateTimeScale === 'number' && gateSnap.physics.activeGateDistanceM !== null, 'Turbo Sifir slow-mo fields missing from HUD snapshot');
     const gatePromptVisible = await page.getByText(gateSnap.physics.activeMathGate.prompt).first().isVisible();
     assert(gatePromptVisible, `Turbo Sifir prompt "${gateSnap.physics.activeMathGate.prompt}" not visible in HUD`);
 

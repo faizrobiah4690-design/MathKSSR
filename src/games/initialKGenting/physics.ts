@@ -15,6 +15,10 @@ const GUARDRAIL_MARGIN = 1.15;
 const GUARDRAIL_PENALTY_COOLDOWN_MS = 1200;
 const DRIFT_IDLE_GRACE_SEC = 0.8;
 const MATH_GATE_LOOKAHEAD_M = 220;
+const MATH_GATE_SLOWMO_START_M = 115;
+const MATH_GATE_SLOWMO_FULL_M = 75;
+const MATH_GATE_SLOWMO_MIN_SCALE = 0.38;
+const MATH_GATE_SLOWMO_MIN_SPEED_MS = 8;
 const LANE_BOUNDARY_M = 2.1;
 
 function clamp(value: number, min: number, max: number): number {
@@ -52,7 +56,7 @@ function computeGearAndRpm(
   return { gear: 6, rpm: clamp(0.58 + ((ratio - 0.88) / 0.4) * 0.4, 0.18, 1) };
 }
 
-function detectLane(lateral: number): MathGateLane {
+export function detectLane(lateral: number): MathGateLane {
   if (lateral < -LANE_BOUNDARY_M) return 'left';
   if (lateral > LANE_BOUNDARY_M) return 'right';
   return 'center';
@@ -89,6 +93,8 @@ export function createInitialPhysicsState(track: TrackData): PhysicsState {
     policeLateral: 0,
     policeCloseTimer: 0,
     activeMathGate: null,
+    gateTimeScale: 1,
+    activeGateDistanceM: null,
     lastGateResult: null,
     mathCorrectCount: 0,
     mathTotalGates: track.mathGates.length,
@@ -156,24 +162,57 @@ export function stepPhysics(
     bodyPitch,
     hitSparkTimer,
   } = state;
+  let gateTimeScale = state.gateTimeScale ?? 1;
+
+  // Brief Speedbreaker-style slow-motion while approaching an unpassed Turbo Sifir gate
+  let targetTimeScale = 1;
+  if (config.mode === 'turbo-sifir' && speed > MATH_GATE_SLOWMO_MIN_SPEED_MS) {
+    const passedSet = new Set(passedGateIds);
+    for (let i = 0; i < track.mathGates.length; i++) {
+      const gate = track.mathGates[i];
+      if (passedSet.has(gate.id)) continue;
+      if (gate.s > s) {
+        const distToGate = gate.s - s;
+        if (distToGate <= MATH_GATE_SLOWMO_START_M) {
+          const ramp = clamp(
+            (MATH_GATE_SLOWMO_START_M - distToGate) /
+              (MATH_GATE_SLOWMO_START_M - MATH_GATE_SLOWMO_FULL_M),
+            0,
+            1
+          );
+          targetTimeScale = 1 - ramp * (1 - MATH_GATE_SLOWMO_MIN_SCALE);
+        }
+        break;
+      }
+    }
+  }
+
+  if (targetTimeScale < gateTimeScale) {
+    gateTimeScale = approach(gateTimeScale, targetTimeScale, 3.0 * dt);
+  } else {
+    gateTimeScale = approach(gateTimeScale, 1, 4.8 * dt);
+  }
+
+  const simDt = dt * gateTimeScale;
+  const steerDt = dt * Math.min(1, gateTimeScale * 1.95);
 
   const prevS = s;
-  elapsedMs += dt * 1000;
-  hitSparkTimer = Math.max(0, hitSparkTimer - dt);
+  elapsedMs += simDt * 1000;
+  hitSparkTimer = Math.max(0, hitSparkTimer - simDt);
 
   const sample = sampleTrackAtDistance(track, s);
 
   // Boost logic
   const autoBoostActive = autoBoostTimer > 0;
   if (autoBoostTimer > 0) {
-    autoBoostTimer = Math.max(0, autoBoostTimer - dt);
+    autoBoostTimer = Math.max(0, autoBoostTimer - simDt);
   }
   const manualBoostActive = input.boost && nitro > 2;
   const isBoosting = autoBoostActive || manualBoostActive;
 
   if (manualBoostActive && !autoBoostActive) {
     const normalizedDrain = car.nitroDrainRate * (100 / Math.max(1, car.nitroCapacity));
-    nitro = Math.max(0, nitro - normalizedDrain * dt);
+    nitro = Math.max(0, nitro - normalizedDrain * simDt);
   }
 
   // Longitudinal speed & downhill gravity feel
@@ -189,14 +228,14 @@ export function stepPhysics(
   const aeroDrag = 0.28 + speed * 0.0115;
 
   const prevSpeed = speed;
-  speed += (accelForce + gravityAssist - brakeForce - aeroDrag) * dt;
+  speed += (accelForce + gravityAssist - brakeForce - aeroDrag) * simDt;
 
   // Hard cap during normal accel; smooth coast-down only when leaving boost
   if (speed > effectiveMaxSpeedMs) {
     if (prevSpeed <= effectiveMaxSpeedMs) {
       speed = effectiveMaxSpeedMs;
     } else {
-      speed = approach(prevSpeed, effectiveMaxSpeedMs, 18 * dt);
+      speed = approach(prevSpeed, effectiveMaxSpeedMs, 18 * simDt);
     }
   }
   speed = Math.max(0, speed);
@@ -213,25 +252,25 @@ export function stepPhysics(
       Math.abs(steer) > 0.05
         ? steer * MAX_DRIFT_ANGLE_RAD
         : Math.sign(driftAngle || 1) * MAX_DRIFT_ANGLE_RAD * 0.65;
-    const driftResponsiveness = (3.4 + (1 - car.driftGrip * gripMultiplier) * 2.5) * dt;
+    const driftResponsiveness = (3.4 + (1 - car.driftGrip * gripMultiplier) * 2.5) * simDt;
     driftAngle = approach(driftAngle, targetDrift, driftResponsiveness);
 
-    driftHoldTime += dt;
+    driftHoldTime += simDt;
     driftCombo = Math.min(5, 1 + Math.floor(driftHoldTime / 1.4));
     const speedFactor = clamp(speedKmh / 95, 0.45, 2.4);
     const angleFactor = clamp(Math.abs(driftAngle) / MAX_DRIFT_ANGLE_RAD, 0.35, 1.0);
-    driftScore += 190 * speedFactor * angleFactor * dt;
+    driftScore += 190 * speedFactor * angleFactor * simDt;
 
     const normalizedCharge =
       car.nitroChargeRate * (100 / Math.max(1, car.nitroCapacity));
-    nitro = Math.min(100, nitro + normalizedCharge * (0.7 + 0.6 * angleFactor) * dt);
+    nitro = Math.min(100, nitro + normalizedCharge * (0.7 + 0.6 * angleFactor) * simDt);
 
     driftIdleGrace = DRIFT_IDLE_GRACE_SEC;
     if (driftCombo > maxCombo) maxCombo = driftCombo;
   } else {
-    driftAngle = approach(driftAngle, 0, (4.2 * gripMultiplier) * dt);
+    driftAngle = approach(driftAngle, 0, (4.2 * gripMultiplier) * simDt);
     if (driftScore > 0) {
-      driftIdleGrace -= dt;
+      driftIdleGrace -= simDt;
       if (driftIdleGrace <= 0) {
         totalDriftScore += Math.round(driftScore * driftCombo);
         driftScore = 0;
@@ -250,13 +289,13 @@ export function stepPhysics(
   const centrifugalPush = (-sample.curvature * speed * speed * 0.012) / gripMultiplier;
   const driftAssist = isDrifting ? Math.sin(driftAngle) * (speed * 0.06) : 0;
 
-  lateral += (steer * lateralSteerSpeed + centrifugalPush + driftAssist) * dt;
+  lateral += steer * lateralSteerSpeed * steerDt + (centrifugalPush + driftAssist) * simDt;
   const targetHeadingOffset = clamp(steer * 0.22 + driftAngle * 0.45, -0.58, 0.58);
-  headingOffset = approach(headingOffset, targetHeadingOffset, 3.8 * dt);
+  headingOffset = approach(headingOffset, targetHeadingOffset, 3.8 * steerDt);
 
   // Advance distance along spline (tiny cosine loss at big drift angle keeps feel realistic)
   const cosLoss = Math.max(0.82, Math.cos(driftAngle * 0.7));
-  s += speed * cosLoss * dt;
+  s += speed * cosLoss * simDt;
 
   // Guardrail collision & penalty
   const maxLateral = Math.max(2, sample.roadHalfWidth - GUARDRAIL_MARGIN);
@@ -295,6 +334,8 @@ export function stepPhysics(
         }
         nextPassedGateIds.push(gate.id);
         passedSet.add(gate.id);
+        // Snappy bullet-time release right as the car clears the gate
+        gateTimeScale = 1;
 
         const chosenLane = detectLane(lateral);
         const correct = chosenLane === gate.correctLane;
@@ -349,16 +390,16 @@ export function stepPhysics(
 
     // When player crawls slowly, interceptor surges in to close the gap quickly
     const relativeSpeed = speed - policeSpeed;
-    policeDistanceM = clamp(policeDistanceM + relativeSpeed * dt, 1.5, 68);
-    policeLateral = approach(policeLateral, lateral, 3.2 * dt);
+    policeDistanceM = clamp(policeDistanceM + relativeSpeed * simDt, 1.5, 68);
+    policeLateral = approach(policeLateral, lateral, 3.2 * simDt);
 
     if (policeDistanceM <= 4.5 && speedKmh < 38) {
-      policeCloseTimer += dt;
+      policeCloseTimer += simDt;
       if (policeCloseTimer >= 1.8) {
         busted = true;
       }
     } else {
-      policeCloseTimer = Math.max(0, policeCloseTimer - dt * 1.6);
+      policeCloseTimer = Math.max(0, policeCloseTimer - simDt * 1.6);
     }
   } else {
     policeCloseTimer = 0;
@@ -386,12 +427,14 @@ export function stepPhysics(
   if (speedKmh > topSpeedKmh) topSpeedKmh = speedKmh;
 
   // Secondary vehicle kinematics
-  wheelSteerAngle = approach(wheelSteerAngle, steer * 0.48, 4.2 * dt);
-  wheelSpinAngle += (speed / 0.34) * dt;
+  wheelSteerAngle = approach(wheelSteerAngle, steer * 0.48, 4.2 * steerDt);
+  wheelSpinAngle += (speed / 0.34) * simDt;
   const targetRoll = clamp(-steer * (speedKmh / 180) * 0.095 - driftAngle * 0.08, -0.14, 0.14);
-  bodyRoll = approach(bodyRoll, targetRoll, 2.2 * dt);
+  bodyRoll = approach(bodyRoll, targetRoll, 2.2 * simDt);
   const targetPitch = clamp(forwardThrottle * accelBoostMul * 0.032 - brake * 0.06, -0.08, 0.05);
-  bodyPitch = approach(bodyPitch, targetPitch, 1.8 * dt);
+  bodyPitch = approach(bodyPitch, targetPitch, 1.8 * simDt);
+
+  const activeGateDistanceM = activeMathGate ? Math.max(0, activeMathGate.s - s) : null;
 
   return {
     s,
@@ -423,6 +466,8 @@ export function stepPhysics(
     policeLateral,
     policeCloseTimer,
     activeMathGate,
+    gateTimeScale,
+    activeGateDistanceM,
     lastGateResult,
     mathCorrectCount,
     mathTotalGates: state.mathTotalGates,
@@ -447,6 +492,7 @@ export function resetCarToRoad(state: PhysicsState): void {
   state.speedKmh = state.speed * 3.6;
   state.bodyRoll = 0;
   state.isDrifting = false;
+  state.gateTimeScale = 1;
 }
 
 export function computeRunStars(state: PhysicsState, config: GameRunConfig): 1 | 2 | 3 {

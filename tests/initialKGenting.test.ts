@@ -375,6 +375,69 @@ describe('Initial K: Genting Drift 3D — Physics Engine', () => {
     expect(state.guardrailHits).toBe(0);
     expect(state.speed).toBeGreaterThanOrEqual(speedBefore);
   });
+
+  it('triggers slow-motion focus near Turbo Sifir gates, keeps steering responsive, and snaps back on crossing', () => {
+    const track = generateTrack('sprint', 'easy');
+    const car = getCarSpec('kira-v-gt');
+    const sifirConfig: GameRunConfig = { ...BASE_CONFIG, mode: 'turbo-sifir' };
+    const gate = track.mathGates[0];
+
+    // 1. Approaching gate in ranked mode keeps gateTimeScale at 1
+    let rankedState = createInitialPhysicsState(track);
+    rankedState = { ...rankedState, s: gate.s - 60, speed: 35, speedKmh: 126 };
+    for (let i = 0; i < 15; i++) {
+      rankedState = stepPhysics(
+        rankedState,
+        track,
+        car,
+        BASE_CONFIG,
+        { ...IDLE_INPUT, throttle: 1 },
+        0.04
+      );
+    }
+    expect(rankedState.gateTimeScale).toBe(1);
+    expect(rankedState.activeGateDistanceM).toBeNull();
+
+    // 2. Approaching gate in turbo-sifir ramps gateTimeScale down below 0.5 and sets distance
+    let slowMoState = createInitialPhysicsState(track);
+    slowMoState = { ...slowMoState, s: gate.s - 65, lateral: 0, speed: 35, speedKmh: 126 };
+    for (let i = 0; i < 12; i++) {
+      slowMoState = stepPhysics(
+        slowMoState,
+        track,
+        car,
+        sifirConfig,
+        { ...IDLE_INPUT, throttle: 1, steer: 1 },
+        0.04
+      );
+    }
+    expect(slowMoState.gateTimeScale).toBeLessThan(0.5);
+    expect(slowMoState.activeGateDistanceM).not.toBeNull();
+    expect(slowMoState.activeGateDistanceM!).toBeGreaterThan(0);
+    // 3. Steering stays crisp during slow-mo (able to switch into right lane > 2.1m before gate)
+    expect(Math.abs(slowMoState.lateral)).toBeGreaterThan(2.1);
+    // Forward progress over 0.48s real time is noticeably reduced compared to full speed (35 * 0.48 = 16.8m)
+    const forwardMoved = slowMoState.s - (gate.s - 65);
+    expect(forwardMoved).toBeLessThan(14);
+
+    // 4. Crossing the gate immediately snaps gateTimeScale back to 1
+    let crossedState = {
+      ...slowMoState,
+      s: gate.s - 0.5,
+      speed: 35,
+      speedKmh: 126,
+    };
+    crossedState = stepPhysics(
+      crossedState,
+      track,
+      car,
+      sifirConfig,
+      { ...IDLE_INPUT, throttle: 1 },
+      0.05
+    );
+    expect(crossedState.passedGateIds).toContain(gate.id);
+    expect(crossedState.gateTimeScale).toBe(1);
+  });
 });
 
 describe('Initial K: Genting Drift 3D — Cars & Storage', () => {

@@ -10,6 +10,7 @@ export interface AudioUpdateState {
   policeDistanceM: number;
   sfxEnabled: boolean;
   musicEnabled: boolean;
+  timeScale?: number;
 }
 
 export class InitialKAudioEngine {
@@ -28,6 +29,7 @@ export class InitialKAudioEngine {
   private bgmStep = 0;
   private lastGear = 1;
   private wasBoosting = false;
+  private wasSlowMo = false;
   private initialized = false;
   private disposed = false;
   private sirenPhase = 0;
@@ -151,14 +153,24 @@ export class InitialKAudioEngine {
       this.screechGain?.gain.setTargetAtTime(0, now, 0.06);
       this.sirenGain?.gain.setTargetAtTime(0, now, 0.08);
       this.wasBoosting = false;
+      this.wasSlowMo = false;
       return;
     }
 
+    // Subtle slow-motion focus pitch modulation
+    const ts = Math.max(0.35, Math.min(1, state.timeScale ?? 1));
+    const isSlowMo = ts < 0.85;
+    if (isSlowMo && !this.wasSlowMo) {
+      this.playTone(310, 155, 0.22, 'sine', 0.06);
+    }
+    this.wasSlowMo = isSlowMo;
+
     // Engine RPM pitch
-    const baseFreq = 58 + state.rpm * 145 + (state.isBoosting ? 24 : 0);
+    const pitchMul = 0.64 + 0.36 * ts;
+    const baseFreq = (58 + state.rpm * 145 + (state.isBoosting ? 24 : 0)) * pitchMul;
     this.engineOsc1?.frequency.setTargetAtTime(baseFreq, now, 0.04);
     this.engineOsc2?.frequency.setTargetAtTime(baseFreq * 1.98, now, 0.04);
-    const engVol = 0.065 + Math.min(0.11, (state.speedKmh / 240) * 0.11);
+    const engVol = (0.065 + Math.min(0.11, (state.speedKmh / 240) * 0.11)) * (0.72 + 0.28 * ts);
     this.engineGain?.gain.setTargetAtTime(engVol, now, 0.06);
 
     // Gear shift turbo chirp

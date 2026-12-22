@@ -44,6 +44,7 @@ import {
 } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { CAR_SPECS, PAINT_PRESETS, getCarSpec, getPaintPreset, isCarUnlocked } from '../../../games/initialKGenting/cars';
+import { detectLane } from '../../../games/initialKGenting/physics';
 import { evaluateRewardGate } from '../../../games/initialKGenting/rewardGate';
 import { InitialKSceneController } from '../../../games/initialKGenting/sceneController';
 import {
@@ -577,6 +578,11 @@ export function InitialKGentingGame({
   const physics = snapshot?.physics;
   const nextPaceNote = snapshot?.nextPaceNote ?? null;
   const activeGate = physics?.activeMathGate ?? null;
+  const isGateSlowMo =
+    config.mode === 'turbo-sifir' &&
+    phase === 'racing' &&
+    (physics?.gateTimeScale ?? 1) < 0.92;
+  const currentLane = physics ? detectLane(physics.lateral) : 'center';
   const showHandheldControls =
     (phase === 'racing' || phase === 'countdown') &&
     (config.controls === 'handheld' || isTouchViewport);
@@ -1651,6 +1657,12 @@ export function InitialKGentingGame({
       )}
 
       {/* ==================== IN-RACE MOTORSPORT HUD ==================== */}
+      {!webglError && isGateSlowMo && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 border-4 border-cyan-400/45 shadow-[inset_0_0_90px_rgba(34,211,238,0.32)] transition-opacity duration-200 motion-reduce:hidden"
+        />
+      )}
       {!webglError && (phase === 'racing' || phase === 'countdown' || phase === 'paused') && physics && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4">
           {/* Top Row: Controls | Pace Note & Mode HUD | Timer & Minimap */}
@@ -1748,26 +1760,57 @@ export function InitialKGentingGame({
 
               {/* Turbo Sifir Active Overhead Prompt HUD Pill */}
               {config.mode === 'turbo-sifir' && activeGate && (
-                <div className="w-full max-w-[260px] rounded-xl border-2 border-cyan-300 bg-slate-950/90 px-2 py-1.5 text-center shadow-2xl backdrop-blur-md sm:max-w-[360px] sm:px-3 sm:py-2">
+                <div
+                  className={`w-full max-w-[260px] rounded-xl border-2 bg-slate-950/90 px-2 py-1.5 text-center shadow-2xl backdrop-blur-md transition-colors sm:max-w-[360px] sm:px-3 sm:py-2 ${
+                    isGateSlowMo ? 'border-[#FACC15] shadow-cyan-500/30' : 'border-cyan-300'
+                  }`}
+                >
+                  <div className="mb-0.5 flex items-center justify-between gap-2 text-[9px] font-black tracking-wide sm:text-[10px]">
+                    {isGateSlowMo ? (
+                      <span className="rounded-full bg-cyan-400 px-2 py-0.5 text-slate-950">
+                        {isBm ? 'FOKUS PERLAHAN' : 'SLOW-MO FOCUS'}
+                      </span>
+                    ) : (
+                      <span className="text-cyan-300">
+                        {isBm ? 'TURBO SIFIR' : 'TURBO TABLES'}
+                      </span>
+                    )}
+                    <span className="font-mono text-slate-200 tabular-nums">
+                      {Math.max(0, Math.round(physics?.activeGateDistanceM ?? 0))} m
+                    </span>
+                  </div>
                   <div className="font-display text-sm font-black tracking-wide text-[#FACC15] sm:text-lg">
                     {activeGate.prompt}
                   </div>
                   <div className="mt-1 grid grid-cols-3 gap-1 text-[10px] font-black sm:gap-1.5 sm:text-xs">
-                    {[
-                      { lane: isBm ? 'KIRI' : 'LEFT', val: activeGate.choices[0] },
-                      { lane: isBm ? 'TENGAH' : 'CTR', val: activeGate.choices[1] },
-                      { lane: isBm ? 'KANAN' : 'RIGHT', val: activeGate.choices[2] },
-                    ].map((opt) => (
-                      <div
-                        key={opt.lane}
-                        className="rounded-lg border border-cyan-400/50 bg-cyan-950/80 px-1 py-0.5 text-white tabular-nums"
-                      >
-                        <div className="text-[8px] font-bold text-cyan-300 sm:text-[9px]">
-                          {opt.lane}
+                    {(
+                      [
+                        { id: 'left' as const, lane: isBm ? 'KIRI' : 'LEFT', val: activeGate.choices[0] },
+                        { id: 'center' as const, lane: isBm ? 'TENGAH' : 'CTR', val: activeGate.choices[1] },
+                        { id: 'right' as const, lane: isBm ? 'KANAN' : 'RIGHT', val: activeGate.choices[2] },
+                      ]
+                    ).map((opt) => {
+                      const isActive = currentLane === opt.id;
+                      return (
+                        <div
+                          key={opt.id}
+                          className={`rounded-lg border px-1 py-0.5 tabular-nums transition-colors ${
+                            isActive
+                              ? 'border-[#FACC15] bg-emerald-700/90 text-white ring-2 ring-[#FACC15]/70'
+                              : 'border-cyan-400/50 bg-cyan-950/80 text-white'
+                          }`}
+                        >
+                          <div
+                            className={`text-[8px] font-bold sm:text-[9px] ${
+                              isActive ? 'text-[#FACC15]' : 'text-cyan-300'
+                            }`}
+                          >
+                            {opt.lane}
+                          </div>
+                          <div className="text-xs font-black sm:text-sm">{opt.val}</div>
                         </div>
-                        <div className="text-xs font-black sm:text-sm">{opt.val}</div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

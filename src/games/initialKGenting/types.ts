@@ -205,6 +205,8 @@ export interface PhysicsState {
   policeLateral: number;
   policeCloseTimer: number;
   activeMathGate: MathGate | null;
+  gateTimeScale: number;
+  activeGateDistanceM: number | null;
   lastGateResult: LastGateResult | null;
   mathCorrectCount: number;
   mathTotalGates: number;
