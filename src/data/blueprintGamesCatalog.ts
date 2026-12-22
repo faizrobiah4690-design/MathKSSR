@@ -632,7 +632,7 @@ export const BLUEPRINT_GAMES: BlueprintGameConfig[] = [
   {
     gameId: 'samakan-denominator',
     catalogNumber: 30,
-    title: { bm: 'Samakan Denominator', en: 'Match the Denominator' },
+    title: { bm: 'Samakan Penyebut', en: 'Match the Denominator' },
     subtitle: {
       bm: 'Samakan penyebut bar pecahan sebelum tambah atau tolak',
       en: 'Match fraction bar denominators before adding or subtracting',

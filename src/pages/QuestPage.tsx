@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CheckCircle2,
   CircleDot,
+  Clock,
   Compass,
   Crown,
   Flame,
@@ -33,6 +34,7 @@ import {
   Users,
   Volume2,
   VolumeX,
+  X,
   Zap,
 } from 'lucide-react';
 import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -64,6 +66,7 @@ import { pickText } from '../i18n/ui';
 import type {
   ArcadeAgeBand,
   ArcadeGameId,
+  BilingualText,
   BlueprintEngineId,
   MasteryStatus,
   QuestStage,
@@ -91,6 +94,18 @@ interface QuestPageProps {
 }
 
 const ENGINE_IDS: BlueprintEngineId[] = ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10'];
+const ENGINE_LABELS: Record<BlueprintEngineId, BilingualText> = {
+  E1: { bm: 'Kumpulan & Agihan', en: 'Groups & Sharing' },
+  E2: { bm: 'Garis Nombor', en: 'Number Line' },
+  E3: { bm: 'Blok & Nilai Tempat', en: 'Blocks & Place Value' },
+  E4: { bm: 'Padanan & Sifir', en: 'Matching & Tables' },
+  E5: { bm: 'Isih & Kelaskan', en: 'Sort & Classify' },
+  E6: { bm: 'Koordinat & Grid', en: 'Coords & Grid' },
+  E7: { bm: 'Wang & Diskaun', en: 'Money & Discounts' },
+  E8: { bm: 'Jam & Sukatan', en: 'Clock & Measurement' },
+  E9: { bm: 'Pecahan', en: 'Fractions' },
+  E10: { bm: 'Masalah Berayat & Campuran', en: 'Word Problems & Mixed' },
+};
 const BOSS_PREREQ_SKILLS: SkillId[] = ['add_regrouping', 'sub_borrow', 'sifir_2_9', 'fractions_basic'];
 
 function resolveActionHref(href: string): string {
@@ -803,18 +818,102 @@ export function QuestPage({
     lang,
     t,
     progress,
+    hasParentPin,
+    setParentPin,
+    verifyParentPin,
     setQuestSoundEnabled,
     setQuestUnlockAll,
     setQuestAvatar,
   } = useApp();
   const isBm = lang === 'bm';
   const [placementOpen, setPlacementOpen] = useState(false);
+  const [pinGateOpen, setPinGateOpen] = useState(false);
+  const [parentCheckInput, setParentCheckInput] = useState('');
+  const [pinInput, setPinInput] = useState('');
+  const [pinConfirmInput, setPinConfirmInput] = useState('');
+  const [pinError, setPinError] = useState('');
   const [activeTab, setActiveTab] = useState<'worlds' | 'arcade' | 'mastery-games'>(
     initialTab ?? (arcadeGameId ? 'arcade' : 'worlds')
   );
   const [ageFilter, setAgeFilter] = useState<'all' | ArcadeAgeBand>('all');
   const [mgFilter, setMgFilter] = useState<'mvp' | 'all' | 'y12' | 'y34' | 'y56'>('mvp');
   const [engineFilter, setEngineFilter] = useState<'all' | BlueprintEngineId>('all');
+
+  const closePinGate = useCallback(() => {
+    setPinGateOpen(false);
+    setParentCheckInput('');
+    setPinInput('');
+    setPinConfirmInput('');
+    setPinError('');
+  }, []);
+
+  useEffect(() => {
+    if (!pinGateOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closePinGate();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pinGateOpen, closePinGate]);
+
+  const handleUnlockAllToggle = () => {
+    if (progress.quest.unlockAllMode) {
+      setQuestUnlockAll(false);
+      return;
+    }
+    setParentCheckInput('');
+    setPinInput('');
+    setPinConfirmInput('');
+    setPinError('');
+    setPinGateOpen(true);
+  };
+
+  const handlePinGateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hasParentPin) {
+      if (parentCheckInput.trim() !== '84') {
+        setPinError(
+          isBm
+            ? 'Jawapan semakan ibu bapa belum tepat. Cuba kira semula 14 × 6.'
+            : 'Parent check answer is not quite right. Please recalculate 14 × 6.'
+        );
+        return;
+      }
+      if (!/^\d{4}$/.test(pinInput)) {
+        setPinError(
+          isBm
+            ? 'Sila masukkan PIN tepat 4 digit nombor (contoh: 2468).'
+            : 'Please enter an exact 4-digit numeric PIN (e.g. 2468).'
+        );
+        return;
+      }
+      if (pinConfirmInput !== pinInput) {
+        setPinError(
+          isBm
+            ? 'Pengesahan PIN tidak sepadan. Sila semak semula.'
+            : 'PIN confirmation does not match. Please try again.'
+        );
+        return;
+      }
+      setParentPin(pinInput);
+      setQuestUnlockAll(true);
+      closePinGate();
+      return;
+    }
+
+    if (!/^\d{4}$/.test(pinInput) || !verifyParentPin(pinInput)) {
+      setPinError(
+        isBm
+          ? 'PIN tidak sah. Sila cuba PIN 4 digit yang telah ditetapkan.'
+          : 'Incorrect PIN. Please enter the 4-digit PIN you previously set.'
+      );
+      return;
+    }
+    setQuestUnlockAll(true);
+    closePinGate();
+  };
 
   // Next recommended unlocked stage without stars yet
   const upNextStage =
@@ -897,7 +996,7 @@ export function QuestPage({
     },
     red: {
       dot: '🔴',
-      label: isBm ? 'Perlu rescue' : 'Needs rescue',
+      label: isBm ? 'Perlu latih' : 'Needs practice',
       cls: 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]',
     },
     unassessed: {
@@ -907,6 +1006,7 @@ export function QuestPage({
     },
   };
 
+  const starterGamesCount = BLUEPRINT_GAMES.filter((g) => g.isMvp).length;
   const filteredMasteryGames = BLUEPRINT_GAMES.filter((g) => {
     if (mgFilter === 'mvp' && !g.isMvp) return false;
     if (mgFilter === 'y12' && !g.tahun.some((y) => y === 1 || y === 2)) return false;
@@ -1072,7 +1172,7 @@ export function QuestPage({
               type="button"
               role="switch"
               aria-checked={progress.quest.unlockAllMode}
-              onClick={() => setQuestUnlockAll(!progress.quest.unlockAllMode)}
+              onClick={handleUnlockAllToggle}
               className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition-colors ${
                 progress.quest.unlockAllMode
                   ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
@@ -1153,7 +1253,7 @@ export function QuestPage({
           <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--accent-amber)]">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 shrink-0" />
-              <span>{isBm ? '2. Rescue Skill Utama' : '2. Priority Rescue Skill'}</span>
+              <span>{isBm ? '2. Kemahiran Utama untuk Dilatih' : '2. Priority Skill to Practice'}</span>
             </span>
             <ArrowRight className="h-4 w-4 shrink-0" />
           </div>
@@ -1244,7 +1344,9 @@ export function QuestPage({
         >
           <Layers aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="truncate">
-            {isBm ? 'Permainan Penguasaan (42 · 10 Enjin)' : 'Mastery Games (42 · 10 Engines)'}
+            {isBm
+              ? `Permainan Penguasaan (${BLUEPRINT_GAMES.length})`
+              : `Mastery Games (${BLUEPRINT_GAMES.length})`}
           </span>
         </button>
         <button
@@ -1493,13 +1595,13 @@ export function QuestPage({
             <div className="space-y-1">
               <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
                 {isBm
-                  ? '42 Permainan Penguasaan (10 Enjin Visual)'
-                  : '42 Mastery Games (10 Visual Engines)'}
+                  ? `${BLUEPRINT_GAMES.length} Permainan Penguasaan Visual`
+                  : `${BLUEPRINT_GAMES.length} Visual Mastery Games`}
               </h2>
               <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
                 {isBm
-                  ? 'Mulakan dengan 12 Permainan MVP Teras atau tapis mengikut Tahun dan Enjin (E1–E10). Setiap permainan menjejaki status 🟢/🟡/🔴 secara langsung.'
-                  : 'Start with the 12 Core MVP Games or filter by Year and Engine (E1–E10). Every game updates your 🟢/🟡/🔴 skill mastery live.'}
+                  ? `Mulakan dengan ${starterGamesCount} Permainan Asas atau tapis mengikut Tahun dan Topik. Setiap permainan menjejaki status 🟢/🟡/🔴 secara langsung.`
+                  : `Start with the ${starterGamesCount} Core Starters or filter by Year and Topic. Every game updates your 🟢/🟡/🔴 skill mastery live.`}
               </p>
             </div>
             <div className="shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-center tabular-nums">
@@ -1516,8 +1618,8 @@ export function QuestPage({
           <div className="space-y-2.5">
             <div className="flex flex-wrap gap-2">
               {[
-                { id: 'mvp', label: isBm ? '12 MVP Teras' : '12 Core MVP' },
-                { id: 'all', label: isBm ? 'Semua 42' : 'All 42' },
+                { id: 'mvp', label: isBm ? `${starterGamesCount} Permainan Asas` : `${starterGamesCount} Core Starters` },
+                { id: 'all', label: isBm ? `Semua ${BLUEPRINT_GAMES.length}` : `All ${BLUEPRINT_GAMES.length}` },
                 { id: 'y12', label: isBm ? 'Tahun 1–2' : 'Years 1–2' },
                 { id: 'y34', label: isBm ? 'Tahun 3–4' : 'Years 3–4' },
                 { id: 'y56', label: isBm ? 'Tahun 5–6' : 'Years 5–6' },
@@ -1541,7 +1643,7 @@ export function QuestPage({
               })}
             </div>
 
-            {/* Engine E1–E10 Filter Pills */}
+            {/* Topic Filter Pills */}
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
@@ -1553,7 +1655,7 @@ export function QuestPage({
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-amber)]'
                 }`}
               >
-                {isBm ? 'Semua Enjin' : 'All Engines'}
+                {isBm ? 'Semua Topik' : 'All Topics'}
               </button>
               {ENGINE_IDS.map((eid) => {
                 const active = engineFilter === eid;
@@ -1563,13 +1665,13 @@ export function QuestPage({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setEngineFilter(eid)}
-                    className={`min-h-[36px] rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors tabular-nums ${
+                    className={`min-h-[36px] rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                       active
                         ? 'border-[var(--accent-amber)] bg-[var(--accent-amber)] text-[var(--bg-surface)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-amber)]'
                     }`}
                   >
-                    {eid}
+                    {pickText(ENGINE_LABELS[eid], lang)}
                   </button>
                 );
               })}
@@ -1598,13 +1700,12 @@ export function QuestPage({
                         <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-[var(--text-secondary)] tabular-nums">
                           #{g.catalogNumber}
                         </span>
-                        <span className="rounded-md bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[var(--accent-amber)] tabular-nums">
-                          {g.engine}
-                          {g.secondaryEngine ? `+${g.secondaryEngine}` : ''}
+                        <span className="rounded-md bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[var(--accent-amber)]">
+                          {pickText(ENGINE_LABELS[g.engine], lang)}
                         </span>
                         {g.isMvp && (
                           <span className="rounded-md bg-[var(--brand-primary)] px-2 py-0.5 text-[var(--bg-surface)]">
-                            MVP
+                            {isBm ? 'Permulaan' : 'Starter'}
                           </span>
                         )}
                       </div>
@@ -1734,7 +1835,7 @@ export function QuestPage({
             })}
           </div>
 
-          {/* 9 Mini-Games Responsive 3-Column Grid */}
+          {/* Mini-Games Responsive 3-Column Grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredArcadeGames.map((game) => {
               const Icon = ARCADE_ICON_MAP[game.id];
@@ -1803,6 +1904,14 @@ export function QuestPage({
                           {targetYearsLabel}
                         </span>
                       )}
+                      {game.isTimedOptional && (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-2 py-1 text-[11px] font-bold text-[var(--accent-amber)]">
+                          <Clock aria-hidden="true" className="h-3 w-3 shrink-0" />
+                          <span>
+                            {isBm ? 'Cabaran Bermasa (Pilihan)' : 'Optional Timed Challenge'}
+                          </span>
+                        </span>
+                      )}
                       {savedArcadeSession && (
                         <span className="inline-flex items-center rounded-lg bg-[var(--accent-amber-soft)] px-2 py-1 text-[11px] font-extrabold text-[var(--accent-amber)]">
                           {isBm ? 'Sambung' : 'Resume'}
@@ -1848,6 +1957,165 @@ export function QuestPage({
           onClose={() => setPlacementOpen(false)}
           onStartWorld={handleJumpToWorld}
         />
+      )}
+
+      {pinGateOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={closePinGate}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="parent-gate-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]">
+                  <Lock aria-hidden="true" className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2
+                    id="parent-gate-title"
+                    className="font-display text-lg font-extrabold text-[var(--text-primary)]"
+                  >
+                    {isBm ? 'Kunci Ibu Bapa / Guru' : 'Parent / Teacher Gate'}
+                  </h2>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    {hasParentPin
+                      ? isBm
+                        ? 'Masukkan PIN 4 digit untuk membuka semua tahap.'
+                        : 'Enter your 4-digit PIN to unlock all stages.'
+                      : isBm
+                        ? 'Lengkapkan semakan & tetapkan PIN 4 digit pertama anda.'
+                        : 'Solve the check & set your first 4-digit PIN.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closePinGate}
+                aria-label={t.controls.close}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePinGateSubmit} className="space-y-3.5">
+              {!hasParentPin && (
+                <div className="space-y-1.5 rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-3.5">
+                  <label
+                    htmlFor="parent-check-math"
+                    className="block text-xs font-extrabold text-[var(--accent-amber)]"
+                  >
+                    {isBm ? 'Semakan Ibu Bapa: Berapakah 14 × 6?' : 'Parent Check: What is 14 × 6?'}
+                  </label>
+                  <input
+                    id="parent-check-math"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={parentCheckInput}
+                    onChange={(e) => {
+                      setParentCheckInput(e.target.value);
+                      if (pinError) setPinError('');
+                    }}
+                    placeholder={isBm ? 'Taip jawapan nombor' : 'Enter answer'}
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-primary)] tabular-nums"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="parent-pin-input"
+                  className="block text-xs font-extrabold text-[var(--text-primary)]"
+                >
+                  {hasParentPin
+                    ? isBm
+                      ? 'PIN 4 Digit'
+                      : '4-Digit PIN'
+                    : isBm
+                      ? 'Tetapkan PIN 4 Digit Baharu'
+                      : 'Create New 4-Digit PIN'}
+                </label>
+                <input
+                  id="parent-pin-input"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={4}
+                  value={pinInput}
+                  onChange={(e) => {
+                    setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                    if (pinError) setPinError('');
+                  }}
+                  placeholder="••••"
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-center font-display text-lg font-extrabold tracking-[0.4em] text-[var(--text-primary)] tabular-nums"
+                />
+              </div>
+
+              {!hasParentPin && (
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="parent-pin-confirm"
+                    className="block text-xs font-extrabold text-[var(--text-primary)]"
+                  >
+                    {isBm ? 'Sahkan PIN 4 Digit' : 'Confirm 4-Digit PIN'}
+                  </label>
+                  <input
+                    id="parent-pin-confirm"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={4}
+                    value={pinConfirmInput}
+                    onChange={(e) => {
+                      setPinConfirmInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                      if (pinError) setPinError('');
+                    }}
+                    placeholder="••••"
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-center font-display text-lg font-extrabold tracking-[0.4em] text-[var(--text-primary)] tabular-nums"
+                  />
+                </div>
+              )}
+
+              {pinError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-[var(--danger)] bg-[var(--danger-soft)] px-3 py-2 text-xs font-bold text-[var(--danger)]"
+                >
+                  {pinError}
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={closePinGate}
+                  className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                >
+                  {t.controls.cancel}
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[44px] rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+                >
+                  {hasParentPin
+                    ? isBm
+                      ? 'Sahkan & Buka Semua'
+                      : 'Verify & Unlock All'
+                    : isBm
+                      ? 'Simpan PIN & Buka Semua'
+                      : 'Save PIN & Unlock All'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

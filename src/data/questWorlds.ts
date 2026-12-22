@@ -619,10 +619,12 @@ export function isStageUnlocked(stageId: string, quest: QuestProgress): boolean 
   const stage = getStageById(stageId);
   if (!stage) return false;
   if (stage.globalOrder === 1) return true;
-  if (quest.recommendedWorld !== null && stage.worldId <= quest.recommendedWorld && stage.stageIndex === 1) {
-    return true;
-  }
-  if (quest.recommendedWorld !== null && stage.worldId < quest.recommendedWorld) {
+  if (
+    quest.recommendedWorld !== null &&
+    quest.placementCompleted &&
+    stage.worldId === quest.recommendedWorld &&
+    stage.stageIndex === 1
+  ) {
     return true;
   }
   const prevStage = ALL_QUEST_STAGES.find((s) => s.globalOrder === stage.globalOrder - 1);

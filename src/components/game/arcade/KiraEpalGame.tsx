@@ -299,6 +299,8 @@ export function KiraEpalGame({
 
   if (!currentRound) return null;
 
+  const showCount = feedback !== null;
+
   return (
     <div className="space-y-4">
       {/* Prompt Card */}
@@ -356,7 +358,7 @@ export function KiraEpalGame({
                 : 'Apple Tree (Tap to pick)'}
             </span>
             <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--brand-strong)] tabular-nums">
-              {treeIds.length}
+              {showCount ? treeIds.length : '?'}
             </span>
           </div>
           <svg
@@ -404,11 +406,7 @@ export function KiraEpalGame({
                   key={appleId}
                   role="button"
                   tabIndex={locked ? -1 : 0}
-                  aria-label={
-                    lang === 'bm'
-                      ? `Petik epal ${idx + 1}`
-                      : `Pick apple ${idx + 1}`
-                  }
+                  aria-label={lang === 'bm' ? 'Petik epal' : 'Pick apple'}
                   onClick={() => handlePickFromTree(appleId)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -434,7 +432,7 @@ export function KiraEpalGame({
                 : 'Basket (Tap apple to return)'}
             </span>
             <span className="rounded-full bg-[var(--accent-amber-soft)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--accent-amber)] tabular-nums">
-              {basketIds.length}
+              {showCount ? basketIds.length : '?'}
             </span>
           </div>
 
@@ -477,8 +475,8 @@ export function KiraEpalGame({
                   tabIndex={locked ? -1 : 0}
                   aria-label={
                     lang === 'bm'
-                      ? `Keluarkan epal ${idx + 1} dari bakul`
-                      : `Return apple ${idx + 1} from basket`
+                      ? 'Keluarkan epal dari bakul'
+                      : 'Return apple from basket'
                   }
                   onClick={() => handleReturnFromBasket(appleId)}
                   onKeyDown={(e) => {
@@ -523,19 +521,29 @@ export function KiraEpalGame({
             />
           </svg>
 
-          {/* Live count readout */}
-          <div className="mt-2 flex w-full items-center justify-center gap-3 rounded-xl bg-[var(--bg-subtle)] px-3 py-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)]">
-              {lang === 'bm' ? 'Dalam bakul:' : 'In basket:'}
-            </span>
-            <span className="font-display text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
-              {basketIds.length}
-            </span>
-            {currentRound.mode === 'count' || currentRound.mode === 'make-target' ? (
-              <span className="text-xs font-bold text-[var(--brand-primary)] tabular-nums">
-                / {currentRound.targetTotal}
+          {/* Count readout — hidden until Check Answer */}
+          <div className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-3 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-center">
+            {showCount ? (
+              <>
+                <span className="text-xs font-bold text-[var(--text-secondary)]">
+                  {lang === 'bm' ? 'Dalam bakul:' : 'In basket:'}
+                </span>
+                <span className="font-display text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
+                  {basketIds.length}
+                </span>
+                {currentRound.mode === 'count' || currentRound.mode === 'make-target' ? (
+                  <span className="text-xs font-bold text-[var(--brand-primary)] tabular-nums">
+                    / {currentRound.targetTotal}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                {lang === 'bm'
+                  ? 'Kira epal di dalam bakul, kemudian tekan Semak Jawapan.'
+                  : 'Count the apples in the basket, then tap Check Answer.'}
               </span>
-            ) : null}
+            )}
           </div>
         </section>
       </div>

@@ -180,8 +180,8 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '7-12 tahun', en: '7-12 years' },
     title: { bm: 'Kilat Sifir & Kira Pantas', en: 'Mental Math Sprint' },
     subtitle: {
-      bm: 'Pecut kombo jawapan pantas tambah, tolak, darab, dan bahagi sebelum masa tamat.',
-      en: 'Chain fast combos across add, subtract, multiply, and divide before time runs out.',
+      bm: 'Latih tambah, tolak, darab dan bahagi secara tenang (tanpa masa) sebagai mod asal, atau pilih pecutan 60 saat.',
+      en: 'Practice add, subtract, multiply, and divide in Calm Mode (no timer) by default, with an optional 60s blitz.',
     },
     skillFocus: { bm: 'Kefasihan Sifir & Fakta Asas', en: 'Fact Fluency & Speed Drills' },
     inspirationNote: {
@@ -189,6 +189,7 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
       en: 'Built to sharpen rapid mental arithmetic ahead of UASA assessments.',
     },
     xpBase: 70,
+    isTimedOptional: true,
     linkedLabId: 'place-value',
     skillIds: ['sifir_2_9', 'mul_div_multidigit', 'add_regrouping'],
     targetYears: [2, 3, 4, 5, 6],
@@ -197,7 +198,7 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     id: 'arena-ox',
     ageBand: 'tahap1',
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
-    title: { bm: 'Arena Kuiz OX', en: 'ZEP-Style OX Survival Dash' },
+    title: { bm: 'Arena Kuiz OX', en: 'OX Quiz Survival Arena' },
     subtitle: {
       bm: 'Semak ayat matematik Betul (O) atau Salah (X) untuk mengesan silap nilai tempat, sifir, dan pecahan.',
       en: 'Judge True (O) or False (X) math statements to catch place-value, times-table, and fraction traps.',
@@ -218,13 +219,13 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '7-12 tahun', en: '7-12 years' },
     title: { bm: 'Kira Cerdas: Arena Pintar (2D)', en: 'Kira Cerdas: Smart Arena (2D)' },
     subtitle: {
-      bm: 'Permainan 2D Phaser adaptif untuk Tambah, Tolak, Darab Sifir 2–12, Bahagi & Campuran dengan petunjuk visual dan kombo.',
-      en: 'Adaptive Phaser 2D math arena for Add, Subtract, Multiply (2–12), Divide & Mixed with visual hints and combos.',
+      bm: 'Permainan 2D interaktif adaptif untuk Tambah, Tolak, Darab Sifir 2–12, Bahagi & Campuran dengan petunjuk visual dan kombo.',
+      en: 'Adaptive 2D math arena for Add, Subtract, Multiply (2–12), Divide & Mixed with visual hints and combos.',
     },
     skillFocus: { bm: '5 Operasi Adaptif, Sifir 2–12 & Petunjuk Visual', en: '5 Adaptive Ops, Times Tables 2–12 & Visual Hints' },
     inspirationNote: {
-      bm: 'Enjin 2D Phaser 3 mesra telefon & Chromebook numpad dengan ulangan pintar soalan lemah.',
-      en: 'Phaser 3 2D engine built for mobile touch & Chromebook numpad with spaced-retry practice.',
+      bm: 'Arena 2D interaktif mesra telefon & papan kekunci nombor Chromebook dengan ulangan pintar soalan lemah.',
+      en: 'Interactive 2D arena built for mobile touch & Chromebook numpad with spaced-retry practice.',
     },
     xpBase: 85,
     linkedLabId: 'place-value',
@@ -237,13 +238,13 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
     title: { bm: 'Super Kira Bros: Lompat Sifir', en: 'Super Kira Bros: Math Jump' },
     subtitle: {
-      bm: 'Platformer 2D ala Super Mario! Lari, lompat paip hijau, tanduk bongkah ? dengan gambar cara kira & tewaskan Bos Raja Angka.',
-      en: 'Classic 2D side-scrolling platformer! Leap green pipes, bonk ? blocks with visual math diagrams & defeat Boss King Number.',
+      bm: 'Pengembaraan lompat sifir 2D! Lari, lompat halangan hijau, ketuk bongkah ? dengan bantuan gambar cara kira & tewaskan Bos Raja Angka.',
+      en: 'Classic 2D side-scrolling math adventure! Leap pipes, bonk ? blocks with visual math guides & defeat Boss King Number.',
     },
     skillFocus: { bm: 'Tambah, Tolak, Sifir Darab, Bahagi & Bantuan Gambar CPA', en: 'Add, Subtract, Times Tables, Division & CPA Visual Aid' },
     inspirationNote: {
-      bm: 'Enjin fizik Phaser 3 dengan 4 Dunia (Padang, Gua Sifir, Jambatan Langit & Kubu Bos 1-4), gambar bantuan pemula & ulangan soalan lemah.',
-      en: 'Phaser 3 Arcade Physics platformer with 4 Worlds (Meadow, Cavern, Skybridge & Boss Castle 1-4), beginner visual diagrams & weak-question review.',
+      bm: 'Pengembaraan 2D dengan 4 Dunia (Padang, Gua Sifir, Jambatan Langit & Kubu Bos 1-4), gambar bantuan pemula & ulangan soalan lemah.',
+      en: '2D math adventure with 4 Worlds (Meadow, Cavern, Skybridge & Boss Castle 1-4), beginner visual diagrams & weak-question review.',
     },
     xpBase: 90,
     linkedLabId: 'place-value',
