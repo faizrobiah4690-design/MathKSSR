@@ -58,6 +58,31 @@ export function getAccuracyPercent(rec: SkillMasteryRecord): number {
   return Math.max(0, Math.min(100, Math.round((rec.correct / rec.attempts) * 100)));
 }
 
+export function hasEnoughMasteryEvidence(rec: SkillMasteryRecord): boolean {
+  return rec.attempts >= 3;
+}
+
+export function getHonestMasteryLabel(rec: SkillMasteryRecord | undefined, lang: Lang): string {
+  const isBm = lang === 'bm';
+  if (!rec || rec.attempts === 0) {
+    return isBm ? 'Belum dinilai' : 'Not yet assessed';
+  }
+  if (!hasEnoughMasteryEvidence(rec)) {
+    if (rec.correct === 0) {
+      return isBm
+        ? `${rec.correct}/${rec.attempts} tepat — Perlu latih (bukti awal)`
+        : `${rec.correct}/${rec.attempts} right — Needs practice (early check)`;
+    }
+    return isBm
+      ? `${rec.correct}/${rec.attempts} tepat — bukti awal (perlu 3+ soalan)`
+      : `${rec.correct}/${rec.attempts} right — early check (needs 3+ Qs)`;
+  }
+  const acc = getAccuracyPercent(rec);
+  return isBm
+    ? `Ketepatan: ${acc}% (${rec.correct}/${rec.attempts})`
+    : `Accuracy: ${acc}% (${rec.correct}/${rec.attempts})`;
+}
+
 export function getDominantErrorType(rec: SkillMasteryRecord): ErrorType | null {
   let bestType: ErrorType | null = null;
   let bestCount = 0;
@@ -248,7 +273,7 @@ export function getNextRecommendedAction(
   progress: StudentProgress,
   now = new Date()
 ): NextRecommendedAction {
-  if (!progress.diagnosticResult) {
+  if (!progress.diagnosticResult || progress.diagnosticResult.outcomes.length === 0) {
     return {
       kind: 'diagnostic',
       title: { bm: 'Mula Ujian Diagnostik 3 Minit', en: 'Start 3-Minute Diagnostic Check' },
@@ -290,14 +315,14 @@ export function getNextRecommendedAction(
     return {
       kind: 'rescue',
       title: {
-        bm: `Latihan Pemulihan: ${node.title.bm}`,
-        en: `Rescue Practice: ${node.title.en}`,
+        bm: `Perlu latih: ${node.title.bm}`,
+        en: `Needs practice: ${node.title.en}`,
       },
       reason: {
-        bm: 'Langkah kecil dengan visual membantu menukar topik merah kepada kuning & hijau.',
-        en: 'Bite-sized visual steps help turn tricky topics from red to yellow & green.',
+        bm: 'Langkah kecil dengan visual membantu mengukuhkan topik ini sedikit demi sedikit.',
+        en: 'Bite-sized visual steps help build confidence on this topic step by step.',
       },
-      ctaLabel: { bm: 'Buka Misi Pemulihan', en: 'Open Rescue Game' },
+      ctaLabel: { bm: 'Mula Latihan', en: 'Start Practice' },
       href: `/permainan/${node.primaryGameId}`,
       skillId: node.id,
     };

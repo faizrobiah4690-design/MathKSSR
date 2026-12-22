@@ -14,23 +14,25 @@ import {
   RotateCcw,
   Sparkles,
   Star,
+  Trash2,
   Trophy,
   Upload,
   UserCircle2,
+  UserPlus,
 } from 'lucide-react';
-import { type ChangeEvent, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import { ALL_CHAPTERS, CHAPTERS_BY_YEAR, KSSR_STRANDS } from '../data/curriculum';
 import { ALL_QUEST_STAGES, QUEST_WORLDS } from '../data/questWorlds';
 import { getSkillsForYear, SKILL_GRAPH } from '../data/skillGraph';
 import { pickText } from '../i18n/ui';
-import type { MasteryStatus, TpLevel, YearLevel } from '../types/math';
+import type { MasteryStatus, MasteryTier, TpLevel, YearLevel } from '../types/math';
 import {
   buildWeeklyParentReport,
   ERROR_TYPE_LABELS,
-  getAccuracyPercent,
   getDominantErrorType,
+  getHonestMasteryLabel,
   getNextRecommendedAction,
 } from '../utils/masteryEngine';
 
@@ -51,12 +53,19 @@ export function MasteryPage() {
     progress,
     lang,
     selectedYear,
+    profiles,
+    activeProfileId,
     pbdSummary,
     getPbdForChapters,
     resetAllProgress,
     setProfileName,
+    createProfile,
+    switchProfile,
+    renameProfile,
+    deleteProfile,
     exportProgress,
     importProgress,
+    markBackupExported,
     t,
   } = useApp();
 
@@ -66,8 +75,29 @@ export function MasteryPage() {
   const [copiedNotice, setCopiedNotice] = useState<'idle' | 'ok' | 'err'>('idle');
   const [nameDraft, setNameDraft] = useState(progress.profileName ?? '');
   const [nameSaved, setNameSaved] = useState(false);
+  const [newProfileName, setNewProfileName] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [backupNotice, setBackupNotice] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setNameDraft(progress.profileName ?? '');
+  }, [activeProfileId, progress.profileName]);
+
+  const backupReminderNeeded = useMemo(() => {
+    if (progress.xp <= 0) return false;
+    if (!progress.lastExportAt) return true;
+    const lastMs = new Date(progress.lastExportAt).getTime();
+    if (!Number.isFinite(lastMs)) return true;
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    return Date.now() - lastMs > sevenDaysMs;
+  }, [progress.xp, progress.lastExportAt]);
+
+  const tierLabels: Record<MasteryTier, string> = {
+    'M-A': isBm ? 'Asas' : 'Core',
+    'M-B': isBm ? 'Latihan' : 'Practice',
+    'M-C': isBm ? 'Aplikasi' : 'Application',
+  };
 
   const totalChapters = ALL_CHAPTERS.length;
   const totalFlashcards = ALL_CHAPTERS.reduce((sum, ch) => sum + ch.flashcards.length, 0);
@@ -103,7 +133,7 @@ export function MasteryPage() {
     },
     red: {
       dot: '🔴',
-      label: isBm ? 'Perlu rescue' : 'Needs rescue',
+      label: isBm ? 'Perlu latih' : 'Needs practice',
       cls: 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]',
     },
     unassessed: {
@@ -125,8 +155,18 @@ export function MasteryPage() {
 
   const handleSaveName = () => {
     setProfileName(nameDraft);
+    renameProfile(activeProfileId, nameDraft);
     setNameSaved(true);
     window.setTimeout(() => setNameSaved(false), 2000);
+  };
+
+  const handleCreateProfile = () => {
+    const clean = newProfileName.trim();
+    if (!clean) return;
+    createProfile(clean);
+    setNewProfileName('');
+    setConfirmReset(false);
+    setConfirmDeleteId(null);
   };
 
   const handleExport = () => {
@@ -141,6 +181,7 @@ export function MasteryPage() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      markBackupExported();
       setBackupNotice({
         kind: 'ok',
         msg: isBm ? 'Fail sandaran (.json) berjaya dimuat turun.' : 'Backup file (.json) downloaded.',
@@ -269,6 +310,124 @@ export function MasteryPage() {
         )}
       </header>
 
+      {/* Child Profiles Bar */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[var(--text-primary)]">
+            <UserCircle2 className="h-4 w-4 text-[var(--brand-primary)]" />
+            <span>{isBm ? 'Profil Anak' : 'Child Profiles'}</span>
+          </div>
+          <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+            {isBm
+              ? 'Setiap profil menyimpan kemajuan berasingan secara setempat.'
+              : 'Each profile keeps separate local progress on this device.'}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {profiles.map((prof, idx) => {
+            const active = prof.id === activeProfileId;
+            const displayName =
+              prof.name.trim() || (isBm ? `Anak ${idx + 1}` : `Child ${idx + 1}`);
+            return (
+              <div key={prof.id} className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    switchProfile(prof.id);
+                    setConfirmDeleteId(null);
+                  }}
+                  className={`min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
+                    active
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                  }`}
+                >
+                  {displayName}
+                </button>
+                {profiles.length > 1 && confirmDeleteId !== prof.id && (
+                  <button
+                    type="button"
+                    aria-label={isBm ? `Padam profil ${displayName}` : `Delete profile ${displayName}`}
+                    onClick={() => setConfirmDeleteId(prof.id)}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--danger)] hover:text-[var(--danger)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {profiles.length > 1 && confirmDeleteId === prof.id && (
+                  <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--danger)] bg-[var(--danger-soft)] px-2 py-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        deleteProfile(prof.id);
+                        setConfirmDeleteId(null);
+                      }}
+                      className="min-h-[36px] rounded-lg bg-[var(--danger)] px-2.5 text-[11px] font-bold text-[var(--bg-canvas)]"
+                    >
+                      {isBm ? 'Padam' : 'Delete'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="min-h-[36px] rounded-lg bg-[var(--bg-surface)] px-2 text-[11px] font-bold text-[var(--text-primary)]"
+                    >
+                      {t.controls.cancel}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <input
+            type="text"
+            maxLength={40}
+            value={newProfileName}
+            onChange={(e) => setNewProfileName(e.target.value)}
+            placeholder={isBm ? 'Nama profil anak baharu...' : 'New child profile name...'}
+            className="min-h-[44px] flex-1 min-w-[180px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={!newProfileName.trim()}
+            onClick={handleCreateProfile}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-2 text-xs font-extrabold text-[var(--brand-strong)] hover:bg-[var(--brand-primary)] hover:text-[var(--bg-surface)] transition-colors disabled:opacity-50"
+          >
+            <UserPlus className="h-4 w-4" />
+            <span>{isBm ? 'Tambah Anak Baharu (Mula 0)' : 'Add New Child (Fresh 0)'}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Non-intrusive Backup Reminder */}
+      {backupReminderNeeded && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-2xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-4 sm:flex-row sm:items-center sm:justify-between print:hidden"
+        >
+          <div className="flex items-start gap-2.5 text-xs font-semibold text-[var(--text-primary)]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
+            <span>
+              {isBm
+                ? 'Kemajuan disimpan dalam pelayar ini sahaja. Muat turun sandaran (.json) supaya tidak hilang jika cache dibersihkan.'
+                : 'Progress is stored in this browser only. Download a backup (.json) so it stays safe if browser data is cleared.'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleExport}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-amber)] px-4 py-2 text-xs font-extrabold text-[var(--bg-surface)] hover:opacity-90"
+          >
+            <Download className="h-4 w-4" />
+            <span>{isBm ? 'Sandar Sekarang' : 'Back Up Now'}</span>
+          </button>
+        </div>
+      )}
+
       {/* Prominent Next Recommended Action Card */}
       <section className="flex flex-col gap-4 rounded-2xl border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1 min-w-0">
@@ -396,8 +555,8 @@ export function MasteryPage() {
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
               {isBm
-                ? '🟢 Kukuh · 🟡 Sedang bina · 🔴 Perlu rescue · ⚪ Belum dinilai'
-                : '🟢 Strong · 🟡 Building · 🔴 Needs rescue · ⚪ Not yet assessed'}
+                ? '🟢 Kukuh · 🟡 Sedang bina · 🔴 Perlu latih · ⚪ Belum dinilai'
+                : '🟢 Strong · 🟡 Building · 🔴 Needs practice · ⚪ Not yet assessed'}
             </p>
           </div>
           <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
@@ -431,7 +590,6 @@ export function MasteryPage() {
             const rec = progress.skillMastery[skill.id];
             const status: MasteryStatus = rec?.status ?? 'unassessed';
             const meta = statusMeta[status];
-            const acc = rec ? getAccuracyPercent(rec) : 0;
             const domErr = rec ? getDominantErrorType(rec) : null;
             const reviewDue = Boolean(
               rec?.nextReviewAt &&
@@ -454,7 +612,7 @@ export function MasteryPage() {
                     </span>
                     <div className="flex items-center gap-1 text-[10px] font-bold">
                       <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[var(--text-secondary)]">
-                        {skill.masteryTier}
+                        {tierLabels[skill.masteryTier]}
                       </span>
                       {reviewDue && (
                         <span className="rounded bg-[var(--accent-amber-soft)] px-1.5 py-0.5 text-[var(--accent-amber)]">
@@ -471,7 +629,7 @@ export function MasteryPage() {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
                     <span>
                       {rec && rec.attempts > 0
-                        ? `${isBm ? 'Ketepatan' : 'Accuracy'}: ${acc}% (${rec.correct}/${rec.attempts})`
+                        ? getHonestMasteryLabel(rec, lang)
                         : isBm
                           ? 'Belum ada percubaan'
                           : 'No attempts yet'}
@@ -578,7 +736,7 @@ export function MasteryPage() {
             </div>
           </div>
           <div className="rounded-xl border border-[var(--danger)] bg-[var(--danger-soft)] p-3.5 tabular-nums">
-            <div className="text-[11px] font-semibold text-[var(--danger)]">🔴 {isBm ? 'Perlu rescue' : 'Needs rescue'}</div>
+            <div className="text-[11px] font-semibold text-[var(--danger)]">🔴 {isBm ? 'Perlu latih' : 'Needs practice'}</div>
             <div className="mt-1 font-display text-2xl font-extrabold text-[var(--danger)]">
               {weeklyReport.redSkills.length}
             </div>
@@ -631,6 +789,12 @@ export function MasteryPage() {
             </p>
           </div>
         </div>
+
+        <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+          {isBm
+            ? 'TP (Tahap Penguasaan) ialah tangga Pentaksiran Bilik Darjah KSSR dari TP1 (asas bimbingan) hingga TP6 (mahir & mampu menerangkan penyelesaian).'
+            : 'TP (Performance Level) is the KSSR classroom mastery ladder from TP1 (guided basics) to TP6 (confident & able to explain solutions).'}
+        </p>
 
         {/* TP1..TP6 Ladder */}
         <div className="grid gap-2 sm:grid-cols-6">
@@ -825,7 +989,11 @@ export function MasteryPage() {
           {t.mastery.uasaHistoryTitle}
         </h2>
         {progress.uasaResults.length === 0 ? (
-          <p className="text-sm text-[var(--text-secondary)]">{t.mastery.noActivityYet}</p>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {isBm
+              ? 'Belum dicuba — tiada rekod peperiksaan UASA lagi'
+              : 'Not attempted yet — no UASA exam records yet'}
+          </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {progress.uasaResults.map((res, idx) => (

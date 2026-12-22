@@ -1,4 +1,4 @@
-import { ArrowRight, Compass, Gamepad2, Sparkles, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Compass, Gamepad2, HeartHandshake, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getBlueprintGameById } from '../../data/blueprintGamesCatalog';
@@ -15,6 +15,7 @@ import { getSkillById } from '../../data/skillGraph';
 import { pickText } from '../../i18n/ui';
 import type { DiagnosticResult, WorldId, YearLevel } from '../../types/math';
 import { MathExpr } from '../MathExpr';
+import { SpeakButton } from '../SpeakButton';
 import { GameVisualBoard } from './GameVisualBoard';
 
 interface PlacementModalProps {
@@ -29,6 +30,7 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
     lang,
     t,
     selectedYear,
+    yearChosen,
     setSelectedYear,
     saveDiagnosticResult,
     setQuestPlacementResult,
@@ -37,39 +39,45 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
 
   const isBm = lang === 'bm';
   const [step, setStep] = useState<'year-pick' | 'active' | 'result'>('year-pick');
-  const [targetYear, setTargetYear] = useState<YearLevel>(selectedYear);
+  const [targetYear, setTargetYear] = useState<YearLevel | null>(yearChosen ? selectedYear : null);
   const [history, setHistory] = useState<DiagnosticAnswerEntry[]>([]);
   const [currentItem, setCurrentItem] = useState<DiagnosticItem | null>(null);
   const [diagnosticResult, setDiagnosticResult] = useState<DiagnosticResult | null>(null);
+  const [itemFeedback, setItemFeedback] = useState<{
+    selectedIndex: number;
+    isCorrect: boolean;
+    hasPrereqNext: boolean;
+  } | null>(null);
+  const [pendingNextItem, setPendingNextItem] = useState<DiagnosticItem | null>(null);
+  const [pendingHistory, setPendingHistory] = useState<DiagnosticAnswerEntry[] | null>(null);
   const questionStartRef = useRef<number>(Date.now());
 
   useEffect(() => {
-    if (step === 'active' && currentItem) {
+    if (step === 'active' && currentItem && !itemFeedback) {
       questionStartRef.current = Date.now();
     }
-  }, [step, currentItem]);
+  }, [step, currentItem, itemFeedback]);
 
   const handleBegin = useCallback(() => {
+    if (targetYear === null) return;
     setSelectedYear(targetYear);
     const first = getNextDiagnosticItem(targetYear, []);
     setHistory([]);
+    setPendingHistory(null);
+    setPendingNextItem(null);
+    setItemFeedback(null);
     setDiagnosticResult(null);
     if (!first) {
-      const res = evaluateDiagnostic(targetYear, []);
-      saveDiagnosticResult(res);
-      setQuestPlacementResult(res.recommendedWorld);
-      setDiagnosticResult(res);
-      setStep('result');
       return;
     }
     setCurrentItem(first);
     questionStartRef.current = Date.now();
     setStep('active');
-  }, [targetYear, setSelectedYear, saveDiagnosticResult, setQuestPlacementResult]);
+  }, [targetYear, setSelectedYear]);
 
   const handleAnswer = useCallback(
     (optIdx: number) => {
-      if (!currentItem) return;
+      if (!currentItem || targetYear === null || itemFeedback) return;
       const durationMs = Math.max(0, Date.now() - questionStartRef.current);
       const isRight = optIdx === currentItem.correctIndex;
       const errType = isRight ? null : currentItem.optionErrorTypes[optIdx] ?? 'careless_calc';
@@ -83,34 +91,55 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
         durationMs,
       };
       const nextHistory = [...history, entry];
-      setHistory(nextHistory);
-
       const nextItem = getNextDiagnosticItem(targetYear, nextHistory);
-      if (nextItem) {
-        setCurrentItem(nextItem);
-        questionStartRef.current = Date.now();
-        return;
-      }
+      const hasPrereqNext =
+        !isRight &&
+        Boolean(currentItem.prerequisiteSkillId) &&
+        Boolean(nextItem && nextItem.skillId === currentItem.prerequisiteSkillId);
 
-      const res = evaluateDiagnostic(targetYear, nextHistory);
-      for (const h of nextHistory) {
-        recordSkillAttempt({
-          skillId: h.skillId,
-          questionId: `diag:${h.itemId}`,
-          correct: h.correct,
-          hintLevel: 0,
-          ...(h.errorType ? { errorType: h.errorType } : {}),
-          durationMs: h.durationMs,
-        });
-      }
-      saveDiagnosticResult(res);
-      setQuestPlacementResult(res.recommendedWorld);
-      setDiagnosticResult(res);
-      setCurrentItem(null);
-      setStep('result');
+      setPendingHistory(nextHistory);
+      setPendingNextItem(nextItem);
+      setItemFeedback({
+        selectedIndex: optIdx,
+        isCorrect: isRight,
+        hasPrereqNext,
+      });
     },
-    [currentItem, history, targetYear, recordSkillAttempt, saveDiagnosticResult, setQuestPlacementResult]
+    [currentItem, history, itemFeedback, targetYear]
   );
+
+  const handleContinueAfterFeedback = useCallback(() => {
+    if (!pendingHistory || targetYear === null) return;
+    setHistory(pendingHistory);
+    setItemFeedback(null);
+
+    if (pendingNextItem) {
+      setCurrentItem(pendingNextItem);
+      setPendingNextItem(null);
+      setPendingHistory(null);
+      questionStartRef.current = Date.now();
+      return;
+    }
+
+    const res = evaluateDiagnostic(targetYear, pendingHistory);
+    for (const h of pendingHistory) {
+      recordSkillAttempt({
+        skillId: h.skillId,
+        questionId: `diag:${h.itemId}`,
+        correct: h.correct,
+        hintLevel: 0,
+        ...(h.errorType ? { errorType: h.errorType } : {}),
+        durationMs: h.durationMs,
+      });
+    }
+    saveDiagnosticResult(res);
+    setQuestPlacementResult(res.recommendedWorld, true);
+    setDiagnosticResult(res);
+    setCurrentItem(null);
+    setPendingNextItem(null);
+    setPendingHistory(null);
+    setStep('result');
+  }, [pendingHistory, pendingNextItem, targetYear, recordSkillAttempt, saveDiagnosticResult, setQuestPlacementResult]);
 
   const recommendedWorldMeta = diagnosticResult
     ? getWorldById(diagnosticResult.recommendedWorld)
@@ -140,7 +169,7 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
     },
     red: {
       dot: '🔴',
-      label: isBm ? 'Perlu rescue' : 'Needs rescue',
+      label: isBm ? 'Perlu latih' : 'Needs practice',
       cls: 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]',
     },
   } as const;
@@ -212,10 +241,18 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
             </div>
 
             <div className="flex flex-col gap-2.5">
+              {targetYear === null && (
+                <p className="text-center text-xs font-bold text-[var(--accent-amber)]" role="status">
+                  {isBm
+                    ? 'Pilih Tahun anak dahulu sebelum mula'
+                    : "Pick your child's year first to begin"}
+                </p>
+              )}
               <button
                 type="button"
+                disabled={targetYear === null}
                 onClick={handleBegin}
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Compass className="h-4 w-4" />
                 <span>{isBm ? 'Mula Diagnostic 5 Minit' : 'Start 5-Min Diagnostic'}</span>
@@ -224,7 +261,6 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
               <button
                 type="button"
                 onClick={() => {
-                  setQuestPlacementResult(0);
                   onStartWorld(0);
                 }}
                 className="min-h-[44px] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-strong)] hover:underline"
@@ -256,39 +292,119 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
             <GameVisualBoard
               spec={currentItem.visual}
               lang={lang}
-              hintLevel={0}
-              questionKey={currentItem.id}
+              hintLevel={itemFeedback && !itemFeedback.isCorrect ? 1 : 0}
+              questionKey={itemFeedback && !itemFeedback.isCorrect ? `${currentItem.id}-fb` : currentItem.id}
             />
 
-            <div className="space-y-1.5">
-              <p className="text-base font-bold text-[var(--text-primary)]">
-                <MathExpr expr={pickText(currentItem.prompt, lang)} />
-              </p>
-              {currentItem.promptMath && (
-                <div className="text-sm font-semibold text-[var(--brand-strong)]">
-                  <MathExpr expr={currentItem.promptMath} />
-                </div>
-              )}
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1.5 min-w-0 flex-1">
+                <p className="text-base font-bold text-[var(--text-primary)]">
+                  <MathExpr expr={pickText(currentItem.prompt, lang)} />
+                </p>
+                {currentItem.promptMath && (
+                  <div className="text-sm font-semibold text-[var(--brand-strong)]">
+                    <MathExpr expr={currentItem.promptMath} />
+                  </div>
+                )}
+              </div>
+              <SpeakButton text={pickText(currentItem.prompt, lang)} lang={lang} />
             </div>
 
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {currentItem.options.map((opt, optIdx) => (
-                <button
-                  key={`${currentItem.id}-${optIdx}`}
-                  type="button"
-                  onClick={() => handleAnswer(optIdx)}
-                  className="min-h-[48px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-left text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors"
-                >
-                  <MathExpr expr={pickText(opt, lang)} />
-                </button>
-              ))}
+              {currentItem.options.map((opt, optIdx) => {
+                const isSelected = itemFeedback?.selectedIndex === optIdx;
+                const isCorrectOpt = optIdx === currentItem.correctIndex;
+                let cls =
+                  'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]';
+                if (itemFeedback) {
+                  if (isCorrectOpt) {
+                    cls =
+                      'border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]';
+                  } else if (isSelected && !itemFeedback.isCorrect) {
+                    cls =
+                      'border-2 border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]';
+                  } else {
+                    cls =
+                      'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] opacity-70';
+                  }
+                }
+                return (
+                  <button
+                    key={`${currentItem.id}-${optIdx}`}
+                    type="button"
+                    disabled={Boolean(itemFeedback)}
+                    onClick={() => handleAnswer(optIdx)}
+                    className={`min-h-[48px] rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors disabled:cursor-default ${cls}`}
+                  >
+                    <MathExpr expr={pickText(opt, lang)} />
+                  </button>
+                );
+              })}
             </div>
+
+            {itemFeedback && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`rounded-2xl border p-4 space-y-3 ${
+                  itemFeedback.isCorrect
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                    : 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[var(--text-primary)]">
+                      {itemFeedback.isCorrect ? (
+                        <>
+                          <CheckCircle2 className="h-4 w-4 text-[var(--brand-strong)] shrink-0" />
+                          <span>{isBm ? 'Tepat sekali! Syabas!' : 'Spot on! Great job!'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <HeartHandshake className="h-4 w-4 text-[var(--accent-amber)] shrink-0" />
+                          <span>
+                            {isBm
+                              ? 'Tak apa! Mari kita lihat cara mengiranya langkah demi langkah.'
+                              : "That's okay! Let's see how to work it out step by step."}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <p className="text-xs leading-relaxed text-[var(--text-primary)] sm:text-sm">
+                      <MathExpr expr={pickText(currentItem.explanation, lang)} />
+                    </p>
+                  </div>
+                  <SpeakButton text={pickText(currentItem.explanation, lang)} lang={lang} compact />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleContinueAfterFeedback}
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+                >
+                  <span>
+                    {!pendingNextItem
+                      ? isBm
+                        ? 'Lihat Peta Laluan'
+                        : 'See Learning Path'
+                      : itemFeedback.hasPrereqNext
+                        ? isBm
+                          ? 'Cuba Soalan Prasyarat Lebih Mudah'
+                          : 'Try an Easier Step Next'
+                        : isBm
+                          ? 'Soalan Seterusnya'
+                          : 'Next Question'}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
 
             <div className="pt-1 text-center">
               <button
                 type="button"
                 onClick={() => {
-                  setQuestPlacementResult(0);
                   onStartWorld(0);
                 }}
                 className="min-h-[44px] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-strong)] hover:underline"
@@ -322,8 +438,8 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
                   <span>{isBm ? 'Peta Skill Diagnostic' : 'Diagnostic Skill Map'}</span>
                   <span className="font-semibold text-[var(--text-secondary)]">
                     {isBm
-                      ? '🟢 Kukuh · 🟡 Sedang bina · 🔴 Perlu rescue'
-                      : '🟢 Strong · 🟡 Building · 🔴 Needs rescue'}
+                      ? '🟢 Kukuh · 🟡 Sedang bina · 🔴 Perlu latih'
+                      : '🟢 Strong · 🟡 Building · 🔴 Needs practice'}
                   </span>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -365,7 +481,7 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
               >
                 <Gamepad2 className="h-4 w-4 shrink-0" />
                 <span className="truncate">
-                  {isBm ? 'Mula Misi Rescue:' : 'Start Rescue Game:'}{' '}
+                  {isBm ? 'Mula Latihan Fokus:' : 'Start Practice Game:'}{' '}
                   {recommendedGameMeta
                     ? pickText(recommendedGameMeta.title, lang)
                     : diagnosticResult.recommendedGameId}

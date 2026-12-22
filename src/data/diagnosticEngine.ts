@@ -312,10 +312,9 @@ export const DIAGNOSTIC_BANK: DiagnosticItem[] = [
     years: [1, 2, 3, 4],
     prerequisiteSkillId: 'sub_borrow',
     prompt: {
-      bm: 'Ali ada wang kertas yang ditunjukkan (jumlah RM35). Selepas beli buku RM18, berapakah bakinya?',
-      en: 'Ali has the banknotes shown (total RM35). After buying an RM18 book, how much change is left?',
+      bm: 'Kira jumlah wang kertas Ali di bawah. Jika Ali membeli sebuah buku berharga RM18, berapakah bakinya?',
+      en: 'Count the total value of Ali’s banknotes below. If Ali buys an RM18 book, how much change is left?',
     },
-    promptMath: 'RM35 - RM18 = ?',
     visual: { kind: 'money-clock', mode: 'money', notes: [20, 10, 5] },
     options: [
       { bm: 'RM17', en: 'RM17' },
@@ -336,8 +335,8 @@ export const DIAGNOSTIC_BANK: DiagnosticItem[] = [
     difficultyBand: 2,
     years: [2, 3, 4],
     prompt: {
-      bm: 'Jam menunjukkan waktu mula membaca (3:15). Jika membaca selama 30 minit, pukul berapakah tamat?',
-      en: 'The clock shows when reading starts (3:15). After 30 minutes, what time does it finish?',
+      bm: 'Lihat masa mula membaca pada muka jam ini. Jika membaca selama 30 minit, pukul berapakah tamat?',
+      en: 'Read the starting time on this clock face. After reading for 30 minutes, what time does it finish?',
     },
     visual: { kind: 'money-clock', mode: 'clock', hour: 3, minute: 15 },
     options: [

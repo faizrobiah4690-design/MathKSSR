@@ -13,12 +13,15 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
+import { SpeakButton } from '../components/SpeakButton';
 import { useApp } from '../context/AppContext';
 import { UASA_MEDIA } from '../data/mediaAssets';
 import { getSkillForStrand } from '../data/skillGraph';
 import { UASA_PAPERS } from '../data/uasaExams';
 import { pickText } from '../i18n/ui';
-import type { UasaMode, UasaPaper, UasaQuestion, UasaResultRecord } from '../types/math';
+import type { UasaMode, UasaPaper, UasaQuestion, UasaResultRecord, YearLevel } from '../types/math';
+
+const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
 
 type ExamPhase = 'select' | 'active' | 'review';
 type MethodOpId = 'add' | 'sub' | 'mul' | 'div' | 'mixed';
@@ -93,9 +96,13 @@ function formatCountdown(seconds: number): string {
 }
 
 export function UasaPage() {
-  const { lang, progress, recordSkillAttempt, recordUasaResult, t } = useApp();
-  const [selectedPaperId, setSelectedPaperId] = useState<string>(UASA_PAPERS[3]?.id ?? UASA_PAPERS[0].id);
-  const [uasaMode, setUasaMode] = useState<UasaMode>('exam');
+  const { lang, progress, selectedYear, yearChosen, setSelectedYear, recordSkillAttempt, recordUasaResult, t } = useApp();
+  const isBm = lang === 'bm';
+  const [yearFilter, setYearFilter] = useState<YearLevel | null>(yearChosen ? selectedYear : null);
+  const [selectedPaperId, setSelectedPaperId] = useState<string>(
+    UASA_PAPERS.find((p) => p.year === (yearChosen ? selectedYear : 1))?.id ?? UASA_PAPERS[0].id
+  );
+  const [uasaMode, setUasaMode] = useState<UasaMode>('practice');
   const [phase, setPhase] = useState<ExamPhase>('select');
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [methodOps, setMethodOps] = useState<Record<string, MethodOpId>>({});
@@ -105,7 +112,9 @@ export function UasaPage() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [paused, setPaused] = useState(false);
   const [lastResult, setLastResult] = useState<UasaResultRecord | null>(null);
+  const [unsavedZeroNotice, setUnsavedZeroNotice] = useState(false);
   const submittedRef = useRef(false);
+  const timerArmedRef = useRef(false);
 
   const paper: UasaPaper = useMemo(
     () => UASA_PAPERS.find((p) => p.id === selectedPaperId) ?? UASA_PAPERS[0],
@@ -137,13 +146,16 @@ export function UasaPage() {
 
   const startPaper = (targetPaper: UasaPaper) => {
     submittedRef.current = false;
+    timerArmedRef.current = false;
     setSelectedPaperId(targetPaper.id);
     setAnswers({});
     setMethodOps({});
     setWorkings({});
     setRevealedHints({});
     setConfirmSubmitOpen(false);
+    setUnsavedZeroNotice(false);
     setSecondsLeft(targetPaper.durationMinutes * 60);
+    timerArmedRef.current = true;
     setPaused(false);
     setLastResult(null);
     setPhase('active');
@@ -152,7 +164,9 @@ export function UasaPage() {
   const handleSubmit = useCallback(() => {
     if (submittedRef.current) return;
     submittedRef.current = true;
+    timerArmedRef.current = false;
     setConfirmSubmitOpen(false);
+    const currentAnsweredCount = Object.keys(answers).length;
     let earnedMarks = 0;
     let methodMarksEarned = 0;
     let answerMarksEarned = 0;
@@ -165,23 +179,25 @@ export function UasaPage() {
       methodMarksEarned += scored.methodMarks;
       answerMarksEarned += scored.answerMarks;
 
-      const isCorrect = picked === q.correctIndex;
-      const skill = getSkillForStrand(q.strandId, paper.year);
-      recordSkillAttempt({
-        skillId: skill.id,
-        questionId: q.id,
-        correct: isCorrect,
-        hintLevel: revealedHints[q.id] ? 1 : 0,
-        isWordProblem: q.marks >= 2 || q.prompt.bm.length >= 70,
-        isBoss: q.section === 'B',
-        errorType: isCorrect
-          ? undefined
-          : picked === undefined
-            ? 'guessing'
-            : chosenOp && doesOperationMatchQuestion(chosenOp, q)
-              ? 'careless_calc'
-              : 'operation_choice',
-      });
+      if (currentAnsweredCount > 0) {
+        const isCorrect = picked === q.correctIndex;
+        const skill = getSkillForStrand(q.strandId, paper.year);
+        recordSkillAttempt({
+          skillId: skill.id,
+          questionId: q.id,
+          correct: isCorrect,
+          hintLevel: revealedHints[q.id] ? 1 : 0,
+          isWordProblem: q.marks >= 2 || q.prompt.bm.length >= 70,
+          isBoss: q.section === 'B',
+          errorType: isCorrect
+            ? undefined
+            : picked === undefined
+              ? 'guessing'
+              : chosenOp && doesOperationMatchQuestion(chosenOp, q)
+                ? 'careless_calc'
+                : 'operation_choice',
+        });
+      }
     }
 
     const result = recordUasaResult({
@@ -192,14 +208,16 @@ export function UasaPage() {
       mode: uasaMode,
       methodMarksEarned,
       answerMarksEarned,
+      answeredCount: currentAnsweredCount,
     });
+    setUnsavedZeroNotice(currentAnsweredCount === 0);
     setLastResult(result);
     setPhase('review');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [answers, methodOps, paper, recordSkillAttempt, recordUasaResult, revealedHints, uasaMode]);
 
   useEffect(() => {
-    if (phase === 'active' && secondsLeft === 0) {
+    if (phase === 'active' && timerArmedRef.current && secondsLeft === 0) {
       handleSubmit();
     }
   }, [phase, secondsLeft, handleSubmit]);
@@ -243,9 +261,12 @@ export function UasaPage() {
         </div>
 
         <div className="space-y-2.5">
-          <p className="text-sm font-semibold leading-relaxed text-[var(--text-primary)] sm:text-base">
-            <MathExpr expr={pickText(q.prompt, lang)} />
-          </p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm font-semibold leading-relaxed text-[var(--text-primary)] sm:text-base min-w-0 flex-1">
+              <MathExpr expr={pickText(q.prompt, lang)} />
+            </p>
+            <SpeakButton text={pickText(q.prompt, lang)} lang={lang} compact />
+          </div>
           {showPromptMathDirectly && q.promptMath && <MathExpr expr={q.promptMath} block />}
 
           {showPracticeHintButton && (
@@ -508,38 +529,20 @@ export function UasaPage() {
             >
               <button
                 type="button"
-                aria-pressed={uasaMode === 'exam'}
-                onClick={() => setUasaMode('exam')}
-                className={`flex min-h-[44px] flex-col items-start gap-1.5 rounded-2xl border p-4 text-left transition-colors ${
-                  uasaMode === 'exam'
-                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--brand-primary)]'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2 font-display text-base font-extrabold text-[var(--text-primary)]">
-                  <ShieldCheck className="h-5 w-5 text-[var(--brand-strong)]" />
-                  {lang === 'bm' ? 'Mod Ujian Sebenar' : 'Real Exam Mode'}
-                </span>
-                <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {lang === 'bm'
-                    ? 'Tiada petunjuk formula untuk masalah berayat. Simulasi UASA sebenar (Lalai).'
-                    : 'No formula scaffolds on word problems. Authentic UASA exam simulation (Default).'}
-                </span>
-              </button>
-
-              <button
-                type="button"
                 aria-pressed={uasaMode === 'practice'}
                 onClick={() => setUasaMode('practice')}
                 className={`flex min-h-[44px] flex-col items-start gap-1.5 rounded-2xl border p-4 text-left transition-colors ${
                   uasaMode === 'practice'
-                    ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--accent-amber)]'
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--brand-primary)]'
                 }`}
               >
-                <span className="inline-flex items-center gap-2 font-display text-base font-extrabold text-[var(--text-primary)]">
-                  <Sparkles className="h-5 w-5 text-[var(--accent-amber)]" />
-                  {lang === 'bm' ? 'Mod Latihan' : 'Practice Mode'}
+                <span className="inline-flex flex-wrap items-center gap-2 font-display text-base font-extrabold text-[var(--text-primary)]">
+                  <Sparkles className="h-5 w-5 text-[var(--brand-strong)]" />
+                  <span>{lang === 'bm' ? 'Mod Latihan' : 'Practice Mode'}</span>
+                  <span className="rounded-md bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--brand-strong)]">
+                    {lang === 'bm' ? 'Lalai — Disyorkan' : 'Default — Recommended'}
+                  </span>
                 </span>
                 <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
                   {lang === 'bm'
@@ -547,16 +550,91 @@ export function UasaPage() {
                     : 'Toggle formula hints and the first marking step on demand for each question.'}
                 </span>
               </button>
+
+              <button
+                type="button"
+                aria-pressed={uasaMode === 'exam'}
+                onClick={() => setUasaMode('exam')}
+                className={`flex min-h-[44px] flex-col items-start gap-1.5 rounded-2xl border p-4 text-left transition-colors ${
+                  uasaMode === 'exam'
+                    ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--accent-amber)]'
+                }`}
+              >
+                <span className="inline-flex flex-wrap items-center gap-2 font-display text-base font-extrabold text-[var(--text-primary)]">
+                  <ShieldCheck className="h-5 w-5 text-[var(--accent-amber)]" />
+                  <span>{lang === 'bm' ? 'Mod Ujian Sebenar' : 'Real Exam Mode'}</span>
+                  <span className="rounded-md bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--accent-amber)]">
+                    {lang === 'bm' ? 'Pilihan selepas mahir' : 'Optional after mastery'}
+                  </span>
+                </span>
+                <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {lang === 'bm'
+                    ? 'Tiada petunjuk formula untuk masalah berayat. Simulasi UASA sebenar.'
+                    : 'No formula scaffolds on word problems. Authentic UASA exam simulation.'}
+                </span>
+              </button>
             </div>
           </section>
 
-          {/* 6 Paper Cards */}
+          {/* Year 1-6 Selector Strip */}
+          <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                {isBm ? 'Pilih Tahun (1–6)' : 'Filter by Year (1–6)'}
+              </h2>
+              {yearFilter === null && (
+                <span className="text-xs font-semibold text-[var(--accent-amber)]">
+                  {isBm
+                    ? 'Pilih Tahun anak atau lihat semua 6 kertas di bawah.'
+                    : "Pick your child's year or browse all 6 papers below."}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                aria-pressed={yearFilter === null}
+                onClick={() => setYearFilter(null)}
+                className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-extrabold transition-colors ${
+                  yearFilter === null
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                }`}
+              >
+                {isBm ? 'Semua 6 Tahun' : 'All 6 Years'}
+              </button>
+              {YEARS.map((yr) => {
+                const active = yearFilter === yr;
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setYearFilter(yr);
+                      setSelectedYear(yr);
+                    }}
+                    className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-extrabold tabular-nums transition-colors ${
+                      active
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                    }`}
+                  >
+                    {t.controls.yearPrefix} {yr}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Paper Cards */}
           <section className="space-y-4">
             <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
               {t.uasa.selectPaper}
             </h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {UASA_PAPERS.map((p) => {
+              {(yearFilter ? UASA_PAPERS.filter((p) => p.year === yearFilter) : UASA_PAPERS).map((p) => {
                 const isTahap2 = p.year >= 4;
                 return (
                   <article
@@ -610,7 +688,11 @@ export function UasaPage() {
               {t.uasa.recentResults}
             </h2>
             {progress.uasaResults.length === 0 ? (
-              <p className="text-sm text-[var(--text-secondary)]">{t.uasa.noResultsYet}</p>
+              <p className="text-sm text-[var(--text-secondary)]">
+                {isBm
+                  ? 'Belum dicuba — tiada rekod peperiksaan UASA lagi'
+                  : 'Not attempted yet — no UASA exam records yet'}
+              </p>
             ) : (
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {progress.uasaResults.slice(0, 6).map((res, idx) => (
@@ -703,7 +785,11 @@ export function UasaPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPhase('select')}
+                    onClick={() => {
+                      timerArmedRef.current = false;
+                      setUnsavedZeroNotice(false);
+                      setPhase('select');
+                    }}
                     className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)]"
                   >
                     {t.uasa.selectPaper}
@@ -714,6 +800,20 @@ export function UasaPage() {
           </div>
 
           {/* Review Summary Card */}
+          {phase === 'review' && unsavedZeroNotice && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-2xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-4 text-sm font-bold text-[var(--text-primary)]"
+            >
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-amber)]" />
+              <span>
+                {isBm
+                  ? 'Anda belum menjawab sebarang soalan. Rekod tidak disimpan sebagai Gred E.'
+                  : 'No questions were answered yet. Nothing was saved as Grade E.'}
+              </span>
+            </div>
+          )}
+
           {phase === 'review' && lastResult && (
             <section className="rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -5,6 +5,7 @@ import type {
   ArcadeGameId,
   ArcadeGameRecord,
   AvatarId,
+  ChildProfileMeta,
   DailyMissionProgress,
   DiagnosticResult,
   Lang,
@@ -27,10 +28,17 @@ import {
   computeNextStreak,
   computePbdBand,
   computeUasaGrade,
+  createChildProfile,
+  deleteChildProfile,
   exportProgressJson,
   getLocalDateKey,
   importProgressJson,
+  readProfileVault,
   readProgress,
+  renameChildProfile,
+  setParentPinHash,
+  switchChildProfile,
+  verifyParentPin as verifyStoredParentPin,
   writeProgress,
 } from '../utils/storage';
 
@@ -65,6 +73,10 @@ export interface AppContextValue {
   lang: Lang;
   theme: Theme;
   selectedYear: YearLevel;
+  yearChosen: boolean;
+  profiles: ChildProfileMeta[];
+  activeProfileId: string;
+  hasParentPin: boolean;
   t: UiStrings;
   pbdSummary: PbdSummary;
   setLang: (lang: Lang) => void;
@@ -88,6 +100,7 @@ export interface AppContextValue {
     mode?: UasaMode;
     methodMarksEarned?: number;
     answerMarksEarned?: number;
+    answeredCount?: number;
   }) => UasaResultRecord;
   recordQuestStageResult: (params: {
     stageId: string;
@@ -98,7 +111,7 @@ export interface AppContextValue {
   }) => { stars: 1 | 2 | 3; accuracy: number; xpEarned: number };
   setQuestSoundEnabled: (enabled: boolean) => void;
   setQuestUnlockAll: (enabled: boolean) => void;
-  setQuestPlacementResult: (recommendedWorld: WorldId) => void;
+  setQuestPlacementResult: (recommendedWorld: WorldId, completed?: boolean) => void;
   setQuestAvatar: (avatarId: AvatarId) => void;
   recordArcadeResult: (params: {
     gameId: ArcadeGameId;
@@ -123,12 +136,20 @@ export interface AppContextValue {
   addPracticeMinutes: (minutes: number) => void;
   exportProgress: () => string;
   importProgress: (rawJson: string) => { ok: boolean; error?: string };
+  createProfile: (name: string) => void;
+  switchProfile: (profileId: string) => void;
+  renameProfile: (profileId: string, name: string) => void;
+  deleteProfile: (profileId: string) => boolean;
+  setParentPin: (pin: string) => void;
+  verifyParentPin: (pin: string) => boolean;
+  markBackupExported: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [progress, setProgress] = useState<StudentProgress>(() => readProgress());
+  const [vault, setVault] = useState(() => readProfileVault());
   const progressRef = useRef<StudentProgress>(progress);
   progressRef.current = progress;
 
@@ -154,7 +175,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setSelectedYear = useCallback((selectedYear: YearLevel) => {
-    setProgress((prev) => ({ ...prev, selectedYear }));
+    setProgress((prev) => ({ ...prev, selectedYear, yearChosen: true }));
   }, []);
 
   const completeOnboarding = useCallback((year: YearLevel, profileName?: string) => {
@@ -162,6 +183,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProgress((prev) => ({
       ...prev,
       selectedYear: year,
+      yearChosen: true,
       onboardingCompleted: true,
       profileName: cleanName !== undefined ? cleanName : prev.profileName,
       activeDates: appendActiveDate(prev.activeDates, getLocalDateKey()),
@@ -171,6 +193,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setProfileName = useCallback((name: string) => {
     const cleanName = name.trim().slice(0, 40);
     setProgress((prev) => ({ ...prev, profileName: cleanName }));
+    setVault((prev) => {
+      if (prev.profiles.length > 1 || (typeof window !== 'undefined' && window.localStorage?.getItem('kiracerdas_profiles_v1'))) {
+        return renameChildProfile(prev.activeProfileId, cleanName);
+      }
+      return {
+        ...prev,
+        profiles: prev.profiles.map((p) =>
+          p.id === prev.activeProfileId ? { ...p, name: cleanName, updatedAt: new Date().toISOString() } : p
+        ),
+      };
+    });
   }, []);
 
   const markNoteCompleted = useCallback((noteOrChapterId: string) => {
@@ -268,6 +301,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       mode?: UasaMode;
       methodMarksEarned?: number;
       answerMarksEarned?: number;
+      answeredCount?: number;
     }) => {
       const safeTotal = Math.max(1, params.totalMarks);
       const safeScore = Math.max(0, Math.min(safeTotal, params.score));
@@ -287,7 +321,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...(typeof params.answerMarksEarned === 'number' && Number.isFinite(params.answerMarksEarned)
           ? { answerMarksEarned: Math.max(0, params.answerMarksEarned) }
           : {}),
+        ...(typeof params.answeredCount === 'number' && Number.isFinite(params.answeredCount)
+          ? { answeredCount: Math.max(0, Math.floor(params.answeredCount)) }
+          : {}),
       };
+
+      // Guard: never persist a Grade E record or award XP when zero questions were answered
+      if (typeof params.answeredCount === 'number' && params.answeredCount === 0) {
+        return record;
+      }
 
       const xpEarned = 40 + Math.round(percentage / 2);
 
@@ -370,7 +412,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const setQuestPlacementResult = useCallback((recommendedWorld: WorldId) => {
+  const setQuestPlacementResult = useCallback((recommendedWorld: WorldId, completed = true) => {
+    if (!completed) {
+      return;
+    }
     setProgress((prev) => {
       const streak = computeNextStreak(prev.streakDays, prev.lastActiveDate);
       return {
@@ -675,12 +720,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProgress(clearStoredProgress(true));
   }, []);
 
+  const createProfile = useCallback((name: string) => {
+    const res = createChildProfile(name);
+    setVault(res.vault);
+    setProgress(res.progress);
+  }, []);
+
+  const switchProfile = useCallback((profileId: string) => {
+    const res = switchChildProfile(profileId);
+    if (!res) return;
+    setVault(res.vault);
+    setProgress(res.progress);
+  }, []);
+
+  const renameProfile = useCallback((profileId: string, name: string) => {
+    const nextVault = renameChildProfile(profileId, name);
+    setVault(nextVault);
+    if (profileId === nextVault.activeProfileId) {
+      const cleanName = name.trim().slice(0, 40);
+      setProgress((prev) => ({ ...prev, profileName: cleanName }));
+    }
+  }, []);
+
+  const deleteProfile = useCallback((profileId: string): boolean => {
+    const res = deleteChildProfile(profileId);
+    if (!res) return false;
+    setVault(res.vault);
+    setProgress(res.progress);
+    return true;
+  }, []);
+
+  const setParentPin = useCallback((pin: string) => {
+    const nextHash = setParentPinHash(pin);
+    setVault((prev) => ({ ...prev, parentPinHash: nextHash }));
+  }, []);
+
+  const verifyParentPin = useCallback((pin: string): boolean => {
+    return verifyStoredParentPin(pin);
+  }, []);
+
+  const markBackupExported = useCallback(() => {
+    setProgress((prev) => ({ ...prev, lastExportAt: new Date().toISOString() }));
+  }, []);
+
+  const yearChosen = Boolean(progress.yearChosen || progress.onboardingCompleted);
+
   const value = useMemo<AppContextValue>(
     () => ({
       progress,
       lang: progress.lang,
       theme: progress.theme,
       selectedYear: progress.selectedYear,
+      yearChosen,
+      profiles: vault.profiles,
+      activeProfileId: vault.activeProfileId,
+      hasParentPin: Boolean(vault.parentPinHash),
       t: UI_STRINGS[progress.lang],
       pbdSummary,
       setLang,
@@ -711,9 +805,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addPracticeMinutes,
       exportProgress,
       importProgress,
+      createProfile,
+      switchProfile,
+      renameProfile,
+      deleteProfile,
+      setParentPin,
+      verifyParentPin,
+      markBackupExported,
     }),
     [
       progress,
+      yearChosen,
+      vault,
       pbdSummary,
       setLang,
       toggleLang,
@@ -743,6 +846,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addPracticeMinutes,
       exportProgress,
       importProgress,
+      createProfile,
+      switchProfile,
+      renameProfile,
+      deleteProfile,
+      setParentPin,
+      verifyParentPin,
+      markBackupExported,
     ]
   );
 

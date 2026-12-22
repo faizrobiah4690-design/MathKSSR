@@ -2,6 +2,7 @@ import type {
   ActiveGameSession,
   ArcadeGameRecord,
   AvatarId,
+  ChildProfileMeta,
   DailyMissionProgress,
   DiagnosticResult,
   DiagnosticSkillOutcome,
@@ -11,6 +12,7 @@ import type {
   LearningEvent,
   LearningEventType,
   MasteryStatus,
+  ProfileVaultState,
   QuestProgress,
   QuizScoreRecord,
   SkillId,
@@ -26,7 +28,12 @@ import type {
 
 export const STORAGE_KEY = 'kiracerdas_state_v1';
 export const THEME_KEY = 'kiracerdas_theme';
+export const PROFILES_KEY = 'kiracerdas_profiles_v1';
+export const PROFILE_KEY_PREFIX = 'kiracerdas_profile_';
+export const DEFAULT_PROFILE_ID = 'default';
 export const BACKUP_SCHEMA = 'kiracerdas-backup-v1';
+const PIN_SALT = 'kiracerdas-parent-pin-v1:';
+const SAFE_PROFILE_ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
 const MAX_IMPORT_BYTES = 512_000;
 const MAX_LEARNING_EVENTS = 300;
 const MAX_ACTIVE_DATES = 90;
@@ -50,6 +57,8 @@ export const DEFAULT_PROGRESS: StudentProgress = {
   lang: 'bm',
   theme: 'light',
   selectedYear: 4,
+  yearChosen: false,
+  lastExportAt: null,
   completedNotes: [],
   masteredFlashcards: [],
   quizScores: {},
@@ -504,6 +513,8 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
     selectedYear: isValidYear(parsed.selectedYear)
       ? parsed.selectedYear
       : DEFAULT_PROGRESS.selectedYear,
+    yearChosen: Boolean(parsed.yearChosen || parsed.onboardingCompleted),
+    lastExportAt: typeof parsed.lastExportAt === 'string' ? parsed.lastExportAt : null,
     completedNotes: Array.isArray(parsed.completedNotes)
       ? parsed.completedNotes.filter((id): id is string => typeof id === 'string')
       : [],
@@ -591,6 +602,9 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
               }
               if (typeof item.answerMarksEarned === 'number' && Number.isFinite(item.answerMarksEarned)) {
                 rec.answerMarksEarned = Math.max(0, item.answerMarksEarned);
+              }
+              if (typeof item.answeredCount === 'number' && Number.isFinite(item.answeredCount)) {
+                rec.answeredCount = Math.max(0, Math.floor(item.answeredCount));
               }
               acc.push(rec);
             }
@@ -750,11 +764,439 @@ export function writeProgress(progress: StudentProgress): void {
     return;
   }
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    const serialized = JSON.stringify(progress);
+    window.localStorage.setItem(STORAGE_KEY, serialized);
     window.localStorage.setItem(THEME_KEY, progress.theme);
+    const rawVault = window.localStorage.getItem(PROFILES_KEY);
+    if (rawVault) {
+      const vault = sanitizeProfileVault(JSON.parse(rawVault));
+      if (vault) {
+        window.localStorage.setItem(getProfileStorageKey(vault.activeProfileId), serialized);
+      }
+    }
   } catch {
     // Ignore storage quota errors cleanly
   }
+}
+
+function getProfileStorageKey(profileId: string): string {
+  return `${PROFILE_KEY_PREFIX}${profileId}`;
+}
+
+function isValidProfileId(id: unknown): id is string {
+  return typeof id === 'string' && isSafeKey(id) && SAFE_PROFILE_ID_RE.test(id);
+}
+
+function makeDefaultVault(name = ''): ProfileVaultState {
+  const now = new Date().toISOString();
+  return {
+    activeProfileId: DEFAULT_PROFILE_ID,
+    profiles: [
+      {
+        id: DEFAULT_PROFILE_ID,
+        name: name.trim().slice(0, 40),
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    parentPinHash: null,
+  };
+}
+
+function sanitizeProfileVault(raw: unknown): ProfileVaultState | null {
+  if (!isPlainObject(raw)) return null;
+  const profiles: ChildProfileMeta[] = [];
+  if (Array.isArray(raw.profiles)) {
+    const seen = new Set<string>();
+    for (const item of raw.profiles) {
+      if (!isPlainObject(item) || !isValidProfileId(item.id) || seen.has(item.id)) continue;
+      seen.add(item.id);
+      const now = new Date().toISOString();
+      profiles.push({
+        id: item.id,
+        name: typeof item.name === 'string' ? item.name.trim().slice(0, 40) : '',
+        createdAt: typeof item.createdAt === 'string' ? item.createdAt : now,
+        updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : now,
+      });
+    }
+  }
+  if (profiles.length === 0) return null;
+  const activeProfileId =
+    isValidProfileId(raw.activeProfileId) && profiles.some((p) => p.id === raw.activeProfileId)
+      ? raw.activeProfileId
+      : profiles[0]!.id;
+  const parentPinHash =
+    typeof raw.parentPinHash === 'string' && /^[0-9a-f]{64}$/.test(raw.parentPinHash)
+      ? raw.parentPinHash
+      : null;
+  return { activeProfileId, profiles, parentPinHash };
+}
+
+function persistVault(vault: ProfileVaultState): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(PROFILES_KEY, JSON.stringify(vault));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
+function readProfileData(profileId: string): StudentProgress {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return cloneDefaultProgress();
+  }
+  try {
+    const themeOverride = window.localStorage.getItem(THEME_KEY);
+    const raw = window.localStorage.getItem(getProfileStorageKey(profileId));
+    if (!raw) {
+      const initial = cloneDefaultProgress();
+      initial.theme = isValidTheme(themeOverride) ? themeOverride : DEFAULT_PROGRESS.theme;
+      return initial;
+    }
+    return sanitizeProgress(JSON.parse(raw), themeOverride);
+  } catch {
+    return cloneDefaultProgress();
+  }
+}
+
+function ensureInitializedVault(): ProfileVaultState {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return makeDefaultVault();
+  }
+  try {
+    const raw = window.localStorage.getItem(PROFILES_KEY);
+    if (raw) {
+      const sanitized = sanitizeProfileVault(JSON.parse(raw));
+      if (sanitized) return sanitized;
+    }
+  } catch {
+    // Fall through to default initialization
+  }
+  const current = readProgress();
+  const vault = makeDefaultVault(current.profileName);
+  try {
+    window.localStorage.setItem(getProfileStorageKey(vault.activeProfileId), JSON.stringify(current));
+    persistVault(vault);
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+  return vault;
+}
+
+export function readProfileVault(): ProfileVaultState {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return makeDefaultVault();
+  }
+  try {
+    const raw = window.localStorage.getItem(PROFILES_KEY);
+    if (raw) {
+      const sanitized = sanitizeProfileVault(JSON.parse(raw));
+      if (sanitized) return sanitized;
+    }
+  } catch {
+    // Fall through to synthetic default without mutating localStorage
+  }
+  const current = readProgress();
+  return makeDefaultVault(current.profileName);
+}
+
+export function createChildProfile(name: string): {
+  vault: ProfileVaultState;
+  profile: ChildProfileMeta;
+  progress: StudentProgress;
+} {
+  const vault = ensureInitializedVault();
+  const current = readProgress();
+  const now = new Date().toISOString();
+  const id = `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const cleanName = name.trim().slice(0, 40);
+  const profile: ChildProfileMeta = { id, name: cleanName, createdAt: now, updatedAt: now };
+
+  const freshProgress: StudentProgress = {
+    ...cloneDefaultProgress(),
+    lang: current.lang,
+    theme: current.theme,
+    profileName: cleanName,
+  };
+
+  const nextVault: ProfileVaultState = {
+    ...vault,
+    activeProfileId: id,
+    profiles: [...vault.profiles, profile],
+  };
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(getProfileStorageKey(vault.activeProfileId), JSON.stringify(current));
+      window.localStorage.setItem(getProfileStorageKey(id), JSON.stringify(freshProgress));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(freshProgress));
+      window.localStorage.setItem(THEME_KEY, freshProgress.theme);
+      persistVault(nextVault);
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }
+
+  return { vault: nextVault, profile, progress: freshProgress };
+}
+
+export function switchChildProfile(profileId: string): {
+  vault: ProfileVaultState;
+  progress: StudentProgress;
+} | null {
+  if (!isValidProfileId(profileId)) return null;
+  const vault = ensureInitializedVault();
+  const target = vault.profiles.find((p) => p.id === profileId);
+  if (!target) return null;
+
+  const current = readProgress();
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(getProfileStorageKey(vault.activeProfileId), JSON.stringify(current));
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }
+
+  const loaded = profileId === vault.activeProfileId ? current : readProfileData(profileId);
+  if (!loaded.profileName && target.name) {
+    loaded.profileName = target.name;
+  }
+
+  const now = new Date().toISOString();
+  const nextVault: ProfileVaultState = {
+    ...vault,
+    activeProfileId: profileId,
+    profiles: vault.profiles.map((p) => (p.id === profileId ? { ...p, updatedAt: now } : p)),
+  };
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(getProfileStorageKey(profileId), JSON.stringify(loaded));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+      window.localStorage.setItem(THEME_KEY, loaded.theme);
+      persistVault(nextVault);
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }
+  applyThemeToDocument(loaded.theme);
+
+  return { vault: nextVault, progress: loaded };
+}
+
+export function renameChildProfile(profileId: string, name: string): ProfileVaultState {
+  const vault = ensureInitializedVault();
+  const cleanName = name.trim().slice(0, 40);
+  const now = new Date().toISOString();
+  const nextVault: ProfileVaultState = {
+    ...vault,
+    profiles: vault.profiles.map((p) =>
+      p.id === profileId ? { ...p, name: cleanName, updatedAt: now } : p
+    ),
+  };
+  persistVault(nextVault);
+
+  if (typeof window !== 'undefined' && window.localStorage && isValidProfileId(profileId)) {
+    try {
+      if (profileId === vault.activeProfileId) {
+        const current = readProgress();
+        const updated = { ...current, profileName: cleanName };
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+        window.localStorage.setItem(getProfileStorageKey(profileId), JSON.stringify(updated));
+      } else {
+        const raw = window.localStorage.getItem(getProfileStorageKey(profileId));
+        if (raw) {
+          const other = sanitizeProgress(JSON.parse(raw));
+          other.profileName = cleanName;
+          window.localStorage.setItem(getProfileStorageKey(profileId), JSON.stringify(other));
+        }
+      }
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }
+
+  return nextVault;
+}
+
+export function deleteChildProfile(profileId: string): {
+  vault: ProfileVaultState;
+  progress: StudentProgress;
+} | null {
+  if (!isValidProfileId(profileId)) return null;
+  const vault = ensureInitializedVault();
+  if (vault.profiles.length <= 1) return null;
+  if (!vault.profiles.some((p) => p.id === profileId)) return null;
+
+  const remaining = vault.profiles.filter((p) => p.id !== profileId);
+  const nextActiveId =
+    vault.activeProfileId === profileId ? remaining[0]!.id : vault.activeProfileId;
+  const nextVault: ProfileVaultState = {
+    ...vault,
+    activeProfileId: nextActiveId,
+    profiles: remaining,
+  };
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.removeItem(getProfileStorageKey(profileId));
+    } catch {
+      // Ignore storage errors cleanly
+    }
+  }
+
+  const nextProgress =
+    vault.activeProfileId === profileId ? readProfileData(nextActiveId) : readProgress();
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextProgress));
+      window.localStorage.setItem(THEME_KEY, nextProgress.theme);
+      persistVault(nextVault);
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }
+  applyThemeToDocument(nextProgress.theme);
+
+  return { vault: nextVault, progress: nextProgress };
+}
+
+// Synchronous pure-JS SHA-256 (FIPS 180-4) so PIN hashing works in both browser & jsdom with zero deps.
+const SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+function rotr(x: number, n: number): number {
+  return (x >>> n) | (x << (32 - n));
+}
+
+function utf8Bytes(str: string): number[] {
+  if (typeof TextEncoder !== 'undefined') {
+    return Array.from(new TextEncoder().encode(str));
+  }
+  const encoded = unescape(encodeURIComponent(str));
+  const bytes: number[] = [];
+  for (let i = 0; i < encoded.length; i += 1) {
+    bytes.push(encoded.charCodeAt(i));
+  }
+  return bytes;
+}
+
+function sha256Hex(input: string): string {
+  const bytes = utf8Bytes(input);
+  const bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) {
+    bytes.push(0);
+  }
+  const hi = Math.floor(bitLen / 0x100000000);
+  const lo = bitLen >>> 0;
+  bytes.push(
+    (hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff,
+    (lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff
+  );
+
+  let h0 = 0x6a09e667;
+  let h1 = 0xbb67ae85;
+  let h2 = 0x3c6ef372;
+  let h3 = 0xa54ff53a;
+  let h4 = 0x510e527f;
+  let h5 = 0x9b05688c;
+  let h6 = 0x1f83d9ab;
+  let h7 = 0x5be0cd19;
+  const w = new Array<number>(64);
+
+  for (let i = 0; i < bytes.length; i += 64) {
+    for (let j = 0; j < 16; j += 1) {
+      const k = i + j * 4;
+      w[j] = ((bytes[k]! << 24) | (bytes[k + 1]! << 16) | (bytes[k + 2]! << 8) | bytes[k + 3]!) >>> 0;
+    }
+    for (let j = 16; j < 64; j += 1) {
+      const s0 = rotr(w[j - 15]!, 7) ^ rotr(w[j - 15]!, 18) ^ (w[j - 15]! >>> 3);
+      const s1 = rotr(w[j - 2]!, 17) ^ rotr(w[j - 2]!, 19) ^ (w[j - 2]! >>> 10);
+      w[j] = (w[j - 16]! + s0 + w[j - 7]! + s1) >>> 0;
+    }
+
+    let a = h0;
+    let b = h1;
+    let c = h2;
+    let d = h3;
+    let e = h4;
+    let f = h5;
+    let g = h6;
+    let h = h7;
+
+    for (let j = 0; j < 64; j += 1) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + SHA256_K[j]! + w[j]!) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+
+    h0 = (h0 + a) >>> 0;
+    h1 = (h1 + b) >>> 0;
+    h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0;
+    h5 = (h5 + f) >>> 0;
+    h6 = (h6 + g) >>> 0;
+    h7 = (h7 + h) >>> 0;
+  }
+
+  return [h0, h1, h2, h3, h4, h5, h6, h7]
+    .map((val) => val.toString(16).padStart(8, '0'))
+    .join('');
+}
+
+export function hashParentPin(pin: string): string {
+  return sha256Hex(`${PIN_SALT}${pin.trim()}`);
+}
+
+export function hasParentPin(): boolean {
+  return Boolean(readProfileVault().parentPinHash);
+}
+
+export function setParentPinHash(pin: string): string | null {
+  const trimmed = pin.trim();
+  const vault = ensureInitializedVault();
+  const nextHash = trimmed.length > 0 ? hashParentPin(trimmed) : null;
+  const nextVault: ProfileVaultState = {
+    ...vault,
+    parentPinHash: nextHash,
+  };
+  persistVault(nextVault);
+  return nextHash;
+}
+
+export function verifyParentPin(pin: string): boolean {
+  const stored = readProfileVault().parentPinHash;
+  if (!stored) return false;
+  const candidate = hashParentPin(pin);
+  if (candidate.length !== stored.length) return false;
+  let diff = 0;
+  for (let i = 0; i < stored.length; i += 1) {
+    diff |= stored.charCodeAt(i) ^ candidate.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 export function clearStoredProgress(keepPreferences = true): StudentProgress {

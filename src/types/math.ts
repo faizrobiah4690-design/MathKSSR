@@ -117,6 +117,7 @@ export interface QuizQuestion {
   correctIndex: number;
   explanation: BilingualText;
   steps?: BilingualText[];
+  visual?: QuestVisualSpec;
 }
 
 export interface ChapterData {
@@ -144,6 +145,11 @@ export interface GlossaryTerm {
   example?: string;
   strandId: StrandId;
   years: YearLevel[];
+  workedExample?: {
+    problem: BilingualText;
+    steps: BilingualText[];
+    visual?: QuestVisualSpec;
+  };
 }
 
 export interface FormulaEntry {
@@ -153,6 +159,11 @@ export interface FormulaEntry {
   explanation: BilingualText;
   strandId: StrandId;
   years: YearLevel[];
+  workedExample?: {
+    problem: BilingualText;
+    steps: BilingualText[];
+    visual?: QuestVisualSpec;
+  };
 }
 
 export interface UasaMarkingStep {
@@ -231,6 +242,7 @@ export interface UasaResultRecord {
   mode?: UasaMode;
   methodMarksEarned?: number;
   answerMarksEarned?: number;
+  answeredCount?: number;
 }
 
 export type WorldId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -280,6 +292,7 @@ export interface ArcadeGameMeta {
   linkedLabId?: LabId;
   skillIds?: SkillId[];
   targetYears?: YearLevel[];
+  isTimedOptional?: boolean;
 }
 
 export type QuestVisualSpec =
@@ -590,10 +603,25 @@ export interface SkillAttemptInput {
   now?: Date;
 }
 
+export interface ChildProfileMeta {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProfileVaultState {
+  activeProfileId: string;
+  profiles: ChildProfileMeta[];
+  parentPinHash: string | null;
+}
+
 export interface StudentProgress {
   lang: Lang;
   theme: Theme;
   selectedYear: YearLevel;
+  yearChosen?: boolean;
+  lastExportAt?: string | null;
   completedNotes: string[];
   masteredFlashcards: string[];
   quizScores: Record<string, QuizScoreRecord>;
