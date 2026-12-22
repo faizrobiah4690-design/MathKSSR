@@ -2,7 +2,7 @@ import React from 'react';
 import type { LazimLayout, MathToken } from '../types/math';
 
 const TOKEN_PATTERN =
-  /(mixed\([^,()]+,[^,()]+,[^,()]+\)|frac\([^,()]+,[^,()]+\)|lazim\([^,()]+,[^,()]+,[^,()]+(?:,[^,()]+){0,2}\)|[A-Za-z0-9\u00B0)]+\^(?:\{[^}]+\}|[0-9A-Za-z-]+))/g;
+  /(mixed\([^,()]+,[^,()]+,[^,()]+\)|frac\([^,()]+,[^,()]+\)|lazim\([^,()]+,[^,()]+,[^,()]+(?:,[^,()]+){0,2}\)|(?<![A-Za-z0-9\u00B0)])[A-Za-z0-9\u00B0)]+\^(?:\{[^}]+\}|[0-9A-Za-z-]+))/g;
 
 function normalizeMathText(raw: string): string {
   return raw

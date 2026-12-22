@@ -733,44 +733,120 @@ function BaseTenBoard({
     setRegrouped(false);
   }, [questionKey, value, secondValue]);
 
+  const getClusterWidth = (num: number): number => {
+    const safeNum = Math.max(0, Math.floor(num));
+    const hundreds = Math.floor(safeNum / 100);
+    const visualHundreds = Math.min(6, hundreds);
+    const extraHundreds = hundreds - visualHundreds;
+    const tens = Math.floor((safeNum % 100) / 10);
+    const ones = safeNum % 10;
+    const flatStep = 56;
+    const hundredsWidth =
+      visualHundreds > 0 ? visualHundreds * flatStep + (extraHundreds > 0 ? 28 : 0) + 10 : 0;
+    const tensWidth = Math.max(1, tens) * 15 + 8;
+    const onesCols = ones > 5 ? 2 : ones > 0 ? 1 : 0;
+    const onesWidth = onesCols * 14;
+    return hundredsWidth + tensWidth + onesWidth;
+  };
+
   const renderCluster = (num: number, startX: number, label: string, color: string) => {
-    const tens = Math.min(9, Math.floor(num / 10));
-    const ones = num % 10;
+    const safeNum = Math.max(0, Math.floor(num));
+    const hundreds = Math.floor(safeNum / 100);
+    const visualHundreds = Math.min(6, hundreds);
+    const extraHundreds = hundreds - visualHundreds;
+    const tens = Math.floor((safeNum % 100) / 10);
+    const ones = safeNum % 10;
+    const flatSize = 50;
+    const flatStep = 56;
+    const tensStartX =
+      visualHundreds > 0 ? visualHundreds * flatStep + (extraHundreds > 0 ? 28 : 0) + 10 : 0;
     return (
       <g transform={`translate(${startX}, 14)`}>
         <text x="0" y="10" fontSize="12" fontWeight="700" fill="var(--text-secondary)">
           {label}
         </text>
         <g transform="translate(0, 18)">
-          {Array.from({ length: tens }).map((_, i) => (
-            <rect
-              key={`t-${i}`}
-              x={i * 15}
-              y="0"
-              width="11"
-              height="68"
-              rx="3.5"
-              fill={color}
-              stroke="var(--bg-surface)"
-              strokeWidth="1"
-            />
-          ))}
-          <g transform={`translate(${Math.max(1, tens) * 15 + 8}, 0)`}>
-            {Array.from({ length: ones }).map((_, i) => {
-              const col = Math.floor(i / 5);
-              const row = i % 5;
-              return (
+          {Array.from({ length: visualHundreds }).map((_, i) => {
+            const fx = i * flatStep;
+            return (
+              <g key={`h-${i}`} transform={`translate(${fx}, 18)`}>
                 <rect
-                  key={`o-${i}`}
-                  x={col * 14}
-                  y={row * 14}
-                  width="11"
-                  height="11"
-                  rx="3"
-                  fill={hintLevel >= 1 && showRegroup ? 'var(--accent-amber)' : color}
+                  x="0"
+                  y="0"
+                  width={flatSize}
+                  height={flatSize}
+                  rx="4"
+                  fill={color}
+                  stroke="var(--bg-surface)"
+                  strokeWidth="1"
                 />
-              );
-            })}
+                {[10, 20, 30, 40].map((pos) => (
+                  <g key={`g-${pos}`}>
+                    <line
+                      x1={pos}
+                      y1="1"
+                      x2={pos}
+                      y2={flatSize - 1}
+                      stroke="var(--bg-surface)"
+                      strokeWidth="0.7"
+                      strokeOpacity="0.4"
+                    />
+                    <line
+                      x1="1"
+                      y1={pos}
+                      x2={flatSize - 1}
+                      y2={pos}
+                      stroke="var(--bg-surface)"
+                      strokeWidth="0.7"
+                      strokeOpacity="0.4"
+                    />
+                  </g>
+                ))}
+              </g>
+            );
+          })}
+          {extraHundreds > 0 && (
+            <text
+              x={visualHundreds * flatStep}
+              y="47"
+              fontSize="12"
+              fontWeight="800"
+              fill="var(--text-secondary)"
+            >
+              +{extraHundreds}
+            </text>
+          )}
+          <g transform={`translate(${tensStartX}, 0)`}>
+            {Array.from({ length: tens }).map((_, i) => (
+              <rect
+                key={`t-${i}`}
+                x={i * 15}
+                y="0"
+                width="11"
+                height="68"
+                rx="3.5"
+                fill={color}
+                stroke="var(--bg-surface)"
+                strokeWidth="1"
+              />
+            ))}
+            <g transform={`translate(${Math.max(1, tens) * 15 + 8}, 0)`}>
+              {Array.from({ length: ones }).map((_, i) => {
+                const col = Math.floor(i / 5);
+                const row = i % 5;
+                return (
+                  <rect
+                    key={`o-${i}`}
+                    x={col * 14}
+                    y={row * 14}
+                    width="11"
+                    height="11"
+                    rx="3"
+                    fill={hintLevel >= 1 && showRegroup ? 'var(--accent-amber)' : color}
+                  />
+                );
+              })}
+            </g>
           </g>
         </g>
       </g>
@@ -836,19 +912,28 @@ function BaseTenBoard({
     );
   }
 
+  const safeSingle = Math.max(0, Math.floor(value));
+  const singleHundreds = Math.floor(safeSingle / 100);
+  const singleTens = Math.floor((safeSingle % 100) / 10);
+  const singleOnes = safeSingle % 10;
+  const singleLabel =
+    singleHundreds > 0
+      ? lang === 'bm'
+        ? `${singleHundreds} ratus · ${singleTens} puluh · ${singleOnes} sa`
+        : `${singleHundreds} ${singleHundreds === 1 ? 'hundred' : 'hundreds'} · ${singleTens} ${singleTens === 1 ? 'ten' : 'tens'} · ${singleOnes} ${singleOnes === 1 ? 'one' : 'ones'}`
+      : lang === 'bm'
+        ? `${singleTens} puluh · ${singleOnes} sa`
+        : `${singleTens} tens · ${singleOnes} ones`;
+  const singleViewWidth = Math.max(320, getClusterWidth(safeSingle) + 48);
+
   return (
     <svg
-      viewBox="0 0 320 116"
-      className="mx-auto w-full max-w-sm"
+      viewBox={`0 0 ${singleViewWidth} 116`}
+      className="mx-auto w-full max-w-md"
       role="img"
       aria-label={lang === 'bm' ? `Blok asas sepuluh untuk ${value}` : `Base-10 blocks for ${value}`}
     >
-      {renderCluster(
-        value,
-        24,
-        lang === 'bm' ? `${Math.floor(value / 10)} puluh · ${value % 10} sa` : `${Math.floor(value / 10)} tens · ${value % 10} ones`,
-        'var(--brand-primary)'
-      )}
+      {renderCluster(value, 24, singleLabel, 'var(--brand-primary)')}
     </svg>
   );
 }

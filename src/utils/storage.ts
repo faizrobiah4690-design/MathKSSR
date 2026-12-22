@@ -34,7 +34,10 @@ export const DEFAULT_PROFILE_ID = 'default';
 export const BACKUP_SCHEMA = 'kiracerdas-backup-v1';
 const PIN_SALT = 'kiracerdas-parent-pin-v1:';
 const SAFE_PROFILE_ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
+const SAFE_GAME_ID_RE = /^[a-z0-9_-]{1,80}$/i;
 const MAX_IMPORT_BYTES = 512_000;
+const MAX_COMPLETED_IDS = 500;
+const MAX_ID_LENGTH = 80;
 const MAX_LEARNING_EVENTS = 300;
 const MAX_ACTIVE_DATES = 90;
 const MAX_ACTIVE_SESSIONS = 20;
@@ -434,7 +437,8 @@ function sanitizeDiagnosticResult(raw: unknown): DiagnosticResult | null {
     typeof raw.completedAt !== 'string' ||
     !isValidYear(raw.targetYear) ||
     !isValidWorldId(raw.recommendedWorld) ||
-    typeof raw.recommendedGameId !== 'string'
+    typeof raw.recommendedGameId !== 'string' ||
+    !SAFE_GAME_ID_RE.test(raw.recommendedGameId)
   ) {
     return null;
   }
@@ -516,10 +520,14 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
     yearChosen: Boolean(parsed.yearChosen || parsed.onboardingCompleted),
     lastExportAt: typeof parsed.lastExportAt === 'string' ? parsed.lastExportAt : null,
     completedNotes: Array.isArray(parsed.completedNotes)
-      ? parsed.completedNotes.filter((id): id is string => typeof id === 'string')
+      ? parsed.completedNotes
+          .filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID_LENGTH)
+          .slice(0, MAX_COMPLETED_IDS)
       : [],
     masteredFlashcards: Array.isArray(parsed.masteredFlashcards)
-      ? parsed.masteredFlashcards.filter((id): id is string => typeof id === 'string')
+      ? parsed.masteredFlashcards
+          .filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID_LENGTH)
+          .slice(0, MAX_COMPLETED_IDS)
       : [],
     quizScores: (() => {
       const clean: Record<string, QuizScoreRecord> = {};
@@ -1233,7 +1241,7 @@ export function importProgressJson(
   if (typeof raw !== 'string' || raw.length === 0) {
     return { ok: false, error: 'Fail kosong / Empty file.' };
   }
-  if (raw.length > MAX_IMPORT_BYTES) {
+  if (new TextEncoder().encode(raw).length > MAX_IMPORT_BYTES) {
     return { ok: false, error: 'Fail terlalu besar (>512KB) / File too large (>512KB).' };
   }
 

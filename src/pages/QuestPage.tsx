@@ -1368,7 +1368,7 @@ export function QuestPage({
             <span
               className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-extrabold tabular-nums ${
                 activeTab === 'arcade'
-                  ? 'bg-[var(--bg-surface)]/20 text-[var(--bg-surface)]'
+                  ? 'bg-[var(--bg-surface)] text-[var(--brand-strong)]'
                   : 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
               }`}
             >
@@ -1824,7 +1824,7 @@ export function QuestPage({
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
                       active
-                        ? 'bg-[var(--bg-surface)]/20 text-[var(--bg-surface)]'
+                        ? 'bg-[var(--bg-surface)] text-[var(--brand-strong)]'
                         : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
                     }`}
                   >

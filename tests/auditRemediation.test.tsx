@@ -120,7 +120,7 @@ describe('P0 #2 — Diagnostic Guiding Feedback & Mid-Way Close Guard', () => {
     render(wrapApp(createElement(PlacementModal, { onClose, onStartWorld })));
 
     // Pick Year 3 (not pre-selected)
-    const startBtn = screen.getByRole('button', { name: /Mula Diagnostic 5 Minit|Start 5-Min Diagnostic/i });
+    const startBtn = screen.getByRole('button', { name: /Mula Ujian Diagnostik 5 Minit|Start 5-Min Diagnostic/i });
     expect(startBtn).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /Tahun\s*3|Year\s*3/i }));
     expect(startBtn).toBeEnabled();

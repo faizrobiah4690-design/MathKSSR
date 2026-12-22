@@ -442,7 +442,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       heroTitle: 'Bantu anak bina asas Matematik KSSR Tahun 1–6, langkah demi langkah.',
       heroSubtitle:
         'Latihan visual dwibahasa (BM & EN) dengan nota bergambar, 8 makmal interaktif, dan 42 permainan penguasaan — tenang secara lalai mengikut rentak anak dengan cabaran bermasa pilihan.',
-      startLearning: 'Mula Diagnostic 5 Minit',
+      startLearning: 'Mula Ujian Diagnostik 5 Minit',
       questBannerTitle: 'Perlukan Latihan Asas yang Lebih Tenang? Cuba Kembara Game!',
       questBannerSubtitle:
         'Belajar langkah demi langkah dari Asas Mengira 1–10 (Pulau Permulaan) hingga Tahun 6 dengan bantuan visual & tanpa tekanan.',
@@ -639,8 +639,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       soundOff: 'Bunyi Senyap',
       unlockAllLabel: 'Buka Semua Tahap (Mod Guru/Ibu Bapa)',
       unlockAllHint: 'Benarkan murid melompat ke mana-mana dunia tanpa perlu habiskan tahap awal.',
-      placementTrigger: 'Diagnostic 5 Minit (Cari Laluan Anak)',
-      placementTitle: 'Diagnostic Adaptif 5 Minit (12–15 Soalan)',
+      placementTrigger: 'Ujian Diagnostik 5 Minit (Cari Laluan Anak)',
+      placementTitle: 'Ujian Diagnostik Adaptif 5 Minit (12–15 Soalan)',
       placementSubtitle:
         'Jawab soalan bergambar dengan tenang. Tiada markah gagal — kami bina Peta Skill dan cadangkan misi pertama paling sesuai untuk kamu!',
       placementQuestionLabel: 'Soalan Diagnostik',
@@ -1108,7 +1108,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       unlockAllLabel: 'Unlock All Stages (Parent/Teacher Mode)',
       unlockAllHint: 'Allow learners to jump directly into any world without clearing earlier stages.',
       placementTrigger: '5-Min Diagnostic (Find Your Path)',
-      placementTitle: 'Adaptive 5-Minute Diagnostic (12–15 Questions)',
+      placementTitle: 'Adaptive 5-Min Diagnostic (12–15 Questions)',
       placementSubtitle:
         'Answer calm visual questions at your own pace. There is no failing score — we map your strengths and recommend your best first mission!',
       placementQuestionLabel: 'Diagnostic Check',

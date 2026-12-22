@@ -51,12 +51,19 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
   const [pendingNextItem, setPendingNextItem] = useState<DiagnosticItem | null>(null);
   const [pendingHistory, setPendingHistory] = useState<DiagnosticAnswerEntry[] | null>(null);
   const questionStartRef = useRef<number>(Date.now());
+  const feedbackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (step === 'active' && currentItem && !itemFeedback) {
       questionStartRef.current = Date.now();
     }
   }, [step, currentItem, itemFeedback]);
+
+  useEffect(() => {
+    if (itemFeedback) {
+      feedbackRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [itemFeedback]);
 
   const handleBegin = useCallback(() => {
     if (targetYear === null) return;
@@ -255,7 +262,7 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Compass className="h-4 w-4" />
-                <span>{isBm ? 'Mula Diagnostic 5 Minit' : 'Start 5-Min Diagnostic'}</span>
+                <span>{isBm ? 'Mula Ujian Diagnostik 5 Minit' : 'Start 5-Min Diagnostic'}</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
@@ -310,40 +317,9 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
               <SpeakButton text={pickText(currentItem.prompt, lang)} lang={lang} />
             </div>
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {currentItem.options.map((opt, optIdx) => {
-                const isSelected = itemFeedback?.selectedIndex === optIdx;
-                const isCorrectOpt = optIdx === currentItem.correctIndex;
-                let cls =
-                  'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]';
-                if (itemFeedback) {
-                  if (isCorrectOpt) {
-                    cls =
-                      'border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]';
-                  } else if (isSelected && !itemFeedback.isCorrect) {
-                    cls =
-                      'border-2 border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]';
-                  } else {
-                    cls =
-                      'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] opacity-70';
-                  }
-                }
-                return (
-                  <button
-                    key={`${currentItem.id}-${optIdx}`}
-                    type="button"
-                    disabled={Boolean(itemFeedback)}
-                    onClick={() => handleAnswer(optIdx)}
-                    className={`min-h-[48px] rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors disabled:cursor-default ${cls}`}
-                  >
-                    <MathExpr expr={pickText(opt, lang)} />
-                  </button>
-                );
-              })}
-            </div>
-
             {itemFeedback && (
               <div
+                ref={feedbackRef}
                 role="status"
                 aria-live="polite"
                 className={`rounded-2xl border p-4 space-y-3 ${
@@ -401,6 +377,38 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
               </div>
             )}
 
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {currentItem.options.map((opt, optIdx) => {
+                const isSelected = itemFeedback?.selectedIndex === optIdx;
+                const isCorrectOpt = optIdx === currentItem.correctIndex;
+                let cls =
+                  'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]';
+                if (itemFeedback) {
+                  if (isCorrectOpt) {
+                    cls =
+                      'border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]';
+                  } else if (isSelected && !itemFeedback.isCorrect) {
+                    cls =
+                      'border-2 border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]';
+                  } else {
+                    cls =
+                      'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] opacity-70';
+                  }
+                }
+                return (
+                  <button
+                    key={`${currentItem.id}-${optIdx}`}
+                    type="button"
+                    disabled={Boolean(itemFeedback)}
+                    onClick={() => handleAnswer(optIdx)}
+                    className={`min-h-[48px] rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors disabled:cursor-default ${cls}`}
+                  >
+                    <MathExpr expr={pickText(opt, lang)} />
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="pt-1 text-center">
               <button
                 type="button"
@@ -435,7 +443,7 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
             {diagnosticResult.outcomes.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-[var(--text-primary)]">
-                  <span>{isBm ? 'Peta Skill Diagnostic' : 'Diagnostic Skill Map'}</span>
+                  <span>{isBm ? 'Peta Skill Diagnostik' : 'Diagnostic Skill Map'}</span>
                   <span className="font-semibold text-[var(--text-secondary)]">
                     {isBm
                       ? '🟢 Kukuh · 🟡 Sedang bina · 🔴 Perlu latih'

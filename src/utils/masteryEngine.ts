@@ -276,7 +276,7 @@ export function getNextRecommendedAction(
   if (!progress.diagnosticResult || progress.diagnosticResult.outcomes.length === 0) {
     return {
       kind: 'diagnostic',
-      title: { bm: 'Mula Ujian Diagnostik 3 Minit', en: 'Start 3-Minute Diagnostic Check' },
+      title: { bm: 'Mula Ujian Diagnostik 5 Minit', en: 'Start 5-Min Diagnostic' },
       reason: {
         bm: 'Kenal pasti kekuatan dan topik permulaan paling sesuai tanpa tekanan.',
         en: 'Discover strengths and the best starting point with zero pressure.',

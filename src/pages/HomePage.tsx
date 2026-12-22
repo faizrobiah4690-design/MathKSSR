@@ -180,7 +180,7 @@ export function HomePage() {
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-extrabold text-[var(--bg-canvas)] shadow-md hover:bg-[var(--brand-strong)] transition-colors"
               >
                 <Compass className="h-4 w-4 shrink-0" />
-                <span>{isBm ? 'Mula Diagnostic 5 Minit' : 'Start 5-Min Diagnostic'}</span>
+                <span>{isBm ? 'Mula Ujian Diagnostik 5 Minit' : 'Start 5-Min Diagnostic'}</span>
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
 
