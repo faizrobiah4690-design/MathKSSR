@@ -123,7 +123,17 @@ function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
 }
 
 export function HomePage() {
-  const { lang, selectedYear, yearChosen, setSelectedYear, completeOnboarding, progress, t } = useApp();
+  const {
+    lang,
+    selectedYear,
+    yearChosen,
+    setSelectedYear,
+    completeOnboarding,
+    resetAllProgress,
+    dismissLegacyNotice,
+    progress,
+    t,
+  } = useApp();
   const isBm = lang === 'bm';
   const [diagnosticOpen, setDiagnosticOpen] = useState(false);
 
@@ -229,6 +239,41 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Legacy Browser Ghost-Data Notice Banner */}
+      {progress.legacyNoticePending && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div
+            role="status"
+            className="min-w-0 rounded-2xl border-2 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-5 space-y-3"
+          >
+            <div className="flex items-start gap-2.5">
+              <Info className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-amber)]" />
+              <p className="min-w-0 text-sm font-semibold leading-relaxed text-[var(--text-primary)]">
+                {isBm
+                  ? 'Rekod daripada versi lama dikesan. Kami telah membersihkan rekod UASA kosong dan mengira semula status kemahiran. Jika kemajuan lama ini bukan aktiviti sebenar anak anda, set semula supaya bermula bersih (0 XP).'
+                  : "Progress from an earlier version was detected. We removed empty UASA records and recalculated skill mastery. If these older numbers aren't your child's real activity, reset cleanly to start at 0 XP."}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={resetAllProgress}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--danger)] px-4 py-2 text-xs font-extrabold text-[var(--bg-canvas)] hover:opacity-90 transition-opacity"
+              >
+                {isBm ? 'Set Semula & Mula Bersih (0 XP)' : 'Reset Cleanly (0 XP)'}
+              </button>
+              <button
+                type="button"
+                onClick={dismissLegacyNotice}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+              >
+                {isBm ? 'Kekalkan Rekod Ini' : 'Keep These Records'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* First-Visit Non-Blocking Year Picker Strip */}
       {!yearChosen && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -248,7 +293,7 @@ export function HomePage() {
                 {isBm ? 'Boleh ditukar bila-bila masa' : 'Change anytime'}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+            <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 sm:grid-cols-[repeat(6,minmax(0,1fr))]">
               {YEARS.map((yr) => (
                 <button
                   key={yr}
@@ -357,7 +402,7 @@ export function HomePage() {
       {/* Tahun 1–6 Quick Selector & 8-Chapter Grid */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+          <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
               {t.home.yearPickerTitle}
             </h2>
@@ -365,9 +410,12 @@ export function HomePage() {
               {t.home.yearPickerSubtitle}
             </p>
           </div>
-          <div className="tabular-nums text-sm font-semibold text-[var(--brand-strong)]">
-            {t.controls.yearPrefix} {selectedYear}: {completedCount}/{yearChapters.length}{' '}
-            {t.home.chaptersCompletedOf}
+          <div className="min-w-0 tabular-nums text-sm font-semibold text-[var(--brand-strong)]">
+            {yearChosen
+              ? `${t.controls.yearPrefix} ${selectedYear}: ${completedCount}/${yearChapters.length} ${t.home.chaptersCompletedOf}`
+              : isBm
+                ? 'Belum pilih tahun — pilih Tahun 1–6 untuk lihat 8 bab'
+                : 'No year chosen yet — pick Year 1–6 to browse 8 chapters'}
           </div>
         </div>
 
@@ -378,7 +426,7 @@ export function HomePage() {
           className="mt-5 flex flex-wrap gap-2"
         >
           {YEARS.map((yr) => {
-            const active = yr === selectedYear;
+            const active = yearChosen && yr === selectedYear;
             const label = `${t.controls.yearPrefix} ${yr}`;
             return (
               <button
@@ -399,55 +447,85 @@ export function HomePage() {
           })}
         </div>
 
-        {/* 8-Chapter Grid */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {yearChapters.map((ch, idx) => {
-            const done = progress.completedNotes.includes(ch.id);
-            const quizRec = progress.quizScores[ch.id];
-            const bestPct = quizRec
-              ? Math.round((quizRec.bestScore / Math.max(1, quizRec.totalQuestions)) * 100)
-              : null;
+        {/* Prompt card before year selection OR 8-Chapter Grid */}
+        {!yearChosen ? (
+          <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
+            <div className="min-w-0 space-y-1">
+              <h3 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                {isBm ? 'Pilih Tahun 1–6 untuk Mula Membaca 8 Bab' : 'Choose Year 1–6 to Browse 8 Chapters'}
+              </h3>
+              <p className="text-sm text-[var(--text-secondary)]">
+                {isBm
+                  ? 'Kami tidak menetapkan mana-mana tahun secara automatik. Pilih tahun anak anda supaya senarai bab tepat mengikut tahapnya.'
+                  : "We don't pre-select a default year. Pick your child's year to view the right 8 chapters."}
+              </p>
+            </div>
+            <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 sm:grid-cols-[repeat(6,minmax(0,1fr))]">
+              {YEARS.map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => setSelectedYear(yr)}
+                  className="flex min-h-[48px] min-w-0 flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
+                >
+                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                    {t.controls.yearPrefix}
+                  </span>
+                  <span className="font-display text-base leading-tight">{yr}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {yearChapters.map((ch, idx) => {
+              const done = progress.completedNotes.includes(ch.id);
+              const quizRec = progress.quizScores[ch.id];
+              const bestPct = quizRec
+                ? Math.round((quizRec.bestScore / Math.max(1, quizRec.totalQuestions)) * 100)
+                : null;
 
-            return (
-              <a
-                key={ch.id}
-                href={`#/chapter/${ch.id}`}
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-all hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-[var(--brand-soft)] px-2 py-0.5 text-xs font-bold text-[var(--brand-strong)] tabular-nums">
-                      {t.curriculum.chapterPrefix} {idx + 1}
-                    </span>
-                    {done && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-strong)]">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {t.curriculum.completedBadge}
+              return (
+                <a
+                  key={ch.id}
+                  href={`#/chapter/${ch.id}`}
+                  className="group flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-[border-color,box-shadow] hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-[var(--brand-soft)] px-2 py-0.5 text-xs font-bold text-[var(--brand-strong)] tabular-nums">
+                        {t.curriculum.chapterPrefix} {idx + 1}
                       </span>
-                    )}
+                      {done && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-strong)]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {t.curriculum.completedBadge}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="font-display text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-strong)] transition-colors">
+                      <MathExpr expr={pickText(ch.title, lang)} />
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-2">
+                      <MathExpr expr={pickText(ch.subtitle, lang)} />
+                    </p>
                   </div>
 
-                  <h3 className="font-display text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-strong)] transition-colors">
-                    <MathExpr expr={pickText(ch.title, lang)} />
-                  </h3>
-                  <p className="text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-2">
-                    <MathExpr expr={pickText(ch.subtitle, lang)} />
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)] tabular-nums">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {isBm ? `Anggaran ~${ch.estimatedMinutes} ${t.curriculum.minutesUnit}` : `Est. ~${ch.estimatedMinutes} ${t.curriculum.minutesUnit}`}
-                  </span>
-                  <span className="font-semibold text-[var(--brand-strong)]">
-                    {bestPct !== null ? `${bestPct}%` : t.home.openChapter}
-                  </span>
-                </div>
-              </a>
-            );
-          })}
-        </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)] tabular-nums">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" />
+                      {isBm ? `Anggaran ~${ch.estimatedMinutes} ${t.curriculum.minutesUnit}` : `Est. ~${ch.estimatedMinutes} ${t.curriculum.minutesUnit}`}
+                    </span>
+                    <span className="font-semibold text-[var(--brand-strong)]">
+                      {bestPct !== null ? `${bestPct}%` : t.home.openChapter}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Interactive Labs Preview Grid */}
@@ -475,7 +553,7 @@ export function HomePage() {
             <a
               key={lab.id}
               href={`#/labs/${lab.id}`}
-              className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-all hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
+              className="group flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-[border-color,box-shadow] hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">

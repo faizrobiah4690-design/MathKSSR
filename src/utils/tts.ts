@@ -45,10 +45,68 @@ export function isTtsSupported(): boolean {
   );
 }
 
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesListenerAttached = false;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+let pendingSpeakTimer: ReturnType<typeof setTimeout> | null = null;
+let utteranceSeq = 0;
+
+function refreshVoiceCache(): SpeechSynthesisVoice[] {
+  if (!isTtsSupported()) return cachedVoices;
+  try {
+    const voices = window.speechSynthesis.getVoices();
+    if (voices && voices.length > 0) {
+      cachedVoices = voices;
+    }
+  } catch {
+    // Ignore synthesis voice lookup errors
+  }
+  return cachedVoices;
+}
+
+function ensureVoicesInitialized(): void {
+  if (!isTtsSupported()) return;
+  refreshVoiceCache();
+  if (voicesListenerAttached) return;
+  try {
+    const synth = window.speechSynthesis;
+    if (typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', () => {
+        refreshVoiceCache();
+      });
+      voicesListenerAttached = true;
+    } else if ('onvoiceschanged' in synth) {
+      const prevHandler = synth.onvoiceschanged;
+      synth.onvoiceschanged = function handleVoicesChanged(ev) {
+        refreshVoiceCache();
+        if (typeof prevHandler === 'function') {
+          prevHandler.call(this, ev);
+        }
+      };
+      voicesListenerAttached = true;
+    }
+  } catch {
+    // Gracefully ignore listener errors
+  }
+}
+
 export function stopSpeech(): void {
+  utteranceSeq += 1;
+  if (pendingSpeakTimer !== null) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+  if (activeUtterance) {
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
   if (!isTtsSupported()) return;
   try {
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+    }
   } catch {
     // Gracefully ignore synthesis errors
   }
@@ -56,7 +114,7 @@ export function stopSpeech(): void {
 
 function pickPreferredVoice(lang: Lang): SpeechSynthesisVoice | null {
   try {
-    const voices = window.speechSynthesis.getVoices();
+    const voices = refreshVoiceCache();
     if (!voices || voices.length === 0) return null;
     const prefs =
       lang === 'bm'
@@ -74,30 +132,111 @@ function pickPreferredVoice(lang: Lang): SpeechSynthesisVoice | null {
   }
 }
 
-export function speakText(text: string, lang: Lang, onEnd?: () => void): boolean {
-  if (!isTtsSupported()) return false;
+export function speakText(
+  text: string,
+  lang: Lang,
+  onEnd?: () => void,
+  onError?: (reason: string) => void
+): boolean {
+  if (!isTtsSupported()) {
+    onError?.('unsupported');
+    return false;
+  }
   const spoken = formatMathForSpeech(text, lang);
   if (!spoken) return false;
 
+  ensureVoicesInitialized();
+
+  const currentSeq = ++utteranceSeq;
+  if (pendingSpeakTimer !== null) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+
   try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(spoken);
-    utterance.rate = 0.92;
-    utterance.lang = lang === 'bm' ? 'ms-MY' : 'en-MY';
-    const voice = pickPreferredVoice(lang);
-    if (voice) {
-      utterance.voice = voice;
+    const synth = window.speechSynthesis;
+    const wasBusy = Boolean(synth.speaking || synth.pending);
+
+    const dispatch = () => {
+      if (currentSeq !== utteranceSeq) return;
+      try {
+        if (synth.paused) {
+          synth.resume();
+        }
+        const utterance = new SpeechSynthesisUtterance(spoken);
+        utterance.rate = 0.92;
+        utterance.lang = lang === 'bm' ? 'ms-MY' : 'en-MY';
+        const voice = pickPreferredVoice(lang);
+        if (voice) {
+          utterance.voice = voice;
+        }
+        // Hold a module-level reference so Chromium GC cannot drop the utterance mid-speech
+        activeUtterance = utterance;
+
+        utterance.onend = () => {
+          if (currentSeq !== utteranceSeq) return;
+          if (activeUtterance) {
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
+          onEnd?.();
+        };
+        utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
+          if (currentSeq !== utteranceSeq) return;
+          if (activeUtterance) {
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
+          const reason = typeof event?.error === 'string' ? event.error : 'synthesis-error';
+          if (reason !== 'canceled' && reason !== 'interrupted') {
+            onError?.(reason);
+          }
+          onEnd?.();
+        };
+        synth.speak(utterance);
+      } catch (err) {
+        if (currentSeq !== utteranceSeq) return;
+        if (activeUtterance) {
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
+        onError?.(err instanceof Error ? err.message : 'synthesis-error');
+        onEnd?.();
+      }
+    };
+
+    if (wasBusy) {
+      if (activeUtterance) {
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
+      synth.cancel();
+      pendingSpeakTimer = setTimeout(() => {
+        pendingSpeakTimer = null;
+        dispatch();
+      }, 0);
+    } else {
+      dispatch();
     }
-    utterance.onend = () => {
-      onEnd?.();
-    };
-    utterance.onerror = () => {
-      onEnd?.();
-    };
-    window.speechSynthesis.speak(utterance);
+
     return true;
-  } catch {
+  } catch (err) {
+    if (activeUtterance) {
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
+    onError?.(err instanceof Error ? err.message : 'synthesis-error');
     onEnd?.();
     return false;
   }
+}
+
+// Warm up voices eagerly in supported browser environments
+if (isTtsSupported()) {
+  ensureVoicesInitialized();
 }

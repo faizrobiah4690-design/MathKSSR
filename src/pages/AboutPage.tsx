@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Download,
+  ExternalLink,
   GraduationCap,
   HelpCircle,
   HeartHandshake,
@@ -26,6 +27,74 @@ const FEEDBACK_CATEGORIES: { id: FeedbackCategory; bm: string; en: string }[] = 
   { id: 'bug', bm: 'Masalah Paparan/Pepijat', en: 'Display / Bug Issue' },
 ];
 
+const FEEDBACK_EMAIL = 'maklumbalas@kiracerdas.my';
+const MAX_MAILTO_URI_LENGTH = 1790;
+
+function encodeMailtoValue(value: string): string {
+  // RFC 6068 requires CRLF (%0D%0A) line breaks inside mailto URIs
+  const normalized = value.replace(/\r\n|\r|\n/g, '\r\n');
+  return encodeURIComponent(normalized);
+}
+
+function truncateToEncodedLength(text: string, maxEncodedLen: number): string {
+  const encoded = encodeMailtoValue(text);
+  if (encoded.length <= maxEncodedLen) return text;
+  const suffix = '...';
+  const suffixLen = encodeMailtoValue(suffix).length;
+  const target = Math.max(0, maxEncodedLen - suffixLen);
+  const chars = Array.from(text);
+  let lo = 0;
+  let hi = chars.length;
+  let best = '';
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const candidate = chars.slice(0, mid).join('');
+    if (encodeMailtoValue(candidate).length <= target) {
+      best = candidate;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return best.trimEnd() + suffix;
+}
+
+function buildFeedbackBody(
+  msg: string,
+  categoryLabel: string,
+  trimmedRef: string,
+  isBm: boolean
+): string {
+  const meta = [
+    `${isBm ? 'Kategori' : 'Category'}: ${categoryLabel}`,
+    `${isBm ? 'Halaman / Bab / Kod Permainan' : 'Page / Chapter / Game Code'}: ${trimmedRef || '-'}`,
+    `${isBm ? 'Bahasa' : 'Language'}: ${isBm ? 'BM' : 'EN'}`,
+  ];
+  return msg ? `${msg}\r\n\r\n${meta.join('\r\n')}` : meta.join('\r\n');
+}
+
+function buildCappedFeedbackHref(
+  basePrefix: string,
+  rawMsg: string,
+  categoryLabel: string,
+  trimmedRef: string,
+  isBm: boolean,
+  maxUriLen: number
+): string {
+  const fullBody = buildFeedbackBody(rawMsg, categoryLabel, trimmedRef, isBm);
+  const fullHref = `${basePrefix}${encodeMailtoValue(fullBody)}`;
+  if (fullHref.length <= maxUriLen) return fullHref;
+
+  const metaOnly = buildFeedbackBody('', categoryLabel, trimmedRef, isBm);
+  const overhead =
+    basePrefix.length +
+    encodeMailtoValue(`\r\n\r\n${metaOnly}`).length;
+  const msgBudget = Math.max(0, maxUriLen - overhead);
+  const cappedMsg = truncateToEncodedLength(rawMsg, msgBudget);
+  const cappedBody = buildFeedbackBody(cappedMsg, categoryLabel, trimmedRef, isBm);
+  return `${basePrefix}${encodeMailtoValue(cappedBody)}`;
+}
+
 export function AboutPage() {
   const { lang } = useApp();
   const isBm = lang === 'bm';
@@ -42,16 +111,49 @@ export function AboutPage() {
   const trimmedRef = refCode.trim();
   const trimmedMsg = message.trim();
 
-  const feedbackSubject = `[KiraCerdas] ${categoryLabel}${trimmedRef ? ` — ${trimmedRef}` : ''}`;
-  const feedbackBody = [
-    `${isBm ? 'Kategori' : 'Category'}: ${categoryLabel}`,
-    `${isBm ? 'Halaman / Bab / Kod Permainan' : 'Page / Chapter / Game Code'}: ${trimmedRef || '-'}`,
-    `${isBm ? 'Bahasa' : 'Language'}: ${isBm ? 'BM' : 'EN'}`,
-    '',
-    trimmedMsg,
-  ].join('\n');
+  const feedbackSubject = `[KiraCerdas] ${categoryLabel}${trimmedRef ? ` - ${trimmedRef}` : ''}`;
+  const feedbackBody = buildFeedbackBody(trimmedMsg, categoryLabel, trimmedRef, isBm);
 
-  const mailtoHref = `mailto:maklumbalas@kiracerdas.my?subject=${encodeURIComponent(feedbackSubject)}&body=${encodeURIComponent(feedbackBody)}`;
+  const mailtoPrefix = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(feedbackSubject)}&body=`;
+  const mailtoHref = buildCappedFeedbackHref(
+    mailtoPrefix,
+    trimmedMsg,
+    categoryLabel,
+    trimmedRef,
+    isBm,
+    MAX_MAILTO_URI_LENGTH
+  );
+
+  const gmailPrefix = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(FEEDBACK_EMAIL)}&su=${encodeURIComponent(feedbackSubject)}&body=`;
+  const gmailWebHref = buildCappedFeedbackHref(
+    gmailPrefix,
+    trimmedMsg,
+    categoryLabel,
+    trimmedRef,
+    isBm,
+    MAX_MAILTO_URI_LENGTH
+  );
+
+  const writeClipboardSilent = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', 'true');
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(helper);
+      return Boolean(ok);
+    } catch {
+      return false;
+    }
+  };
 
   const handleCopyFeedback = async () => {
     if (!trimmedMsg) {
@@ -105,10 +207,30 @@ export function AboutPage() {
       return;
     }
     setValidationError('');
+    const formatted = `${feedbackSubject}\r\n\r\n${feedbackBody}`;
+    void writeClipboardSilent(formatted);
     setReceipt(
       isBm
-        ? 'Membuka aplikasi e-mel anda dengan draf maklum balas sedia dihantar ke maklumbalas@kiracerdas.my. KiraCerdas tidak menghantar atau menyimpan mesej anda pada mana-mana pelayan.'
-        : 'Opening your email app with a draft addressed to maklumbalas@kiracerdas.my. KiraCerdas never sends or stores your message on any server.'
+        ? `Membuka aplikasi e-mel anda dengan draf maklum balas (termasuk teks mesej anda) ke ${FEEDBACK_EMAIL}. Salinan sandaran juga telah cuba disalin ke papan keratan. KiraCerdas tidak menghantar atau menyimpan mesej anda pada mana-mana pelayan.`
+        : `Opening your email app with a draft (including your message body) to ${FEEDBACK_EMAIL}. A backup copy was also attempted to your clipboard. KiraCerdas never sends or stores your message on any server.`
+    );
+  };
+
+  const handleGmailClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!trimmedMsg) {
+      e.preventDefault();
+      setValidationError(
+        isBm
+          ? 'Sila tulis mesej maklum balas dahulu sebelum membuka Gmail Web.'
+          : 'Please write a feedback message before opening Gmail Web.'
+      );
+      return;
+    }
+    setValidationError('');
+    setReceipt(
+      isBm
+        ? `Membuka draf dalam Gmail Web dengan teks mesej anda sedia dihantar ke ${FEEDBACK_EMAIL}. KiraCerdas tidak menyimpan mesej anda pada mana-mana pelayan.`
+        : `Opening a draft in Gmail Web with your message body ready to send to ${FEEDBACK_EMAIL}. KiraCerdas never stores your message on any server.`
     );
   };
 
@@ -434,6 +556,27 @@ export function AboutPage() {
             />
           </div>
 
+          {trimmedMsg && (
+            <div className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 space-y-2">
+              <div className="text-xs font-extrabold text-[var(--brand-strong)]">
+                {isBm ? 'Pratonton Draf E-mel' : 'Email Draft Preview'}
+              </div>
+              <dl className="space-y-1 text-xs text-[var(--text-secondary)]">
+                <div className="flex flex-wrap gap-1">
+                  <dt className="font-bold text-[var(--text-primary)]">{isBm ? 'Kepada:' : 'To:'}</dt>
+                  <dd className="break-all">{FEEDBACK_EMAIL}</dd>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  <dt className="font-bold text-[var(--text-primary)]">{isBm ? 'Subjek:' : 'Subject:'}</dt>
+                  <dd className="break-words">{feedbackSubject}</dd>
+                </div>
+              </dl>
+              <pre className="whitespace-pre-wrap break-words rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 font-sans text-xs leading-relaxed text-[var(--text-primary)]">
+                {feedbackBody}
+              </pre>
+            </div>
+          )}
+
           {validationError && (
             <p
               role="alert"
@@ -450,7 +593,18 @@ export function AboutPage() {
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
             >
               <Mail className="h-4 w-4 shrink-0" />
-              <span>{isBm ? 'Hantar E-mel Maklum Balas' : 'Send Feedback Email'}</span>
+              <span>{isBm ? 'Hantar E-mel (Aplikasi Peranti)' : 'Send Email (Device App)'}</span>
+            </a>
+
+            <a
+              href={gmailWebHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleGmailClick}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-bold text-[var(--brand-strong)] hover:bg-[var(--brand-soft)] transition-colors"
+            >
+              <ExternalLink className="h-4 w-4 shrink-0" />
+              <span>{isBm ? 'Buka dalam Gmail Web' : 'Open in Gmail Web'}</span>
             </a>
 
             <button

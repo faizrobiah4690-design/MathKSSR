@@ -32,6 +32,7 @@ export const PROFILES_KEY = 'kiracerdas_profiles_v1';
 export const PROFILE_KEY_PREFIX = 'kiracerdas_profile_';
 export const DEFAULT_PROFILE_ID = 'default';
 export const BACKUP_SCHEMA = 'kiracerdas-backup-v1';
+export const CURRENT_DATA_VERSION = 2;
 const PIN_SALT = 'kiracerdas-parent-pin-v1:';
 const SAFE_PROFILE_ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
 const SAFE_GAME_ID_RE = /^[a-z0-9_-]{1,80}$/i;
@@ -81,6 +82,8 @@ export const DEFAULT_PROGRESS: StudentProgress = {
   diagnosticResult: null,
   dailyMission: null,
   totalPracticeMinutes: 0,
+  dataVersion: CURRENT_DATA_VERSION,
+  legacyNoticePending: false,
 };
 
 function cloneDefaultProgress(): StudentProgress {
@@ -307,7 +310,10 @@ function sanitizeQuestProgress(raw: unknown): QuestProgress {
   };
 }
 
-function sanitizeSkillMastery(raw: unknown): Record<string, SkillMasteryRecord> {
+function sanitizeSkillMastery(
+  raw: unknown,
+  isLegacyPreV2 = false
+): Record<string, SkillMasteryRecord> {
   const clean: Record<string, SkillMasteryRecord> = {};
   if (!isPlainObject(raw)) return clean;
 
@@ -327,6 +333,7 @@ function sanitizeSkillMastery(raw: unknown): Record<string, SkillMasteryRecord> 
           .sort()
           .slice(-MAX_SESSION_DATES)
       : [];
+    const noFullHintCorrect = sanitizeNonNegInt(entry.noFullHintCorrect, 0);
     const errorCounts: Partial<Record<ErrorType, number>> = {};
     if (isPlainObject(entry.errorCounts)) {
       for (const [errKey, errVal] of Object.entries(entry.errorCounts)) {
@@ -350,18 +357,34 @@ function sanitizeSkillMastery(raw: unknown): Record<string, SkillMasteryRecord> 
             ? 1
             : 0;
 
+    let status: MasteryStatus = isValidMasteryStatus(entry.status) ? entry.status : 'unassessed';
+    if (isLegacyPreV2) {
+      if (attempts === 0) {
+        status = 'unassessed';
+      } else if (
+        status === 'green' &&
+        (freshQuestionIds.length < 12 ||
+          sessionDates.length < 2 ||
+          noFullHintCorrect < 6 ||
+          correct === 0)
+      ) {
+        const accuracy = Math.round((correct / attempts) * 100);
+        status = accuracy < 60 ? 'red' : 'yellow';
+      }
+    }
+
     clean[key] = {
       skillId: key,
       attempts,
       correct,
       freshQuestionIds,
       sessionDates,
-      noFullHintCorrect: sanitizeNonNegInt(entry.noFullHintCorrect, 0),
+      noFullHintCorrect,
       wordProblemCorrect: sanitizeNonNegInt(entry.wordProblemCorrect, 0),
       bossPassed: Boolean(entry.bossPassed),
       errorCounts,
       recentAccuracyHistory,
-      status: isValidMasteryStatus(entry.status) ? entry.status : 'unassessed',
+      status,
       reviewStage,
       nextReviewAt: typeof entry.nextReviewAt === 'string' ? entry.nextReviewAt : null,
       lastPracticedAt: typeof entry.lastPracticedAt === 'string' ? entry.lastPracticedAt : null,
@@ -493,6 +516,10 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
   }
 
   const parsed = raw as Partial<StudentProgress>;
+  const isLegacyPreV2 =
+    typeof parsed.dataVersion !== 'number' ||
+    !Number.isFinite(parsed.dataVersion) ||
+    parsed.dataVersion < CURRENT_DATA_VERSION;
   const resolvedTheme: Theme = isValidTheme(parsed.theme)
     ? parsed.theme
     : isValidTheme(themeOverride)
@@ -511,6 +538,76 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
         .slice(-MAX_ACTIVE_DATES)
     : [];
 
+  const completedNotes = Array.isArray(parsed.completedNotes)
+    ? parsed.completedNotes
+        .filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID_LENGTH)
+        .slice(0, MAX_COMPLETED_IDS)
+    : [];
+
+  const xp =
+    typeof parsed.xp === 'number' && Number.isFinite(parsed.xp)
+      ? Math.min(1_000_000, Math.max(0, parsed.xp))
+      : 0;
+
+  const rawUasaLen = Array.isArray(parsed.uasaResults) ? parsed.uasaResults.length : 0;
+  const uasaResults = Array.isArray(parsed.uasaResults)
+    ? (parsed.uasaResults as unknown[])
+        .filter((item): item is Record<string, unknown> => isPlainObject(item))
+        .reduce<UasaResultRecord[]>((acc, item) => {
+          if (
+            typeof item.paperId === 'string' &&
+            isValidYear(item.year) &&
+            typeof item.score === 'number' &&
+            Number.isFinite(item.score) &&
+            typeof item.totalMarks === 'number' &&
+            Number.isFinite(item.totalMarks) &&
+            item.totalMarks >= 1 &&
+            typeof item.percentage === 'number' &&
+            Number.isFinite(item.percentage) &&
+            typeof item.grade === 'string' &&
+            ['A', 'B', 'C', 'D', 'E'].includes(item.grade) &&
+            typeof item.completedAt === 'string'
+          ) {
+            const rec: UasaResultRecord = {
+              paperId: item.paperId,
+              year: item.year,
+              score: Math.max(0, item.score),
+              totalMarks: Math.max(1, item.totalMarks),
+              percentage: Math.max(0, Math.min(100, Math.round(item.percentage))),
+              grade: item.grade as UasaResultRecord['grade'],
+              completedAt: item.completedAt,
+            };
+            if (item.mode === 'practice' || item.mode === 'exam') {
+              rec.mode = item.mode as UasaMode;
+            }
+            if (typeof item.methodMarksEarned === 'number' && Number.isFinite(item.methodMarksEarned)) {
+              rec.methodMarksEarned = Math.max(0, item.methodMarksEarned);
+            }
+            if (typeof item.answerMarksEarned === 'number' && Number.isFinite(item.answerMarksEarned)) {
+              rec.answerMarksEarned = Math.max(0, item.answerMarksEarned);
+            }
+            if (typeof item.answeredCount === 'number' && Number.isFinite(item.answeredCount)) {
+              rec.answeredCount = Math.max(0, Math.floor(item.answeredCount));
+            }
+            if (isLegacyPreV2 && rec.score === 0 && rec.percentage === 0 && !rec.answeredCount) {
+              return acc;
+            }
+            acc.push(rec);
+          }
+          return acc;
+        }, [])
+    : [];
+
+  const skillMastery = sanitizeSkillMastery(parsed.skillMastery, isLegacyPreV2);
+  const hasExistingProgress =
+    xp > 0 ||
+    completedNotes.length > 0 ||
+    rawUasaLen > 0 ||
+    Object.keys(skillMastery).length > 0;
+  const legacyNoticePending = isLegacyPreV2
+    ? hasExistingProgress
+    : parsed.legacyNoticePending === true;
+
   return {
     lang: isValidLang(parsed.lang) ? parsed.lang : DEFAULT_PROGRESS.lang,
     theme: resolvedTheme,
@@ -519,11 +616,7 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
       : DEFAULT_PROGRESS.selectedYear,
     yearChosen: Boolean(parsed.yearChosen || parsed.onboardingCompleted),
     lastExportAt: typeof parsed.lastExportAt === 'string' ? parsed.lastExportAt : null,
-    completedNotes: Array.isArray(parsed.completedNotes)
-      ? parsed.completedNotes
-          .filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID_LENGTH)
-          .slice(0, MAX_COMPLETED_IDS)
-      : [],
+    completedNotes,
     masteredFlashcards: Array.isArray(parsed.masteredFlashcards)
       ? parsed.masteredFlashcards
           .filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID_LENGTH)
@@ -566,59 +659,13 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
       }
       return clean;
     })(),
-    xp:
-      typeof parsed.xp === 'number' && Number.isFinite(parsed.xp)
-        ? Math.min(1_000_000, Math.max(0, parsed.xp))
-        : 0,
+    xp,
     streakDays:
       typeof parsed.streakDays === 'number' && Number.isFinite(parsed.streakDays)
         ? Math.min(3650, Math.max(0, parsed.streakDays))
         : 0,
     lastActiveDate: typeof parsed.lastActiveDate === 'string' ? parsed.lastActiveDate : null,
-    uasaResults: Array.isArray(parsed.uasaResults)
-      ? (parsed.uasaResults as unknown[])
-          .filter((item): item is Record<string, unknown> => isPlainObject(item))
-          .reduce<UasaResultRecord[]>((acc, item) => {
-            if (
-              typeof item.paperId === 'string' &&
-              isValidYear(item.year) &&
-              typeof item.score === 'number' &&
-              Number.isFinite(item.score) &&
-              typeof item.totalMarks === 'number' &&
-              Number.isFinite(item.totalMarks) &&
-              item.totalMarks >= 1 &&
-              typeof item.percentage === 'number' &&
-              Number.isFinite(item.percentage) &&
-              typeof item.grade === 'string' &&
-              ['A', 'B', 'C', 'D', 'E'].includes(item.grade) &&
-              typeof item.completedAt === 'string'
-            ) {
-              const rec: UasaResultRecord = {
-                paperId: item.paperId,
-                year: item.year,
-                score: Math.max(0, item.score),
-                totalMarks: Math.max(1, item.totalMarks),
-                percentage: Math.max(0, Math.min(100, Math.round(item.percentage))),
-                grade: item.grade as UasaResultRecord['grade'],
-                completedAt: item.completedAt,
-              };
-              if (item.mode === 'practice' || item.mode === 'exam') {
-                rec.mode = item.mode as UasaMode;
-              }
-              if (typeof item.methodMarksEarned === 'number' && Number.isFinite(item.methodMarksEarned)) {
-                rec.methodMarksEarned = Math.max(0, item.methodMarksEarned);
-              }
-              if (typeof item.answerMarksEarned === 'number' && Number.isFinite(item.answerMarksEarned)) {
-                rec.answerMarksEarned = Math.max(0, item.answerMarksEarned);
-              }
-              if (typeof item.answeredCount === 'number' && Number.isFinite(item.answeredCount)) {
-                rec.answeredCount = Math.max(0, Math.floor(item.answeredCount));
-              }
-              acc.push(rec);
-            }
-            return acc;
-          }, [])
-      : [],
+    uasaResults,
     quest: sanitizeQuestProgress(parsed.quest),
     onboardingCompleted: Boolean(parsed.onboardingCompleted),
     profileName:
@@ -626,7 +673,7 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
     activeDates,
     strategyStars: sanitizeNonNegInt(parsed.strategyStars, 0),
     correctionStars: sanitizeNonNegInt(parsed.correctionStars, 0),
-    skillMastery: sanitizeSkillMastery(parsed.skillMastery),
+    skillMastery,
     learningEvents: sanitizeLearningEvents(parsed.learningEvents),
     activeSessions: sanitizeActiveSessions(parsed.activeSessions),
     diagnosticResult: sanitizeDiagnosticResult(parsed.diagnosticResult),
@@ -635,6 +682,8 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
       typeof parsed.totalPracticeMinutes === 'number' && Number.isFinite(parsed.totalPracticeMinutes)
         ? Math.min(100_000, Math.max(0, Math.round(parsed.totalPracticeMinutes * 10) / 10))
         : 0,
+    dataVersion: CURRENT_DATA_VERSION,
+    legacyNoticePending,
   };
 }
 
@@ -1216,6 +1265,9 @@ export function clearStoredProgress(keepPreferences = true): StudentProgress {
         lang: current.lang,
         theme: current.theme,
         selectedYear: current.selectedYear,
+        yearChosen: false,
+        dataVersion: CURRENT_DATA_VERSION,
+        legacyNoticePending: false,
       }
     : base;
 

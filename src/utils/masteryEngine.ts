@@ -449,11 +449,14 @@ export function buildWeeklyParentReport(
   const nextActionTitle = nextAction.title[lang];
   const nextActionText = nextAction.reason[lang];
   const name = progress.profileName?.trim() || (lang === 'bm' ? 'Anak Anda' : 'Your Child');
+  const hasChosenYear = Boolean(progress.yearChosen || progress.onboardingCompleted);
+  const yearLabelBm = hasChosenYear ? `Tahun ${progress.selectedYear}` : 'Tahun belum dipilih';
+  const yearLabelEn = hasChosenYear ? `Year ${progress.selectedYear}` : 'Year not selected yet';
 
   const plainTextReport =
     lang === 'bm'
       ? [
-          `Laporan Mingguan KiraCerdas — ${name} (Tahun ${progress.selectedYear})`,
+          `Laporan Mingguan KiraCerdas — ${name} (${yearLabelBm})`,
           `Hari aktif minggu ini: ${activeDaysCount}/7 | Jumlah masa: ${totalMinutes} minit`,
           `Penguasaan kemahiran: ${greenSkills.length} Hijau · ${yellowSkills.length} Kuning · ${redSkills.length} Merah`,
           `Cadangan latihan:`,
@@ -461,7 +464,7 @@ export function buildWeeklyParentReport(
           `Langkah seterusnya: ${nextActionTitle} — ${nextActionText}`,
         ].join('\n')
       : [
-          `KiraCerdas Weekly Report — ${name} (Year ${progress.selectedYear})`,
+          `KiraCerdas Weekly Report — ${name} (${yearLabelEn})`,
           `Active days this week: ${activeDaysCount}/7 | Total practice: ${totalMinutes} min`,
           `Skill mastery: ${greenSkills.length} Green · ${yellowSkills.length} Yellow · ${redSkills.length} Red`,
           `Coaching notes:`,

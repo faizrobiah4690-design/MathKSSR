@@ -641,4 +641,6 @@ export interface StudentProgress {
   diagnosticResult: DiagnosticResult | null;
   dailyMission: DailyMissionProgress | null;
   totalPracticeMinutes: number;
+  dataVersion?: number;
+  legacyNoticePending?: boolean;
 }

@@ -53,11 +53,14 @@ export function MasteryPage() {
     progress,
     lang,
     selectedYear,
+    yearChosen,
+    setSelectedYear,
     profiles,
     activeProfileId,
     pbdSummary,
     getPbdForChapters,
     resetAllProgress,
+    dismissLegacyNotice,
     setProfileName,
     createProfile,
     switchProfile,
@@ -71,7 +74,9 @@ export function MasteryPage() {
 
   const isBm = lang === 'bm';
   const [confirmReset, setConfirmReset] = useState(false);
-  const [skillFilter, setSkillFilter] = useState<'year' | 'all'>('year');
+  const [skillFilter, setSkillFilter] = useState<'year' | 'all'>(() =>
+    yearChosen ? 'year' : 'all'
+  );
   const [copiedNotice, setCopiedNotice] = useState<'idle' | 'ok' | 'err'>('idle');
   const [nameDraft, setNameDraft] = useState(progress.profileName ?? '');
   const [nameSaved, setNameSaved] = useState(false);
@@ -116,9 +121,14 @@ export function MasteryPage() {
   const weeklyReport = useMemo(() => buildWeeklyParentReport(progress, lang), [progress, lang]);
 
   const displayedSkills = useMemo(
-    () => (skillFilter === 'year' ? getSkillsForYear(selectedYear) : SKILL_GRAPH),
-    [skillFilter, selectedYear]
+    () => (skillFilter === 'year' && yearChosen ? getSkillsForYear(selectedYear) : SKILL_GRAPH),
+    [skillFilter, yearChosen, selectedYear]
   );
+
+  const handleSelectYear = (yr: YearLevel) => {
+    setSelectedYear(yr);
+    setSkillFilter('year');
+  };
 
   const statusMeta: Record<MasteryStatus, { dot: string; label: string; cls: string }> = {
     green: {
@@ -310,6 +320,39 @@ export function MasteryPage() {
         )}
       </header>
 
+      {/* Legacy Browser Ghost-Data Notice Banner */}
+      {progress.legacyNoticePending && (
+        <section
+          role="status"
+          className="min-w-0 rounded-2xl border-2 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-5 space-y-3 print:hidden"
+        >
+          <div className="flex items-start gap-2.5">
+            <Info className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-amber)]" />
+            <p className="min-w-0 text-sm font-semibold leading-relaxed text-[var(--text-primary)]">
+              {isBm
+                ? 'Rekod daripada versi lama dikesan. Kami telah membersihkan rekod UASA kosong dan mengira semula status kemahiran. Jika kemajuan lama ini bukan aktiviti sebenar anak anda, set semula supaya bermula bersih (0 XP).'
+                : "Progress from an earlier version was detected. We removed empty UASA records and recalculated skill mastery. If these older numbers aren't your child's real activity, reset cleanly to start at 0 XP."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={resetAllProgress}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--danger)] px-4 py-2 text-xs font-extrabold text-[var(--bg-canvas)] hover:opacity-90 transition-opacity"
+            >
+              {isBm ? 'Set Semula & Mula Bersih (0 XP)' : 'Reset Cleanly (0 XP)'}
+            </button>
+            <button
+              type="button"
+              onClick={dismissLegacyNotice}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+            >
+              {isBm ? 'Kekalkan Rekod Ini' : 'Keep These Records'}
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Child Profiles Bar */}
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -401,6 +444,26 @@ export function MasteryPage() {
             <span>{isBm ? 'Tambah Anak Baharu (Mula 0)' : 'Add New Child (Fresh 0)'}</span>
           </button>
         </div>
+
+        {!yearChosen && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
+            <span className="text-xs font-bold text-[var(--text-secondary)]">
+              {isBm ? 'Pilih tahun anak:' : "Pick child's year:"}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {YEARS.map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => handleSelectYear(yr)}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs font-extrabold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
+                >
+                  {isBm ? `T${yr}` : `Y${yr}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Non-intrusive Backup Reminder */}
@@ -559,30 +622,52 @@ export function MasteryPage() {
                 : '🟢 Strong · 🟡 Building · 🔴 Needs practice · ⚪ Not yet assessed'}
             </p>
           </div>
-          <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
-            <button
-              type="button"
-              onClick={() => setSkillFilter('year')}
-              className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors ${
-                skillFilter === 'year'
-                  ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {t.controls.yearPrefix} {selectedYear}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSkillFilter('all')}
-              className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors ${
-                skillFilter === 'all'
-                  ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {isBm ? `Semua ${SKILL_GRAPH.length} Skill` : `All ${SKILL_GRAPH.length} Skills`}
-            </button>
-          </div>
+          {yearChosen ? (
+            <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1">
+              <button
+                type="button"
+                onClick={() => setSkillFilter('year')}
+                className={`min-h-[44px] rounded-lg px-3.5 text-xs font-extrabold transition-colors tabular-nums ${
+                  skillFilter === 'year'
+                    ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {t.controls.yearPrefix} {selectedYear}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSkillFilter('all')}
+                className={`min-h-[44px] rounded-lg px-3.5 text-xs font-extrabold transition-colors tabular-nums ${
+                  skillFilter === 'all'
+                    ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isBm ? `Semua ${SKILL_GRAPH.length} Skill` : `All ${SKILL_GRAPH.length} Skills`}
+              </button>
+            </div>
+          ) : (
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                {isBm
+                  ? `Menunjukkan semua ${SKILL_GRAPH.length} kemahiran — tapis ikut tahun:`
+                  : `Showing all ${SKILL_GRAPH.length} skills — filter by year:`}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {YEARS.map((yr) => (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => handleSelectYear(yr)}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 text-xs font-extrabold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
+                  >
+                    {t.controls.yearPrefix} {yr}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -668,10 +753,16 @@ export function MasteryPage() {
             </div>
             <h2 className="mt-1 font-display text-xl font-extrabold text-[var(--text-primary)]">
               {progress.profileName?.trim()
-                ? `${progress.profileName} · ${t.controls.yearPrefix} ${selectedYear}`
+                ? `${progress.profileName} · ${
+                    yearChosen
+                      ? `${t.controls.yearPrefix} ${selectedYear}`
+                      : isBm
+                        ? 'Tahun belum dipilih'
+                        : 'Year not selected yet'
+                  }`
                 : isBm
-                  ? `Ringkasan Anak · Tahun ${selectedYear}`
-                  : `Child Summary · Year ${selectedYear}`}
+                  ? `Ringkasan Anak · ${yearChosen ? `Tahun ${selectedYear}` : 'Tahun belum dipilih'}`
+                  : `Child Summary · ${yearChosen ? `Year ${selectedYear}` : 'Year not selected yet'}`}
             </h2>
           </div>
           <div className="flex flex-wrap gap-2 print:hidden">
@@ -906,7 +997,7 @@ export function MasteryPage() {
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                     <div
-                      className="h-full rounded-full bg-[var(--brand-primary)] transition-all"
+                      className="h-full rounded-full bg-[var(--brand-primary)] transition-[width]"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -939,7 +1030,7 @@ export function MasteryPage() {
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                     <div
-                      className="h-full rounded-full bg-[var(--brand-primary)] transition-all"
+                      className="h-full rounded-full bg-[var(--brand-primary)] transition-[width]"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

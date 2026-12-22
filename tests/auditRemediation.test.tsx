@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BrollPlayer } from '../src/components/BrollPlayer';
@@ -337,8 +337,12 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
       value: {
+        speaking: false,
+        pending: false,
+        paused: false,
         speak: speakMock,
         cancel: cancelMock,
+        resume: vi.fn(),
         getVoices: () => [],
       },
     });
@@ -348,7 +352,7 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
       rate = 1;
       voice: unknown = null;
       onend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
+      onerror: ((ev?: { error?: string }) => void) | null = null;
       constructor(text: string) {
         this.text = text;
       }
@@ -359,8 +363,15 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
     const btn = screen.getByRole('button', { name: /Baca kuat/i });
     expect(btn).toBeEnabled();
     fireEvent.click(btn);
-    expect(cancelMock).toHaveBeenCalled();
+    expect(cancelMock).not.toHaveBeenCalled();
     expect(speakMock).toHaveBeenCalledTimes(1);
+
+    // Simulate synthesis error -> shows inline status note
+    const utt = speakMock.mock.calls[0]![0] as MockUtterance;
+    act(() => {
+      utt.onerror?.({ error: 'synthesis-unavailable' });
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(/Audio suara peranti tidak tersedia/i);
 
     vi.unstubAllGlobals();
   });
@@ -398,9 +409,21 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
     const textarea = screen.getByRole('textbox', { name: /Mesej Maklum Balas|Feedback Message/i });
     fireEvent.change(textarea, { target: { value: 'Soalan contoh sangat membantu!' } });
 
-    const mailLink = screen.getByRole('link', { name: /Hantar E-mel Maklum Balas|Send Feedback Email/i });
-    expect(mailLink.getAttribute('href')).toMatch(/^mailto:maklumbalas@kiracerdas\.my\?/i);
-    expect(mailLink.getAttribute('href')).toContain(encodeURIComponent('Soalan contoh sangat membantu!'));
+    const mailLink = screen.getByRole('link', {
+      name: /Hantar E-mel \(Aplikasi Peranti\)|Send Email \(Device App\)/i,
+    });
+    const mailHref = mailLink.getAttribute('href') ?? '';
+    expect(mailHref).toMatch(/^mailto:maklumbalas@kiracerdas\.my\?/i);
+    expect(mailHref).toContain(encodeURIComponent('Soalan contoh sangat membantu!'));
+    expect(mailHref).toContain('%0D%0A');
+    expect(mailHref.length).toBeLessThanOrEqual(1800);
+
+    const gmailLink = screen.getByRole('link', { name: /Buka dalam Gmail Web|Open in Gmail Web/i });
+    expect(gmailLink.getAttribute('href')).toMatch(/^https:\/\/mail\.google\.com\/mail\/\?view=cm&fs=1/i);
+    expect(gmailLink).toHaveAttribute('target', '_blank');
+    expect(gmailLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    expect(screen.getByText(/Pratonton Draf E-mel|Email Draft Preview/i)).toBeInTheDocument();
 
     const copyBtn = screen.getByRole('button', { name: /Salin Teks|Copy Text/i });
     expect(copyBtn).toBeEnabled();
@@ -441,5 +464,81 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
       fireEvent.click(screen.getByRole('button', { name: /Sahkan Jawapan/i }));
     }
     expect(readProgress().completedNotes).toContain('y1-c3');
+  });
+});
+
+describe('Re-Audit 2026-12-22 — Zero Year-4 Default, Legacy Cleanup & Banner', () => {
+  it('hides Year 4 chapters and highlights no year tab on HomePage before yearChosen', () => {
+    render(wrapApp(createElement(HomePage)));
+    expect(screen.getByText(/Belum pilih tahun/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Tahun 4: 0\/8/i)).not.toBeInTheDocument();
+    const tabs = screen.getAllByRole('tab');
+    for (const tab of tabs) {
+      expect(tab).toHaveAttribute('aria-selected', 'false');
+    }
+    fireEvent.click(tabs[1]!); // Tahun 2
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/Tahun 2: 0\/8/i)).toBeInTheDocument();
+  });
+
+  it('defaults MasteryPage skill map to all 23 skills and avoids Year 4 in report header before yearChosen', () => {
+    render(wrapApp(createElement(MasteryPage)));
+    expect(screen.getByText(/Tahun belum dipilih/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Ringkasan Anak · Tahun 4/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Menunjukkan semua 23 kemahiran/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Latih Sekarang/i)).toHaveLength(23);
+  });
+
+  it('migrates legacy pre-v2 ghost data: strips empty UASA, downgrades premature green skill, and surfaces reset banner', () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        xp: 130,
+        uasaResults: [
+          {
+            paperId: 'uasa-y4',
+            year: 4,
+            score: 0,
+            totalMarks: 50,
+            percentage: 0,
+            grade: 'E',
+            completedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+        skillMastery: {
+          counting_100: {
+            skillId: 'counting_100',
+            attempts: 2,
+            correct: 2,
+            freshQuestionIds: ['q1', 'q2'],
+            sessionDates: ['2026-01-01'],
+            noFullHintCorrect: 2,
+            wordProblemCorrect: 0,
+            bossPassed: false,
+            errorCounts: {},
+            recentAccuracyHistory: [100],
+            status: 'green',
+            reviewStage: 0,
+            nextReviewAt: null,
+            lastPracticedAt: null,
+          },
+        },
+      })
+    );
+
+    const migrated = readProgress();
+    expect(migrated.dataVersion).toBe(2);
+    expect(migrated.legacyNoticePending).toBe(true);
+    expect(migrated.uasaResults).toHaveLength(0);
+    expect(migrated.skillMastery.counting_100?.status).toBe('yellow');
+
+    render(wrapApp(createElement(HomePage)));
+    expect(screen.getByText(/Rekod daripada versi lama dikesan/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Set Semula & Mula Bersih/i }));
+    const reset = readProgress();
+    expect(reset.xp).toBe(0);
+    expect(reset.legacyNoticePending).toBe(false);
+    expect(reset.yearChosen).toBe(false);
+    expect(reset.dataVersion).toBe(2);
   });
 });

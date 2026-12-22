@@ -29,6 +29,7 @@ import {
   computePbdBand,
   computeUasaGrade,
   createChildProfile,
+  CURRENT_DATA_VERSION,
   deleteChildProfile,
   exportProgressJson,
   getLocalDateKey,
@@ -121,6 +122,7 @@ export interface AppContextValue {
   }) => { xpEarned: number; isNewBest: boolean };
   getPbdForChapters: (chapterIds: string[]) => PbdSummary;
   resetAllProgress: () => void;
+  dismissLegacyNotice: () => void;
   completeOnboarding: (year: YearLevel, profileName?: string) => void;
   setProfileName: (name: string) => void;
   recordSkillAttempt: (params: SkillAttemptInput) => {
@@ -717,7 +719,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetAllProgress = useCallback(() => {
-    setProgress(clearStoredProgress(true));
+    setProgress({
+      ...clearStoredProgress(true),
+      yearChosen: false,
+      dataVersion: CURRENT_DATA_VERSION,
+      legacyNoticePending: false,
+    });
+  }, []);
+
+  const dismissLegacyNotice = useCallback(() => {
+    setProgress((prev) => ({
+      ...prev,
+      dataVersion: CURRENT_DATA_VERSION,
+      legacyNoticePending: false,
+    }));
   }, []);
 
   const createProfile = useCallback((name: string) => {
@@ -794,6 +809,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       recordArcadeResult,
       getPbdForChapters,
       resetAllProgress,
+      dismissLegacyNotice,
       completeOnboarding,
       setProfileName,
       recordSkillAttempt,
@@ -835,6 +851,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       recordArcadeResult,
       getPbdForChapters,
       resetAllProgress,
+      dismissLegacyNotice,
       completeOnboarding,
       setProfileName,
       recordSkillAttempt,
