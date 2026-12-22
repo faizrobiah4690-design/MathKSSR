@@ -419,9 +419,22 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
     expect(mailHref.length).toBeLessThanOrEqual(1800);
 
     const gmailLink = screen.getByRole('link', { name: /Buka dalam Gmail Web|Open in Gmail Web/i });
-    expect(gmailLink.getAttribute('href')).toMatch(/^https:\/\/mail\.google\.com\/mail\/\?view=cm&fs=1/i);
+    const gmailHref = gmailLink.getAttribute('href') ?? '';
+    expect(gmailHref).toMatch(/^https:\/\/mail\.google\.com\/mail\/\?view=cm&fs=1/i);
+    expect(gmailHref).toContain('&su=');
+    expect(gmailHref).toContain('&body=');
+    expect(gmailHref).toContain(encodeURIComponent('Soalan contoh sangat membantu!'));
     expect(gmailLink).toHaveAttribute('target', '_blank');
     expect(gmailLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    // Multi-line message preserves RFC 6068 %0D%0A in mailto: and body= in Gmail Web
+    const multiLine = 'Baris pertama.\nBaris kedua.';
+    fireEvent.change(textarea, { target: { value: multiLine } });
+    const updatedMailHref = mailLink.getAttribute('href') ?? '';
+    expect(updatedMailHref).toContain('body=Baris%20pertama.%0D%0ABaris%20kedua.');
+    const updatedGmailUrl = new URL(gmailLink.getAttribute('href') ?? '');
+    expect(updatedGmailUrl.searchParams.get('su')).toContain('[KiraCerdas]');
+    expect(updatedGmailUrl.searchParams.get('body')).toContain('Baris pertama.\r\nBaris kedua.');
 
     expect(screen.getByText(/Pratonton Draf E-mel|Email Draft Preview/i)).toBeInTheDocument();
 
@@ -472,6 +485,8 @@ describe('Re-Audit 2026-12-22 — Zero Year-4 Default, Legacy Cleanup & Banner',
     render(wrapApp(createElement(HomePage)));
     expect(screen.getByText(/Belum pilih tahun/i)).toBeInTheDocument();
     expect(screen.queryByText(/Tahun 4: 0\/8/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/y4-c1/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Bab 1.*Nombor hingga 100 000/i })).not.toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
     for (const tab of tabs) {
       expect(tab).toHaveAttribute('aria-selected', 'false');
@@ -487,9 +502,88 @@ describe('Re-Audit 2026-12-22 — Zero Year-4 Default, Legacy Cleanup & Banner',
     expect(screen.queryByText(/Ringkasan Anak · Tahun 4/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Menunjukkan semua 23 kemahiran/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Latih Sekarang/i)).toHaveLength(23);
+    const y4Btns = screen.queryAllByRole('button', { name: /^Tahun 4$|^Year 4$/i });
+    for (const btn of y4Btns) {
+      if (btn.hasAttribute('aria-pressed')) {
+        expect(btn).toHaveAttribute('aria-pressed', 'false');
+      }
+    }
   });
 
-  it('migrates legacy pre-v2 ghost data: strips empty UASA, downgrades premature green skill, and surfaces reset banner', () => {
+  it('warms voices, handles voiceschanged, speaks ms-MY/en-MY, and surfaces onError cleanly in tts.ts', async () => {
+    const listeners = new Map<string, Array<() => void>>();
+    let voices: Array<{ lang: string; name: string }> = [];
+    const getVoicesMock = vi.fn(() => voices);
+    const speakMock = vi.fn();
+    const cancelMock = vi.fn();
+    const addEventListenerMock = vi.fn((event: string, cb: () => void) => {
+      const list = listeners.get(event) ?? [];
+      list.push(cb);
+      listeners.set(event, list);
+    });
+
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        speaking: false,
+        pending: false,
+        paused: false,
+        speak: speakMock,
+        cancel: cancelMock,
+        resume: vi.fn(),
+        getVoices: getVoicesMock,
+        addEventListener: addEventListenerMock,
+      },
+    });
+    class MockUtterance {
+      text: string;
+      lang = '';
+      rate = 1;
+      voice: { lang: string; name: string } | null = null;
+      onend: (() => void) | null = null;
+      onerror: ((ev?: { error?: string }) => void) | null = null;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+    vi.stubGlobal('SpeechSynthesisUtterance', MockUtterance);
+
+    vi.resetModules();
+    const freshTts = await import('../src/utils/tts');
+
+    // Warmed eagerly and subscribed to voiceschanged
+    expect(getVoicesMock).toHaveBeenCalled();
+    expect(addEventListenerMock).toHaveBeenCalledWith('voiceschanged', expect.any(Function));
+
+    // Populate voices asynchronously via voiceschanged
+    voices = [
+      { lang: 'ms-MY', name: 'Malay MY' },
+      { lang: 'en-MY', name: 'English MY' },
+    ];
+    for (const cb of listeners.get('voiceschanged') ?? []) {
+      cb();
+    }
+
+    const onError = vi.fn();
+    const onEnd = vi.fn();
+    expect(freshTts.speakText('frac(1,2) + frac(1,4)', 'bm', onEnd, onError)).toBe(true);
+    const bmUtt = speakMock.mock.calls[0]![0] as MockUtterance;
+    expect(bmUtt.lang).toBe('ms-MY');
+    expect(bmUtt.voice?.lang).toBe('ms-MY');
+
+    expect(freshTts.speakText('frac(1,2) + frac(1,4)', 'en', onEnd, onError)).toBe(true);
+    const enUtt = speakMock.mock.calls[1]![0] as MockUtterance;
+    expect(enUtt.lang).toBe('en-MY');
+    expect(enUtt.voice?.lang).toBe('en-MY');
+
+    enUtt.onerror?.({ error: 'network' } as SpeechSynthesisErrorEvent);
+    expect(onError).toHaveBeenCalledWith('network');
+    expect(onEnd).toHaveBeenCalledTimes(1);
+
+    vi.unstubAllGlobals();
+  });
+
+  it('migrates legacy pre-v2 ghost data (130 XP, 0/31 Grade E, 1/1 green skill) and resets cleanly from banner', () => {
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -499,7 +593,7 @@ describe('Re-Audit 2026-12-22 — Zero Year-4 Default, Legacy Cleanup & Banner',
             paperId: 'uasa-y4',
             year: 4,
             score: 0,
-            totalMarks: 50,
+            totalMarks: 31,
             percentage: 0,
             grade: 'E',
             completedAt: '2026-01-01T00:00:00.000Z',
@@ -508,11 +602,11 @@ describe('Re-Audit 2026-12-22 — Zero Year-4 Default, Legacy Cleanup & Banner',
         skillMastery: {
           counting_100: {
             skillId: 'counting_100',
-            attempts: 2,
-            correct: 2,
-            freshQuestionIds: ['q1', 'q2'],
+            attempts: 1,
+            correct: 1,
+            freshQuestionIds: ['q1'],
             sessionDates: ['2026-01-01'],
-            noFullHintCorrect: 2,
+            noFullHintCorrect: 1,
             wordProblemCorrect: 0,
             bossPassed: false,
             errorCounts: {},
@@ -532,13 +626,14 @@ describe('Re-Audit 2026-12-22 — Zero Year-4 Default, Legacy Cleanup & Banner',
     expect(migrated.uasaResults).toHaveLength(0);
     expect(migrated.skillMastery.counting_100?.status).toBe('yellow');
 
-    render(wrapApp(createElement(HomePage)));
+    // Verify 1-click Reset banner appears and works on MasteryPage
+    render(wrapApp(createElement(MasteryPage)));
     expect(screen.getByText(/Rekod daripada versi lama dikesan/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Set Semula & Mula Bersih/i }));
-    const reset = readProgress();
-    expect(reset.xp).toBe(0);
-    expect(reset.legacyNoticePending).toBe(false);
-    expect(reset.yearChosen).toBe(false);
-    expect(reset.dataVersion).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: /Set Semula & Mula Bersih \(0 XP\)/i }));
+    const resetAfterMastery = readProgress();
+    expect(resetAfterMastery.xp).toBe(0);
+    expect(resetAfterMastery.legacyNoticePending).toBe(false);
+    expect(resetAfterMastery.yearChosen).toBe(false);
+    expect(resetAfterMastery.dataVersion).toBe(2);
   });
 });
