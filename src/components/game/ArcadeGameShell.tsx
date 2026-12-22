@@ -32,6 +32,7 @@ interface ArcadeGameShellProps {
   roundLabel?: string;
   summary: ArcadeSummary | null;
   onReplay: () => void;
+  immersive?: boolean;
   children: React.ReactNode;
 }
 
@@ -49,6 +50,7 @@ export function ArcadeGameShell({
   roundLabel,
   summary,
   onReplay,
+  immersive = false,
   children,
 }: ArcadeGameShellProps) {
   const { lang, progress, setQuestSoundEnabled } = useApp();
@@ -82,7 +84,7 @@ export function ArcadeGameShell({
   return (
     <div
       ref={shellRef}
-      className={`mx-auto w-full max-w-5xl space-y-4 ${
+      className={`mx-auto w-full ${immersive ? 'max-w-6xl' : 'max-w-5xl'} space-y-4 ${
         isFullscreen ? 'min-h-screen overflow-y-auto bg-[var(--bg-canvas)] p-4 sm:p-6' : ''
       }`}
     >
@@ -314,7 +316,11 @@ export function ArcadeGameShell({
           </div>
         </section>
       ) : (
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5">
+        <div
+          className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${
+            immersive ? 'p-2 sm:p-3' : 'p-4 sm:p-5'
+          } shadow-[var(--shadow-sm)]`}
+        >
           {children}
         </div>
       )}

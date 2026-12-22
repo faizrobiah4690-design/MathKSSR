@@ -1,11 +1,13 @@
 import {
   ArrowRight,
   BookOpen,
+  Car,
   CheckCircle2,
   Clock,
   Compass,
   Gamepad2,
   Info,
+  Lock,
   Play,
   ShieldCheck,
   Sparkles,
@@ -21,6 +23,7 @@ import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import { CHAPTERS_BY_YEAR, KSSR_STRANDS } from '../data/curriculum';
 import { HERO_MEDIA, STRAND_MEDIA } from '../data/mediaAssets';
 import { getWorldById } from '../data/questWorlds';
+import { evaluateRewardGate } from '../games/initialKGenting/rewardGate';
 import { pickText } from '../i18n/ui';
 import type { StrandId, WorldId, YearLevel } from '../types/math';
 import { getNextRecommendedAction } from '../utils/masteryEngine';
@@ -146,6 +149,7 @@ export function HomePage() {
     (sum, rec) => sum + rec.bestStars,
     0
   );
+  const rewardGate = evaluateRewardGate(progress, selectedYear);
 
   const nextAction = getNextRecommendedAction(progress);
   const nextActionHref = resolveActionHref(nextAction.href);
@@ -394,6 +398,60 @@ export function HomePage() {
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
             >
               {t.arcade.spotlightCta}
+            </a>
+          </div>
+        </div>
+
+        {/* Special Student Reward Spotlight: INITIAL K 3D */}
+        <div className="mt-4 overflow-hidden rounded-2xl border-2 border-[#FACC15] bg-slate-950 p-5 text-white shadow-[var(--shadow-md)] sm:p-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-[#FACC15] px-2.5 py-0.5 text-[11px] font-black tracking-wide text-slate-950 uppercase">
+                  <Car aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>{isBm ? 'Hadiah Untuk Pelajar' : 'Student Reward'}</span>
+                </span>
+                <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-slate-200">
+                  {rewardGate.unlocked
+                    ? isBm
+                      ? 'Hadiah Terbuka!'
+                      : 'Reward Unlocked!'
+                    : isBm
+                      ? `Terkunci · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Kuiz + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Tahun ${selectedYear}`
+                      : `Locked · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Quizzes + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Year ${selectedYear}`}
+                </span>
+              </div>
+              <h3 className="font-display text-xl font-black italic tracking-tight sm:text-2xl">
+                INITIAL <span className="text-[#FACC15]">K</span>: Genting Drift 3D
+              </h3>
+              <p className="max-w-2xl text-xs leading-relaxed text-slate-200 sm:text-sm">
+                {rewardGate.unlocked
+                  ? isBm
+                    ? 'Tahniah! Semua ujian lulus — kumpul bintang Matematik KSSR untuk membuka 4 kereta tempatan dan pecut turun bukit Genting Highlands!'
+                    : 'Unlocked! Collect KSSR Math stars to unlock 4 Malaysian reward cars and drift downhill on Genting Highlands!'
+                  : isBm
+                    ? `Lulus semua ${rewardGate.totalChapters} Kuiz Bab (≥60%) dan Kertas UASA Tahun ${selectedYear} (Gred A/B/C) untuk membuka permainan hadiah 3D ini.`
+                    : `Pass all ${rewardGate.totalChapters} Chapter Quizzes (≥60%) and the Year ${selectedYear} UASA paper (Grade A/B/C) to unlock this 3D reward game.`}
+              </p>
+            </div>
+            <a
+              href="#/hadiah"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-5 py-3 text-sm font-black italic text-slate-950 transition-transform hover:bg-yellow-300 active:scale-95"
+            >
+              {rewardGate.unlocked ? (
+                <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+              ) : (
+                <Lock aria-hidden="true" className="h-4 w-4" />
+              )}
+              <span>
+                {rewardGate.unlocked
+                  ? isBm
+                    ? 'PANDU SEKARANG >>'
+                    : 'DRIVE NOW >>'
+                  : isBm
+                    ? 'Lihat Syarat Hadiah >>'
+                    : 'View Unlock Progress >>'}
+              </span>
             </a>
           </div>
         </div>

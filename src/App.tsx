@@ -54,6 +54,9 @@ function AppShell() {
     if (routePath === '/misi-harian') {
       return <QuestPage missionMode />;
     }
+    if (routePath === '/hadiah' || routePath.startsWith('/hadiah/')) {
+      return <QuestPage initialTab="arcade" arcadeGameId="initial-k-genting" />;
+    }
     if (routePath.startsWith('/permainan/')) {
       const gameId = routePath.slice('/permainan/'.length).split('/')[0];
       return <QuestPage blueprintGameId={gameId} />;

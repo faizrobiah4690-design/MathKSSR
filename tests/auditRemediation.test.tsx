@@ -196,17 +196,17 @@ describe('P0 #3 — No Pre-Selected Year 4 & Calm/Explore Defaults', () => {
 });
 
 describe('P1 #4 — Dynamic Arcade Counts, Optional Timer Badge, Progressive Unlock & PIN Gate', () => {
-  it('displays dynamic 11 arcade count and 33 stars on Home & Quest, and flags kilat-sifir as isTimedOptional', () => {
-    expect(ARCADE_GAMES.length).toBe(11);
+  it('displays dynamic 12 arcade count and 36 stars on Home & Quest, and flags kilat-sifir as isTimedOptional', () => {
+    expect(ARCADE_GAMES.length).toBe(12);
     expect(getArcadeGameById('kilat-sifir')?.isTimedOptional).toBe(true);
 
     render(wrapApp(createElement(HomePage)));
-    expect(screen.getByText(/11 Arkade Mini/i)).toBeInTheDocument();
+    expect(screen.getByText(/12 Arkade Mini/i)).toBeInTheDocument();
     cleanup();
 
     render(wrapApp(createElement(QuestPage, { initialTab: 'arcade' })));
-    expect(screen.getByText(/0 \/ 11/i)).toBeInTheDocument();
-    expect(screen.getByText(/0 \/ 33/i)).toBeInTheDocument();
+    expect(screen.getByText(/0 \/ 12/i)).toBeInTheDocument();
+    expect(screen.getByText(/0 \/ 36/i)).toBeInTheDocument();
   });
 
   it('locks stages 2+ progressively for new users and triggers Parent/Teacher PIN gate on Unlock All', () => {

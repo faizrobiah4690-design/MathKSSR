@@ -5,6 +5,7 @@ import {
   Award,
   BookOpen,
   CalendarDays,
+  Car,
   CheckCircle2,
   CircleDot,
   Clock,
@@ -52,6 +53,7 @@ import { MasteryGameRunner } from '../components/game/engines/MasteryGameRunner'
 import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES, getArcadeGameById } from '../data/arcadeCatalog';
 import { BLUEPRINT_GAMES } from '../data/blueprintGamesCatalog';
+import { evaluateRewardGate } from '../games/initialKGenting/rewardGate';
 import { generateStageQuestions } from '../data/questEngine';
 import {
   ALL_QUEST_STAGES,
@@ -129,6 +131,7 @@ const ARCADE_ICON_MAP: Record<ArcadeGameId, ComponentType<{ className?: string }
   'arena-ox': ShieldCheck,
   'kira-cerdas-phaser': Gamepad2,
   'super-kira-bros': Flame,
+  'initial-k-genting': Car,
 };
 
 function StarRow({ count, size = 'sm' }: { count: number; size?: 'sm' | 'lg' }) {
@@ -817,6 +820,7 @@ export function QuestPage({
   const {
     lang,
     t,
+    selectedYear,
     progress,
     hasParentPin,
     setParentPin,
@@ -826,6 +830,10 @@ export function QuestPage({
     setQuestAvatar,
   } = useApp();
   const isBm = lang === 'bm';
+  const rewardGate = useMemo(
+    () => evaluateRewardGate(progress, selectedYear),
+    [progress, selectedYear]
+  );
   const [placementOpen, setPlacementOpen] = useState(false);
   const [pinGateOpen, setPinGateOpen] = useState(false);
   const [parentCheckInput, setParentCheckInput] = useState('');
@@ -1765,6 +1773,66 @@ export function QuestPage({
           aria-labelledby="quest-tab-arcade"
           className="space-y-5"
         >
+          {/* Special Student Reward Banner */}
+          <div className="relative overflow-hidden rounded-2xl border-2 border-[#FACC15] bg-slate-950 p-5 text-white shadow-[var(--shadow-md)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-8 -top-10 h-36 w-56 -skew-x-12 bg-[#FACC15]/15"
+            />
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-md bg-[#FACC15] px-2.5 py-0.5 text-[11px] font-black tracking-wide text-slate-950 uppercase">
+                    <Car aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>{isBm ? 'Hadiah Istimewa Pelajar' : 'Special Student Reward'}</span>
+                  </div>
+                  <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-slate-200">
+                    {rewardGate.unlocked
+                      ? isBm
+                        ? 'Hadiah Terbuka!'
+                        : 'Reward Unlocked!'
+                      : isBm
+                        ? `Terkunci · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Kuiz + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Tahun ${selectedYear}`
+                        : `Locked · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Quizzes + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Year ${selectedYear}`}
+                  </span>
+                </div>
+                <h2 className="font-display text-xl font-black italic tracking-tight sm:text-2xl">
+                  INITIAL <span className="text-[#FACC15]">K</span>: Genting Drift 3D
+                </h2>
+                <p className="max-w-2xl text-xs leading-relaxed text-slate-200 sm:text-sm">
+                  {rewardGate.unlocked
+                    ? isBm
+                      ? 'Pecut & drift menuruni Genting Highlands 3D! Pilih 4 kereta Malaysia, 4 cuaca, Turbo Sifir & Kejar Polis.'
+                      : 'Race & drift downhill on Genting Highlands in 3D! Unlock 4 Malaysian cars, 4 scenes, Turbo Sifir & Hot Pursuit.'
+                    : isBm
+                      ? `Lulus semua ${rewardGate.totalChapters} Kuiz Bab (≥60%) & UASA Tahun ${selectedYear} (Gred A/B/C) untuk membuka permainan hadiah ini.`
+                      : `Pass all ${rewardGate.totalChapters} Chapter Quizzes (≥60%) & Year ${selectedYear} UASA (Grade A/B/C) to unlock this reward game.`}
+                </p>
+              </div>
+              <a
+                href="#/hadiah"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 -skew-x-6 rounded-xl bg-[#FACC15] px-5 py-2.5 text-sm font-black italic text-slate-950 transition-transform hover:bg-yellow-300 active:scale-95"
+              >
+                <span className="skew-x-6 inline-flex items-center gap-1.5">
+                  {rewardGate.unlocked ? (
+                    <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+                  ) : (
+                    <Lock aria-hidden="true" className="h-4 w-4" />
+                  )}
+                  <span>
+                    {rewardGate.unlocked
+                      ? isBm
+                        ? 'PANDU SEKARANG >>'
+                        : 'DRIVE NOW >>'
+                      : isBm
+                        ? 'Lihat Syarat Hadiah >>'
+                        : 'View Unlock Progress >>'}
+                  </span>
+                </span>
+              </a>
+            </div>
+          </div>
+
           {/* Arcade Header + Stats */}
           <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1">

@@ -251,6 +251,31 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     skillIds: ['add_sub_20', 'sifir_2_9', 'div_remainder'],
     targetYears: [1, 2, 3, 4, 5, 6],
   },
+  {
+    id: 'initial-k-genting',
+    ageBand: 'tahap1',
+    ageRange: { bm: '6-12 tahun', en: '6-12 years' },
+    title: {
+      bm: 'INITIAL K: Genting Drift 3D (Hadiah Pelajar)',
+      en: 'INITIAL K: Genting Drift 3D (Student Reward)',
+    },
+    subtitle: {
+      bm: 'Hadiah istimewa pelajar MathKSSR! Pandu turun bukit Genting Highlands dalam 3D — pilih mod Lumba Masa, Turbo Sifir, Kejar Polis atau Pemanduan Bebas.',
+      en: 'Special reward for MathKSSR students! Drift downhill on Genting Highlands in 3D — race Ranked Time, Turbo Sifir, Hot Pursuit, or Free Drive.',
+    },
+    skillFocus: {
+      bm: 'Sifir 2–12, Tambah/Tolak, Bahagi & Tumpuan Pantas',
+      en: 'Times Tables 2–12, Add/Subtract, Division & Reflexes',
+    },
+    inspirationNote: {
+      bm: 'Diinspirasikan daripada jalan berliku Genting Highlands & Karak sebagai ganjaran motivasi untuk murid yang mengumpul bintang KSSR.',
+      en: 'Inspired by the winding Genting Highlands & Karak touge as a motivational reward for earning KSSR stars.',
+    },
+    xpBase: 100,
+    linkedLabId: 'measurement',
+    skillIds: ['sifir_2_9', 'add_sub_20', 'div_remainder'],
+    targetYears: [1, 2, 3, 4, 5, 6],
+  },
 ];
 
 export function getArcadeGameById(id: string): ArcadeGameMeta | undefined {

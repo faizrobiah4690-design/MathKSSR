@@ -74,6 +74,9 @@ const LAZY_ARCADE_GAMES: Record<
   'super-kira-bros': lazy(() =>
     import('./SuperKiraBrosGame').then((m) => ({ default: m.SuperKiraBrosGame }))
   ),
+  'initial-k-genting': lazy(() =>
+    import('./InitialKGentingGame').then((m) => ({ default: m.InitialKGentingGame }))
+  ),
 };
 
 export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
@@ -175,6 +178,7 @@ export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
       roundLabel={roundLabel}
       summary={summary}
       onReplay={handleReplay}
+      immersive={game.id === 'initial-k-genting'}
     >
       <Suspense
         fallback={
