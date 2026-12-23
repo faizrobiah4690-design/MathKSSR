@@ -1,5 +1,4 @@
 import {
-  Apple,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -7,17 +6,12 @@ import {
   CalendarDays,
   Car,
   CheckCircle2,
-  CircleDot,
-  Clock,
   Coffee,
   Compass,
   Crown,
   Flame,
   FlaskConical,
   Gamepad2,
-  Gem,
-  Grid2x2,
-  Grid3x3,
   HelpCircle,
   Layers,
   Loader2,
@@ -27,10 +21,7 @@ import {
   Minimize2,
   Play,
   RotateCcw,
-  Route,
-  Shapes,
   Shield,
-  ShieldCheck,
   Sparkles,
   Star,
   Unlock,
@@ -38,9 +29,8 @@ import {
   Volume2,
   VolumeX,
   X,
-  Zap,
 } from 'lucide-react';
-import { type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { BossGuardianBadge, CikguKiraMascot } from '../components/game/CikguKiraMascot';
 import { GameVisualBoard } from '../components/game/GameVisualBoard';
@@ -48,6 +38,7 @@ import { InteractiveWorldMap } from '../components/game/InteractiveWorldMap';
 import { AvatarPickerBar, PlayerAvatar } from '../components/game/PlayerAvatar';
 import { StageWarmupCard } from '../components/game/StageWarmupCard';
 import { VisualHintCoach } from '../components/game/VisualHintCoach';
+import { ArcadeCardArt } from '../components/game/arcade/ArcadeCardArt';
 import { ArcadeGameRunner, prefetchArcadeGame } from '../components/game/arcade/ArcadeRegistry';
 
 const DailyMissionRunner = lazy(() =>
@@ -82,7 +73,6 @@ import { getSkillById, getSkillForStageId } from '../data/skillGraph';
 import { pickText } from '../i18n/ui';
 import type {
   ArcadeAgeBand,
-  ArcadeGameId,
   BilingualText,
   BlueprintEngineId,
   MasteryStatus,
@@ -90,6 +80,10 @@ import type {
   SkillId,
   WorldId,
 } from '../types/math';
+import {
+  computeArcadeRank,
+  getDailyArcadeChallenge,
+} from '../utils/arcadeHook';
 import {
   getNextRecommendedAction,
   getWeeklyActiveDaysCount,
@@ -133,22 +127,6 @@ function resolveActionHref(href: string): string {
   }
   return href.startsWith('#') ? href : `#${href}`;
 }
-
-const ARCADE_ICON_MAP: Record<ArcadeGameId, ComponentType<{ className?: string }>> = {
-  'kira-epal': Apple,
-  'bayangan-corak': Shapes,
-  'memori-math': Grid2x2,
-  'labirin-nombor': Route,
-  congkak: CircleDot,
-  'batu-seremban': Gem,
-  'sudoku-mini': Grid3x3,
-  'kilat-sifir': Zap,
-  'arena-ox': ShieldCheck,
-  'kira-cerdas-phaser': Gamepad2,
-  'super-kira-bros': Flame,
-  'initial-k-genting': Car,
-  'kafe-kucing-kira': Coffee,
-};
 
 function StarRow({ count, size = 'sm' }: { count: number; size?: 'sm' | 'lg' }) {
   const dim = size === 'lg' ? 'h-7 w-7' : 'h-4 w-4';
@@ -1084,6 +1062,8 @@ export function QuestPage({
   const arcadeStars = Object.values(arcadeRecords).reduce((s, rec) => s + rec.bestStars, 0);
   const maxArcadeStars = ARCADE_GAMES.length * 3;
   const arcadePlayedCount = Object.values(arcadeRecords).filter((rec) => rec.plays > 0).length;
+  const arcadeRank = computeArcadeRank(arcadeRecords);
+  const dailyChallenge = getDailyArcadeChallenge(todayKey, arcadeRecords);
 
   const rankTitle =
     totalStars >= 60
@@ -1946,34 +1926,141 @@ export function QuestPage({
             </div>
           </div>
 
-          {/* Arcade Header + Stats */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 space-y-1">
-              <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
-                {t.arcade.arcadeHeading}
-              </h2>
-              <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-                {t.arcade.arcadeSubtitle}
-              </p>
+          {/* Arcade Mastery Rank & Daily Challenge Strip */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Rank Progress Card */}
+            <div className="flex min-w-0 flex-col justify-between gap-4 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)] lg:col-span-7">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--brand-strong)]">
+                    <Award aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>
+                      {isBm
+                        ? `Pangkat Arkade · Tahap ${arcadeRank.tierIndex + 1}`
+                        : `Arcade Rank · Tier ${arcadeRank.tierIndex + 1}`}
+                    </span>
+                  </div>
+                  <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
+                    {pickText(arcadeRank.title, lang)}
+                  </h2>
+                  <p className="max-w-xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                    {arcadeRank.nextTierStars !== null
+                      ? isBm
+                        ? `Kumpul ${arcadeRank.starsToNext} bintang lagi untuk naik pangkat seterusnya.`
+                        : `Earn ${arcadeRank.starsToNext} more stars to reach the next rank.`
+                      : isBm
+                        ? 'Tahniah! Kamu telah mencapai pangkat tertinggi Arkade.'
+                        : 'Congratulations! You reached the highest Arcade rank.'}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2.5 tabular-nums">
+                  <div className="rounded-2xl bg-[var(--accent-amber-soft)] px-3.5 py-2 text-center">
+                    <div className="text-[11px] font-semibold text-[var(--accent-amber)]">
+                      {t.arcade.masteryArcadeStarsLabel}
+                    </div>
+                    <div className="flex items-center justify-center gap-1 font-display text-lg font-extrabold text-[var(--accent-amber)]">
+                      <Star aria-hidden="true" className="h-4 w-4 fill-current" />
+                      {arcadeRank.totalStars} / {arcadeRank.maxStars}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2 text-center">
+                    <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      {t.arcade.masteryArcadePlayedLabel}
+                    </div>
+                    <div className="font-display text-lg font-extrabold text-[var(--brand-strong)]">
+                      {arcadePlayedCount} / {ARCADE_GAMES.length}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-bold text-[var(--text-secondary)] tabular-nums">
+                  <span>
+                    {isBm ? 'Kemajuan Bintang' : 'Star Progress'}
+                  </span>
+                  <span>{arcadeRank.progressPct}%</span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-valuenow={arcadeRank.progressPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={isBm ? 'Kemajuan pangkat arkade' : 'Arcade rank progress'}
+                  className="h-3 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]"
+                >
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[var(--brand-primary)] to-[var(--accent-amber)] transition-[width] duration-300"
+                    style={{ width: `${arcadeRank.progressPct}%` }}
+                  />
+                </div>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-center tabular-nums">
-                <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                  {t.arcade.masteryArcadeStarsLabel}
+
+            {/* Daily Challenge Card */}
+            <div
+              className={`flex min-w-0 flex-col justify-between gap-4 rounded-[26px] border p-5 shadow-[var(--shadow-sm)] lg:col-span-5 ${
+                dailyChallenge.completed
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                  : 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
+              }`}
+            >
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                      dailyChallenge.completed
+                        ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--accent-amber)]'
+                    }`}
+                  >
+                    {dailyChallenge.completed ? (
+                      <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
+                    ) : (
+                      <Flame aria-hidden="true" className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {dailyChallenge.completed
+                        ? isBm
+                          ? 'Cabaran Selesai!'
+                          : 'Challenge Done!'
+                        : isBm
+                          ? 'Cabaran Harian'
+                          : 'Daily Challenge'}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--brand-strong)] tabular-nums">
+                    <Sparkles aria-hidden="true" className="h-3 w-3" />
+                    +{dailyChallenge.bonusXp} XP
+                  </span>
                 </div>
-                <div className="flex items-center justify-center gap-1 font-display text-lg font-extrabold text-[var(--accent-amber)]">
-                  <Star aria-hidden="true" className="h-4 w-4 fill-current" />
-                  {arcadeStars} / {maxArcadeStars}
-                </div>
+
+                <h3 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                  {pickText(dailyChallenge.title, lang)}
+                </h3>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {pickText(dailyChallenge.goalText, lang)}
+                </p>
               </div>
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-center tabular-nums">
-                <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                  {t.arcade.masteryArcadePlayedLabel}
-                </div>
-                <div className="font-display text-lg font-extrabold text-[var(--brand-strong)]">
-                  {arcadePlayedCount} / {ARCADE_GAMES.length}
-                </div>
-              </div>
+
+              <a
+                href={`#/quest/arcade/${dailyChallenge.gameId}`}
+                onPointerEnter={() => prefetchArcadeGame(dailyChallenge.gameId)}
+                onFocus={() => prefetchArcadeGame(dailyChallenge.gameId)}
+                className="quest-btn-3d inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--brand-strong)] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
+              >
+                <Play aria-hidden="true" className="h-4 w-4" />
+                <span>
+                  {dailyChallenge.completed
+                    ? isBm
+                      ? 'Main Semula'
+                      : 'Play Again'
+                    : isBm
+                      ? 'Sahut Cabaran'
+                      : 'Play Challenge'}
+                </span>
+              </a>
             </div>
           </div>
 
@@ -1995,7 +2082,7 @@ export function QuestPage({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setAgeFilter(filter.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors sm:text-sm ${
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border px-3.5 py-2 text-xs font-extrabold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] sm:text-sm ${
                     active
                       ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]'
@@ -2016,117 +2103,98 @@ export function QuestPage({
             })}
           </div>
 
-          {/* Mini-Games Responsive 3-Column Grid */}
+          {/* Mini-Games Sculptural Portal Cards Grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredArcadeGames.map((game) => {
-              const Icon = ARCADE_ICON_MAP[game.id];
               const record = arcadeRecords[game.id];
               const stars = record?.bestStars ?? 0;
               const hasPlayed = Boolean(record && record.plays > 0);
-              const isHeritage = game.ageBand === 'heritage';
               const savedArcadeSession = progress.activeSessions[`arcade:${game.id}`];
-              const targetYearsLabel =
-                game.targetYears && game.targetYears.length > 0
-                  ? game.targetYears.length > 1
-                    ? `${isBm ? 'Tahun' : 'Years'} ${game.targetYears[0]}–${game.targetYears[game.targetYears.length - 1]}`
-                    : `${isBm ? 'Tahun' : 'Year'} ${game.targetYears[0]}`
-                  : null;
 
               return (
                 <article
                   key={game.id}
-                  className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)]"
+                  className="arcade-portal-card flex min-w-0 flex-col overflow-hidden rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)] hover:border-[var(--brand-primary)]"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div
-                        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
-                          isHeritage
-                            ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
-                            : 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
-                        }`}
-                      >
-                        <Icon aria-hidden="true" className="h-5 w-5" />
-                      </div>
-                      <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
-                            isHeritage
-                              ? 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
-                              : 'bg-[var(--brand-soft)] text-[var(--brand-strong)]'
-                          }`}
-                        >
-                          {pickText(game.ageRange, lang)}
+                  {/* Panoramic Illustrated Scene Banner */}
+                  <div className="relative aspect-[320/120] w-full shrink-0 overflow-hidden bg-slate-900">
+                    <ArcadeCardArt gameId={game.id} className="block h-full w-full" />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/60 to-transparent"
+                    />
+                    {/* Top-left floating age pill (+ 2P icon badge) */}
+                    <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5">
+                      <span className="rounded-full bg-slate-950/75 px-2.5 py-1 text-[11px] font-extrabold text-white backdrop-blur-sm">
+                        {pickText(game.ageRange, lang)}
+                      </span>
+                      {game.supportsTwoPlayer && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/95 px-2 py-1 text-[11px] font-black text-slate-950">
+                          <Users aria-hidden="true" className="h-3 w-3" />
+                          2P
                         </span>
-                        {game.supportsTwoPlayer && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-primary)]">
-                            <Users aria-hidden="true" className="h-3 w-3" />
-                            {t.arcade.twoPlayerTag}
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </div>
+                    {/* Top-right floating star overlay */}
+                    <div
+                      role="img"
+                      aria-label={`${stars}/3 ${isBm ? 'bintang' : 'stars'}`}
+                      className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-0.5 rounded-full bg-slate-950/75 px-2 py-1 backdrop-blur-sm"
+                    >
+                      {[1, 2, 3].map((n) => (
+                        <Star
+                          key={n}
+                          aria-hidden="true"
+                          className={`h-3.5 w-3.5 ${
+                            n <= stars
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-400/70'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    {savedArcadeSession && (
+                      <span className="pointer-events-none absolute bottom-2.5 left-3 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950">
+                        {isBm ? 'Sambung' : 'Resume'}
+                      </span>
+                    )}
+                  </div>
 
-                    <div className="space-y-1">
-                      <h3 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                  {/* Crisp Portal Card Body */}
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+                    <div className="space-y-1.5">
+                      <h3 className="font-display text-lg font-extrabold leading-snug text-[var(--text-primary)]">
                         {pickText(game.title, lang)}
                       </h3>
-                      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                         {pickText(game.subtitle, lang)}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="inline-flex max-w-full items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-bold text-[var(--text-secondary)]">
-                        <span className="truncate">{pickText(game.skillFocus, lang)}</span>
-                      </div>
-                      {targetYearsLabel && (
-                        <span className="inline-flex items-center rounded-lg bg-[var(--brand-soft)] px-2 py-1 text-[11px] font-extrabold text-[var(--brand-strong)] tabular-nums">
-                          {targetYearsLabel}
-                        </span>
-                      )}
-                      {game.isTimedOptional && (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-2 py-1 text-[11px] font-bold text-[var(--accent-amber)]">
-                          <Clock aria-hidden="true" className="h-3 w-3 shrink-0" />
-                          <span>
-                            {isBm ? 'Cabaran Bermasa (Pilihan)' : 'Optional Timed Challenge'}
-                          </span>
-                        </span>
-                      )}
-                      {savedArcadeSession && (
-                        <span className="inline-flex items-center rounded-lg bg-[var(--accent-amber-soft)] px-2 py-1 text-[11px] font-extrabold text-[var(--accent-amber)]">
-                          {isBm ? 'Sambung' : 'Resume'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <StarRow count={stars} />
-                      {hasPlayed && record ? (
-                        <div className="text-right text-[11px] font-bold text-[var(--text-secondary)] tabular-nums">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-[var(--text-secondary)] tabular-nums">
+                        {hasPlayed && record ? (
                           <span className="text-[var(--text-primary)]">
                             {t.arcade.bestScoreLabel}: {record.bestScore}
-                          </span>{' '}
-                          · {record.plays} {t.arcade.playsLabel}
-                        </div>
-                      ) : (
-                        <span className="text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
-                          +{game.xpBase} XP
+                          </span>
+                        ) : (
+                          <span>+{game.xpBase} XP</span>
+                        )}
+                        <span className="truncate text-[var(--brand-strong)]">
+                          {pickText(game.skillFocus, lang)}
                         </span>
-                      )}
-                    </div>
+                      </div>
 
-                    <a
-                      href={`#/quest/arcade/${game.id}`}
-                      onPointerEnter={() => prefetchArcadeGame(game.id)}
-                      onFocus={() => prefetchArcadeGame(game.id)}
-                      className="quest-btn-3d flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--brand-strong)] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
-                    >
-                      <Play aria-hidden="true" className="h-4 w-4" />
-                      <span>{hasPlayed ? t.arcade.replayGameBtn : t.arcade.playGameBtn}</span>
-                    </a>
+                      <a
+                        href={`#/quest/arcade/${game.id}`}
+                        onPointerEnter={() => prefetchArcadeGame(game.id)}
+                        onFocus={() => prefetchArcadeGame(game.id)}
+                        className="quest-btn-3d flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--brand-strong)] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
+                      >
+                        <Play aria-hidden="true" className="h-4 w-4" />
+                        <span>{hasPlayed ? t.arcade.replayGameBtn : t.arcade.playGameBtn}</span>
+                      </a>
+                    </div>
                   </div>
                 </article>
               );

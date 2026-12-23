@@ -149,6 +149,81 @@ export function generateKiraEpalRounds(
   return rounds;
 }
 
+export interface KiraEpalBossOrder {
+  id: string;
+  title: BilingualText;
+  targetTotal: number;
+  normalCount: number;
+  goldenCount: number;
+  goldenValue: number;
+  prompt: BilingualText;
+  hint: BilingualText;
+}
+
+export function generateKiraEpalBossOrder(
+  difficulty: ArcadeDifficulty,
+  seed: number
+): KiraEpalBossOrder {
+  const rng = createRng(seed ^ 0x4b494e47);
+  const goldenValue = difficulty === 'easy' ? 1 : 2;
+  const goldenCount =
+    difficulty === 'easy'
+      ? randInt(rng, 1, 2)
+      : difficulty === 'medium'
+        ? randInt(rng, 2, 3)
+        : randInt(rng, 3, 5);
+  const normalCount =
+    difficulty === 'easy'
+      ? randInt(rng, 4, 7)
+      : difficulty === 'medium'
+        ? randInt(rng, 3, 7)
+        : randInt(rng, 4, 8);
+  const goldenTotal = goldenCount * goldenValue;
+  const targetTotal = normalCount + goldenTotal;
+
+  if (difficulty === 'easy') {
+    return {
+      id: `epal-boss-easy-${seed}`,
+      title: {
+        bm: 'Pesanan Raja Dusun',
+        en: "Orchard King's Order",
+      },
+      targetTotal,
+      normalCount,
+      goldenCount,
+      goldenValue,
+      prompt: {
+        bm: `Pesanan Diraja: kumpulkan ${normalCount} epal biasa dan ${goldenCount} epal emas bonus (nilai 1 setiap satu) untuk cukup ${targetTotal}!`,
+        en: `Royal Order: collect ${normalCount} regular apples and ${goldenCount} bonus golden apples (worth 1 each) to reach ${targetTotal}!`,
+      },
+      hint: {
+        bm: `Langkah 1: letak ${normalCount} epal biasa. Langkah 2: tambah ${goldenCount} epal emas (${normalCount} + ${goldenCount} = ${targetTotal}).`,
+        en: `Step 1: place ${normalCount} regular apples. Step 2: add ${goldenCount} golden apples (${normalCount} + ${goldenCount} = ${targetTotal}).`,
+      },
+    };
+  }
+
+  return {
+    id: `epal-boss-${difficulty}-${seed}`,
+    title: {
+      bm: 'Pesanan Raja Dusun',
+      en: "Orchard King's Order",
+    },
+    targetTotal,
+    normalCount,
+    goldenCount,
+    goldenValue,
+    prompt: {
+      bm: `Pesanan Diraja 2-Langkah: setiap epal emas bernilai ${goldenValue}. Kumpul ${goldenCount} epal emas (${goldenCount} × ${goldenValue}) + ${normalCount} epal biasa = ${targetTotal}!`,
+      en: `2-Step Royal Order: each golden apple is worth ${goldenValue}. Gather ${goldenCount} golden apples (${goldenCount} × ${goldenValue}) + ${normalCount} regular apples = ${targetTotal}!`,
+    },
+    hint: {
+      bm: `Kira langkau dua untuk epal emas (${goldenCount} × ${goldenValue} = ${goldenTotal}), kemudian tambah ${normalCount} epal biasa (${goldenTotal} + ${normalCount} = ${targetTotal}).`,
+      en: `Skip-count by 2s for golden apples (${goldenCount} × ${goldenValue} = ${goldenTotal}), then add ${normalCount} regular apples (${goldenTotal} + ${normalCount} = ${targetTotal}).`,
+    },
+  };
+}
+
 // ============================================================
 // 2. BAYANGAN & CORAK (Shadow, Pattern & Odd-One-Out Lab)
 // ============================================================
@@ -569,6 +644,276 @@ export function generateBayanganRounds(
   return rounds;
 }
 
+export interface BayanganVaultRound {
+  id: string;
+  title: BilingualText;
+  prompt: BilingualText;
+  hint: BilingualText;
+  ruleLabel: BilingualText;
+  sequence: (BayanganOption | null)[];
+  options: BayanganOption[];
+  correctIndex: number;
+}
+
+export function generateBayanganVaultChallenge(
+  difficulty: ArcadeDifficulty,
+  seed: number
+): BayanganVaultRound {
+  const rng = createRng(seed ^ 0x5641554c);
+  const title: BilingualText = {
+    bm: 'Babak 3: Kunci Kristal',
+    en: 'Act 3: Crystal Lock',
+  };
+
+  if (difficulty === 'easy') {
+    const shapes = shuffle([...EASY_SHAPES], rng).slice(0, 4);
+    const sA = shapes[0];
+    const sB = shapes[1];
+    const tA: BayanganTone = 'brand';
+    const tB: BayanganTone = 'amber';
+    const step = pickOne([2, 3, 5], rng);
+    const start = randInt(rng, 2, 6);
+    const fullSeq: BayanganOption[] = [0, 1, 2, 3, 4].map((idx) => {
+      const isEven = idx % 2 === 0;
+      const val = start + idx * step;
+      return {
+        id: `vault-e-slot-${idx}`,
+        kind: 'shape',
+        shape: isEven ? sA : sB,
+        tone: isEven ? tA : tB,
+        numberValue: val,
+        label: {
+          bm: `${SHAPE_NAMES[isEven ? sA : sB].bm} ${val}`,
+          en: `${SHAPE_NAMES[isEven ? sA : sB].en} ${val}`,
+        },
+      };
+    });
+    const missingIdx = 4;
+    const answer = fullSeq[missingIdx]!;
+    const ansVal = answer.numberValue!;
+    const distractorSpecs: { shape: BayanganShapeId; tone: BayanganTone; val: number }[] = [
+      { shape: sB, tone: tB, val: ansVal },
+      { shape: sA, tone: tA, val: ansVal + step },
+      { shape: shapes[2], tone: 'danger', val: ansVal - 1 > 0 ? ansVal - 1 : ansVal + 1 },
+    ];
+    const rawOpts: BayanganOption[] = [
+      {
+        ...answer,
+        id: 'vault-e-opt-ans',
+      },
+      ...distractorSpecs.map((spec, idx) => ({
+        id: `vault-e-opt-${idx}`,
+        kind: 'shape' as const,
+        shape: spec.shape,
+        tone: spec.tone,
+        numberValue: spec.val,
+        label: {
+          bm: `${SHAPE_NAMES[spec.shape].bm} ${spec.val}`,
+          en: `${SHAPE_NAMES[spec.shape].en} ${spec.val}`,
+        },
+      })),
+    ];
+    const options = shuffle(rawOpts, rng);
+    return {
+      id: `bc-vault-easy-${seed}`,
+      title,
+      ruleLabel: {
+        bm: `ABAB + Langkau ${step}`,
+        en: `ABAB + Step ${step}`,
+      },
+      prompt: {
+        bm: 'Buka Kunci Kristal dengan memadankan bentuk, warna dan nombor terakhir.',
+        en: 'Unlock the Crystal Vault by matching the final shape, tone, and number.',
+      },
+      hint: {
+        bm: `Bentuk bertukar ${SHAPE_NAMES[sA].bm} → ${SHAPE_NAMES[sB].bm} dan nombor bertambah +${step}.`,
+        en: `Shapes alternate ${SHAPE_NAMES[sA].en} → ${SHAPE_NAMES[sB].en} while numbers increase by +${step}.`,
+      },
+      sequence: fullSeq.map((slot, idx) => (idx === missingIdx ? null : slot)),
+      options,
+      correctIndex: options.findIndex((o) => o.id === 'vault-e-opt-ans'),
+    };
+  }
+
+  if (difficulty === 'medium') {
+    const shapes = shuffle([...ALL_SHAPES], rng).slice(0, 4);
+    const cycleShapes = [shapes[0], shapes[1], shapes[2]];
+    const cycleTones: BayanganTone[] = ['brand', 'amber', 'danger'];
+    const step = pickOne([4, 6, 7, 8], rng);
+    const start = randInt(rng, 4, 14);
+    const fullSeq: BayanganOption[] = [0, 1, 2, 3, 4].map((idx) => {
+      const shape = cycleShapes[idx % 3]!;
+      const tone = cycleTones[idx % 3]!;
+      const val = start + idx * step;
+      return {
+        id: `vault-m-slot-${idx}`,
+        kind: 'shape',
+        shape,
+        tone,
+        numberValue: val,
+        label: {
+          bm: `${SHAPE_NAMES[shape].bm} ${val}`,
+          en: `${SHAPE_NAMES[shape].en} ${val}`,
+        },
+      };
+    });
+    const missingIdx = randInt(rng, 3, 4);
+    const answer = fullSeq[missingIdx]!;
+    const ansVal = answer.numberValue!;
+    const altShape = cycleShapes[(missingIdx + 1) % 3]!;
+    const altTone = cycleTones[(missingIdx + 1) % 3]!;
+    const rawOpts: BayanganOption[] = [
+      { ...answer, id: 'vault-m-opt-ans' },
+      {
+        id: 'vault-m-opt-1',
+        kind: 'shape',
+        shape: altShape,
+        tone: altTone,
+        numberValue: ansVal,
+        label: {
+          bm: `${SHAPE_NAMES[altShape].bm} ${ansVal}`,
+          en: `${SHAPE_NAMES[altShape].en} ${ansVal}`,
+        },
+      },
+      {
+        id: 'vault-m-opt-2',
+        kind: 'shape',
+        shape: answer.shape,
+        tone: answer.tone,
+        numberValue: ansVal + step,
+        label: {
+          bm: `${SHAPE_NAMES[answer.shape!].bm} ${ansVal + step}`,
+          en: `${SHAPE_NAMES[answer.shape!].en} ${ansVal + step}`,
+        },
+      },
+      {
+        id: 'vault-m-opt-3',
+        kind: 'shape',
+        shape: shapes[3],
+        tone: altTone,
+        numberValue: ansVal - 2 > 0 ? ansVal - 2 : ansVal + 2,
+        label: {
+          bm: `${SHAPE_NAMES[shapes[3]].bm} ${ansVal - 2 > 0 ? ansVal - 2 : ansVal + 2}`,
+          en: `${SHAPE_NAMES[shapes[3]].en} ${ansVal - 2 > 0 ? ansVal - 2 : ansVal + 2}`,
+        },
+      },
+    ];
+    const options = shuffle(rawOpts, rng);
+    return {
+      id: `bc-vault-medium-${seed}`,
+      title,
+      ruleLabel: {
+        bm: `Kitaran ABC + Nombor (+${step})`,
+        en: `ABC Cycle + Number (+${step})`,
+      },
+      prompt: {
+        bm: 'Kenal pasti kunci kristal yang hilang dengan menggabungkan corak ABC dan pola nombor.',
+        en: 'Find the missing crystal key by combining the ABC cycle and number pattern.',
+      },
+      hint: {
+        bm: `Semak kitaran 3 bentuk/warna (${cycleShapes.map((s) => SHAPE_NAMES[s].bm).join(' → ')}) dan tambah +${step} setiap langkah.`,
+        en: `Follow the 3-step shape/tone cycle (${cycleShapes.map((s) => SHAPE_NAMES[s].en).join(' → ')}) and add +${step} each step.`,
+      },
+      sequence: fullSeq.map((slot, idx) => (idx === missingIdx ? null : slot)),
+      options,
+      correctIndex: options.findIndex((o) => o.id === 'vault-m-opt-ans'),
+    };
+  }
+
+  // hard: geometric (×2) or square number progression combined with shape/tone cycle
+  const shapes = shuffle([...HARD_SHAPES], rng).slice(0, 4);
+  const cycleShapes = [shapes[0], shapes[1], shapes[2]];
+  const cycleTones: BayanganTone[] = ['brand', 'danger', 'amber'];
+  const useDoubling = rng() < 0.5;
+  const startFactor = pickOne([2, 3, 4], rng);
+  const nums = useDoubling
+    ? [0, 1, 2, 3, 4].map((idx) => startFactor * Math.pow(2, idx))
+    : [1, 2, 3, 4, 5].map((n) => (n + startFactor - 1) * (n + startFactor - 1));
+  const fullSeq: BayanganOption[] = [0, 1, 2, 3, 4].map((idx) => {
+    const shape = cycleShapes[idx % 3]!;
+    const tone = cycleTones[idx % 3]!;
+    const val = nums[idx]!;
+    return {
+      id: `vault-h-slot-${idx}`,
+      kind: 'shape',
+      shape,
+      tone,
+      numberValue: val,
+      label: {
+        bm: `${SHAPE_NAMES[shape].bm} ${val}`,
+        en: `${SHAPE_NAMES[shape].en} ${val}`,
+      },
+    };
+  });
+  const missingIdx = 4;
+  const answer = fullSeq[missingIdx]!;
+  const ansVal = answer.numberValue!;
+  const wrongVal1 = useDoubling ? nums[3]! + (nums[3]! - nums[2]!) : ansVal - 5;
+  const wrongVal2 = useDoubling ? ansVal + startFactor * 2 : ansVal + 7;
+  const altShape = cycleShapes[0]!;
+  const altTone = cycleTones[2]!;
+  const rawOpts: BayanganOption[] = [
+    { ...answer, id: 'vault-h-opt-ans' },
+    {
+      id: 'vault-h-opt-1',
+      kind: 'shape',
+      shape: answer.shape,
+      tone: answer.tone,
+      numberValue: wrongVal1,
+      label: {
+        bm: `${SHAPE_NAMES[answer.shape!].bm} ${wrongVal1}`,
+        en: `${SHAPE_NAMES[answer.shape!].en} ${wrongVal1}`,
+      },
+    },
+    {
+      id: 'vault-h-opt-2',
+      kind: 'shape',
+      shape: altShape,
+      tone: altTone,
+      numberValue: ansVal,
+      label: {
+        bm: `${SHAPE_NAMES[altShape].bm} ${ansVal}`,
+        en: `${SHAPE_NAMES[altShape].en} ${ansVal}`,
+      },
+    },
+    {
+      id: 'vault-h-opt-3',
+      kind: 'shape',
+      shape: shapes[3],
+      tone: 'danger',
+      numberValue: wrongVal2,
+      label: {
+        bm: `${SHAPE_NAMES[shapes[3]].bm} ${wrongVal2}`,
+        en: `${SHAPE_NAMES[shapes[3]].en} ${wrongVal2}`,
+      },
+    },
+  ];
+  const options = shuffle(rawOpts, rng);
+  return {
+    id: `bc-vault-hard-${seed}`,
+    title,
+    ruleLabel: useDoubling
+      ? { bm: 'ABC + Gandaan (×2)', en: 'ABC + Doubling (×2)' }
+      : { bm: 'ABC + Nombor Kuasa Dua', en: 'ABC + Square Numbers' },
+    prompt: {
+      bm: 'Pecahkan Kunci Kristal terakhir dengan mengesan corak bentuk/warna dan urutan nombor.',
+      en: 'Crack the final Crystal Lock by reading both the shape/tone cycle and number growth.',
+    },
+    hint: useDoubling
+      ? {
+          bm: `Nombor digandakan dua kali ganda (×2) setiap langkah sementara bentuk mengikut kitaran ABC.`,
+          en: `Each number doubles (×2) per step while shapes follow the ABC cycle.`,
+        }
+      : {
+          bm: `Nombor mengikut turutan kuasa dua (${nums.slice(0, 4).join(', ')}, ...) bersama kitaran ABC.`,
+          en: `Numbers follow square numbers (${nums.slice(0, 4).join(', ')}, ...) with the ABC cycle.`,
+        },
+    sequence: fullSeq.map((slot, idx) => (idx === missingIdx ? null : slot)),
+    options,
+    correctIndex: options.findIndex((o) => o.id === 'vault-h-opt-ans'),
+  };
+}
+
 // ============================================================
 // 3. MEMORI MATEMATIK (Math Memory Match)
 // ============================================================
@@ -681,6 +1026,97 @@ export function generateMemoryDeck(
   return shuffle(cards, rng);
 }
 
+/**
+ * Stage 2 *Peti Khazanah* bonus memory deck (6 pairs = 12 cards).
+ * Combines fraction <-> decimal <-> percent, perimeter/area, and multi-step mental facts.
+ */
+export function generateMemoryBonusStage(
+  difficulty: ArcadeDifficulty,
+  seed: number
+): MemoryCardData[] {
+  const rng = createRng(seed ^ 0x54524541);
+  interface BonusPairSpec {
+    aKind: MemoryCardData['kind'];
+    aLabel: string;
+    bKind: MemoryCardData['kind'];
+    bLabel: string;
+    fraction?: { num: number; den: number };
+    tier: 'easy' | 'medium' | 'hard';
+  }
+
+  const pool: BonusPairSpec[] = [
+    // Fractions <-> decimals <-> percent (distinct values!)
+    { aKind: 'fraction', aLabel: '1/2', bKind: 'percent', bLabel: '50%', fraction: { num: 1, den: 2 }, tier: 'easy' },
+    { aKind: 'fraction', aLabel: '1/4', bKind: 'percent', bLabel: '0.25', fraction: { num: 1, den: 4 }, tier: 'easy' },
+    { aKind: 'fraction', aLabel: '3/4', bKind: 'percent', bLabel: '75%', fraction: { num: 3, den: 4 }, tier: 'medium' },
+    { aKind: 'fraction', aLabel: '2/5', bKind: 'percent', bLabel: '0.4', fraction: { num: 2, den: 5 }, tier: 'medium' },
+    { aKind: 'fraction', aLabel: '3/5', bKind: 'percent', bLabel: '60%', fraction: { num: 3, den: 5 }, tier: 'hard' },
+    { aKind: 'fraction', aLabel: '1/8', bKind: 'percent', bLabel: '12.5%', fraction: { num: 1, den: 8 }, tier: 'hard' },
+    // Perimeter & Area facts (distinct answer strings!)
+    { aKind: 'expr', aLabel: 'P□ 5 cm', bKind: 'answer', bLabel: '20 cm', tier: 'easy' },
+    { aKind: 'expr', aLabel: 'P□ 7 cm', bKind: 'answer', bLabel: '28 cm', tier: 'medium' },
+    { aKind: 'expr', aLabel: 'L 6×4 cm', bKind: 'answer', bLabel: '24 cm²', tier: 'medium' },
+    { aKind: 'expr', aLabel: 'L 9×3 cm', bKind: 'answer', bLabel: '27 cm²', tier: 'hard' },
+    { aKind: 'expr', aLabel: 'L 7×5 cm', bKind: 'answer', bLabel: '35 cm²', tier: 'hard' },
+    // Multi-step mental facts (distinct answers!)
+    { aKind: 'expr', aLabel: '2 × 4 + 3', bKind: 'answer', bLabel: '11', tier: 'easy' },
+    { aKind: 'expr', aLabel: '15 − 3 × 2', bKind: 'answer', bLabel: '9', tier: 'easy' },
+    { aKind: 'expr', aLabel: '2 + 3 × 4', bKind: 'answer', bLabel: '14', tier: 'medium' },
+    { aKind: 'expr', aLabel: '(4 + 2) × 5', bKind: 'answer', bLabel: '30', tier: 'medium' },
+    { aKind: 'expr', aLabel: '50% × 90', bKind: 'answer', bLabel: '45', tier: 'hard' },
+    { aKind: 'expr', aLabel: '24 ÷ 6 + 9', bKind: 'answer', bLabel: '13', tier: 'hard' },
+    { aKind: 'expr', aLabel: '7² − 9', bKind: 'answer', bLabel: '40', tier: 'hard' },
+  ];
+
+  const preferred =
+    difficulty === 'easy'
+      ? pool.filter((p) => p.tier === 'easy' || p.tier === 'medium')
+      : difficulty === 'medium'
+        ? pool
+        : pool.filter((p) => p.tier === 'medium' || p.tier === 'hard');
+
+  const fracPool = shuffle(preferred.filter((p) => p.aKind === 'fraction'), rng);
+  const geomPool = shuffle(preferred.filter((p) => p.aLabel.startsWith('P') || p.aLabel.startsWith('L')), rng);
+  const factPool = shuffle(preferred.filter((p) => p.aKind === 'expr' && !p.aLabel.startsWith('P') && !p.aLabel.startsWith('L')), rng);
+
+  // Pick 2 from each category for balanced Peti Khazanah mastery (6 pairs = 12 cards)
+  const chosen: BonusPairSpec[] = [
+    ...fracPool.slice(0, 2),
+    ...geomPool.slice(0, 2),
+    ...factPool.slice(0, 2),
+  ];
+
+  // Safety fill if any bucket had fewer than 2
+  const usedLabels = new Set(chosen.map((c) => c.aLabel));
+  for (const item of shuffle(pool, rng)) {
+    if (chosen.length >= 6) break;
+    if (!usedLabels.has(item.aLabel)) {
+      chosen.push(item);
+      usedLabels.add(item.aLabel);
+    }
+  }
+
+  const cards: MemoryCardData[] = [];
+  chosen.slice(0, 6).forEach((item, idx) => {
+    const pairId = `pair-vault-${difficulty}-${idx}`;
+    cards.push({
+      id: `${pairId}-a`,
+      pairId,
+      kind: item.aKind,
+      label: item.aLabel,
+      ...(item.fraction ? { fraction: item.fraction } : {}),
+    });
+    cards.push({
+      id: `${pairId}-b`,
+      pairId,
+      kind: item.bKind,
+      label: item.bLabel,
+    });
+  });
+
+  return shuffle(cards, rng);
+}
+
 // ============================================================
 // 4. LABIRIN NOMBOR (Number Path Maze)
 // ============================================================
@@ -694,12 +1130,15 @@ export interface MazeCell {
 
 export interface NumberMazeData {
   size: number;
-  ruleKind: 'ascending' | 'even' | 'multiple' | 'prime';
+  ruleKind: 'ascending' | 'even' | 'multiple' | 'prime' | 'square';
   divisor?: number;
   ruleTitle: BilingualText;
   ruleHint: BilingualText;
   cells: MazeCell[][];
   path: [number, number][];
+  biome?: 'moss' | 'crystal' | 'gold';
+  bonusGemCells?: string[];
+  hazardCells?: string[];
 }
 
 function isPrime(n: number): boolean {
@@ -710,6 +1149,18 @@ function isPrime(n: number): boolean {
     if (n % i === 0) return false;
   }
   return true;
+}
+
+const SQUARE_POOL = [4, 9, 16, 25, 36, 49, 64, 81, 100];
+const NON_SQUARE_POOL = [
+  2, 3, 5, 6, 7, 8, 10, 11, 12, 14, 15, 18, 20, 21, 22, 24, 27, 28, 30, 32, 35,
+  40, 42, 45, 48, 50, 54, 60, 63, 70, 72, 80, 90,
+];
+
+function isPerfectSquare(n: number): boolean {
+  if (n < 1) return false;
+  const root = Math.round(Math.sqrt(n));
+  return root * root === n;
 }
 
 const PRIME_POOL = [
@@ -838,7 +1289,8 @@ export function generateNumberMaze(
       en: `Step only on tiles divisible evenly by ${divisor}.`,
     };
   } else {
-    if (rng() < 0.45) {
+    const roll = rng();
+    if (roll < 0.35) {
       ruleKind = 'prime';
       ruleTitle = {
         bm: 'Laluan Nombor Perdana',
@@ -847,6 +1299,16 @@ export function generateNumberMaze(
       ruleHint = {
         bm: 'Nombor perdana hanya boleh dibahagi dengan 1 dan dirinya sendiri.',
         en: 'Prime numbers are divisible only by 1 and themselves.',
+      };
+    } else if (roll < 0.65) {
+      ruleKind = 'square';
+      ruleTitle = {
+        bm: 'Laluan Nombor Kuasa Dua',
+        en: 'Square Numbers Path',
+      };
+      ruleHint = {
+        bm: 'Pilih nombor hasil darab nombor sama (4, 9, 16, 25, 36, ...).',
+        en: 'Step only on square numbers (4, 9, 16, 25, 36, ...).',
       };
     } else {
       ruleKind = 'multiple';
@@ -908,6 +1370,13 @@ export function generateNumberMaze(
           const offset = randInt(rng, 1, divisor - 1);
           value = divisor * randInt(rng, 1, 11) + offset;
         }
+      } else if (ruleKind === 'square') {
+        if (onPath) {
+          value = pickOne(SQUARE_POOL, rng);
+          if (!isPerfectSquare(value)) value = 16;
+        } else {
+          value = pickOne(NON_SQUARE_POOL, rng);
+        }
       } else {
         // prime
         if (onPath) {
@@ -923,6 +1392,35 @@ export function generateNumberMaze(
     cells.push(row);
   }
 
+  const biome: NumberMazeData['biome'] =
+    difficulty === 'easy' ? 'moss' : difficulty === 'medium' ? 'crystal' : 'gold';
+
+  // Pick bonus gem cells strictly along the interior valid path (excluding start and goal)
+  const interiorPathKeys = path
+    .slice(1, Math.max(1, path.length - 1))
+    .map(([r, c]) => `${r},${c}`);
+  const gemCount = difficulty === 'hard' ? 3 : 2;
+  const bonusGemCells = shuffle(interiorPathKeys, rng).slice(
+    0,
+    Math.min(gemCount, interiorPathKeys.length)
+  );
+
+  // Pick non-path hazard decoy cells on medium/hard
+  const hazardCells: string[] = [];
+  if (difficulty !== 'easy') {
+    const offPathKeys: string[] = [];
+    for (let r = 0; r < size; r += 1) {
+      for (let c = 0; c < size; c += 1) {
+        const key = `${r},${c}`;
+        if (!pathIndexMap.has(key)) offPathKeys.push(key);
+      }
+    }
+    const hazardCount = difficulty === 'medium' ? 2 : 4;
+    hazardCells.push(
+      ...shuffle(offPathKeys, rng).slice(0, Math.min(hazardCount, offPathKeys.length))
+    );
+  }
+
   return {
     size,
     ruleKind,
@@ -931,5 +1429,8 @@ export function generateNumberMaze(
     ruleHint,
     cells,
     path,
+    biome,
+    bonusGemCells,
+    hazardCells,
   };
 }

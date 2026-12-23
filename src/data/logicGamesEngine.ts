@@ -16,6 +16,16 @@ export interface SudokuHint {
   reason: BilingualText;
 }
 
+export interface SudokuLogicCoach {
+  r: number;
+  c: number;
+  value: number;
+  scope: 'row' | 'col' | 'box' | 'naked-single';
+  eliminated: number[];
+  explanation: BilingualText;
+  title: BilingualText;
+}
+
 export interface KilatQuestion {
   id: string;
   expression: string;
@@ -495,6 +505,225 @@ export function getSudokuHint(
   };
 }
 
+export function getSudokuLogicCoach(
+  grid: number[][],
+  puzzle: SudokuPuzzle
+): SudokuLogicCoach | null {
+  const { size, boxRows, boxCols, solution } = puzzle;
+
+  // 1. Flag incorrect entry if present
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      const cur = grid[r]?.[c] ?? 0;
+      const expected = solution[r]?.[c] ?? 0;
+      if (cur !== 0 && cur !== expected) {
+        const boxNum = Math.floor(r / boxRows) * (size / boxCols) + Math.floor(c / boxCols) + 1;
+        return {
+          r,
+          c,
+          value: expected,
+          scope: 'box',
+          eliminated: [cur],
+          title: {
+            bm: 'Semakan Ralat Grid',
+            en: 'Grid Error Check',
+          },
+          explanation: {
+            bm: `Baris ${r + 1}, Lajur ${c + 1} (Kotak ${boxNum}) mengandungi ${cur} yang bercanggah dengan logik grid. Gantikan dengan ${expected}.`,
+            en: `Row ${r + 1}, Column ${c + 1} (Box ${boxNum}) has ${cur}, which conflicts with grid logic. Replace it with ${expected}.`,
+          },
+        };
+      }
+    }
+  }
+
+  // 2. Look for Naked Single (only 1 candidate fits in cell)
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      if ((grid[r]?.[c] ?? 0) === 0) {
+        const cands = getCandidates(grid, r, c, size);
+        if (cands.length === 1) {
+          const value = cands[0]!;
+          const eliminated = Array.from({ length: size }, (_, i) => i + 1).filter(
+            (d) => d !== value
+          );
+          const boxNum = Math.floor(r / boxRows) * (size / boxCols) + Math.floor(c / boxCols) + 1;
+          return {
+            r,
+            c,
+            value,
+            scope: 'naked-single',
+            eliminated,
+            title: {
+              bm: 'Calon Tunggal (Naked Single)',
+              en: 'Naked Single Deduction',
+            },
+            explanation: {
+              bm: `Di Baris ${r + 1}, Lajur ${c + 1} (Kotak ${boxNum}), digit ${eliminated.join(', ')} sudah terhalang. Hanya ${value} sahaja yang boleh diisi!`,
+              en: `At Row ${r + 1}, Column ${c + 1} (Box ${boxNum}), digits ${eliminated.join(', ')} are blocked. Only ${value} can go here!`,
+            },
+          };
+        }
+      }
+    }
+  }
+
+  // 3. Look for Hidden Single in a Row
+  for (let r = 0; r < size; r += 1) {
+    for (let d = 1; d <= size; d += 1) {
+      const spots: number[] = [];
+      let alreadyPlaced = false;
+      for (let c = 0; c < size; c += 1) {
+        if (grid[r][c] === d) {
+          alreadyPlaced = true;
+          break;
+        }
+        if (grid[r][c] === 0 && getCandidates(grid, r, c, size).includes(d)) {
+          spots.push(c);
+        }
+      }
+      if (!alreadyPlaced && spots.length === 1) {
+        const c = spots[0]!;
+        const eliminated = Array.from({ length: size }, (_, i) => i + 1).filter((v) => v !== d);
+        return {
+          r,
+          c,
+          value: d,
+          scope: 'row',
+          eliminated,
+          title: {
+            bm: 'Penghapusan Baris',
+            en: 'Row Elimination',
+          },
+          explanation: {
+            bm: `Dalam Baris ${r + 1}, hanya petak Lajur ${c + 1} sahaja yang muat untuk nombor ${d} kerana petak lain telah dihalang oleh lajur atau kotak.`,
+            en: `In Row ${r + 1}, Column ${c + 1} is the only cell left where ${d} fits because every other cell is blocked.`,
+          },
+        };
+      }
+    }
+  }
+
+  // 4. Look for Hidden Single in a Column
+  for (let c = 0; c < size; c += 1) {
+    for (let d = 1; d <= size; d += 1) {
+      const spots: number[] = [];
+      let alreadyPlaced = false;
+      for (let r = 0; r < size; r += 1) {
+        if (grid[r][c] === d) {
+          alreadyPlaced = true;
+          break;
+        }
+        if (grid[r][c] === 0 && getCandidates(grid, r, c, size).includes(d)) {
+          spots.push(r);
+        }
+      }
+      if (!alreadyPlaced && spots.length === 1) {
+        const r = spots[0]!;
+        const eliminated = Array.from({ length: size }, (_, i) => i + 1).filter((v) => v !== d);
+        return {
+          r,
+          c,
+          value: d,
+          scope: 'col',
+          eliminated,
+          title: {
+            bm: 'Penghapusan Lajur',
+            en: 'Column Elimination',
+          },
+          explanation: {
+            bm: `Dalam Lajur ${c + 1}, hanya petak Baris ${r + 1} yang boleh menerima nombor ${d}. Semua petak kosong lain sudah disekat.`,
+            en: `In Column ${c + 1}, Row ${r + 1} is the only empty cell that can hold ${d}. Every other cell is blocked.`,
+          },
+        };
+      }
+    }
+  }
+
+  // 5. Look for Hidden Single in a Box
+  for (let br = 0; br < size; br += boxRows) {
+    for (let bc = 0; bc < size; bc += boxCols) {
+      const boxNum = (br / boxRows) * (size / boxCols) + bc / boxCols + 1;
+      for (let d = 1; d <= size; d += 1) {
+        const spots: [number, number][] = [];
+        let alreadyPlaced = false;
+        for (let dr = 0; dr < boxRows; dr += 1) {
+          for (let dc = 0; dc < boxCols; dc += 1) {
+            const rr = br + dr;
+            const cc = bc + dc;
+            if (grid[rr][cc] === d) {
+              alreadyPlaced = true;
+              break;
+            }
+            if (grid[rr][cc] === 0 && getCandidates(grid, rr, cc, size).includes(d)) {
+              spots.push([rr, cc]);
+            }
+          }
+          if (alreadyPlaced) break;
+        }
+        if (!alreadyPlaced && spots.length === 1) {
+          const [r, c] = spots[0]!;
+          const eliminated = Array.from({ length: size }, (_, i) => i + 1).filter((v) => v !== d);
+          return {
+            r,
+            c,
+            value: d,
+            scope: 'box',
+            eliminated,
+            title: {
+              bm: `Penghapusan Kotak ${boxNum}`,
+              en: `Box ${boxNum} Elimination`,
+            },
+            explanation: {
+              bm: `Dalam Kotak ${boxNum}, nombor ${d} hanya boleh diletakkan di Baris ${r + 1}, Lajur ${c + 1}.`,
+              en: `Inside Box ${boxNum}, digit ${d} can only fit at Row ${r + 1}, Column ${c + 1}.`,
+            },
+          };
+        }
+      }
+    }
+  }
+
+  // 6. Fallback to cell with fewest candidates, reporting strongest eliminating unit
+  let best: { r: number; c: number; cands: number[] } | null = null;
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      if ((grid[r]?.[c] ?? 0) === 0) {
+        const cands = getCandidates(grid, r, c, size);
+        if (!best || cands.length < best.cands.length) {
+          best = { r, c, cands };
+        }
+      }
+    }
+  }
+  if (!best) return null;
+
+  const { r, c, cands } = best;
+  const value = solution[r][c];
+  const eliminated = Array.from({ length: size }, (_, i) => i + 1).filter(
+    (d) => !cands.includes(d)
+  );
+  const rowUsed = new Set(grid[r].filter((v) => v !== 0)).size;
+  const colUsed = new Set(grid.map((row) => row[c]).filter((v) => v !== 0)).size;
+  const scope: SudokuLogicCoach['scope'] = rowUsed >= colUsed ? 'row' : 'col';
+
+  return {
+    r,
+    c,
+    value,
+    scope,
+    eliminated,
+    title: {
+      bm: scope === 'row' ? 'Fokus Calon Baris' : 'Fokus Calon Lajur',
+      en: scope === 'row' ? 'Row Candidate Focus' : 'Column Candidate Focus',
+    },
+    explanation: {
+      bm: `Di Baris ${r + 1}, Lajur ${c + 1}, digit ${eliminated.join(', ')} sudah dihapuskan; calon tinggal ${cands.join(', ')}. Pilihan tepat ialah ${value}.`,
+      en: `At Row ${r + 1}, Column ${c + 1}, digits ${eliminated.join(', ')} are eliminated; remaining candidates are ${cands.join(', ')}. The right digit is ${value}.`,
+    },
+  };
+}
+
 // =========================================================================
 // KILAT SIFIR (MENTAL MATH SPRINT)
 // =========================================================================
@@ -650,11 +879,11 @@ export function generateKilatQuestion(
     };
   }
 
-  // Hard: tables to 12, simple BODMAS/KUDABATAK, easy percentages (10%, 25%, 50%), squares (2^2 - 10^2)
-  const kind = index % 4;
+  // Hard: KSSR Tahun 5–6 mental challenges (tables to 12, 2-step KUDABATAK, % of RM/quantities, squares & roots, fast regrouping)
+  const kind = index % 6;
   if (kind === 0) {
     const a = randInt(rng, 6, 12);
-    const b = randInt(rng, 4, 12);
+    const b = randInt(rng, 5, 12);
     const ans = a * b;
     const { options, correctIndex } = buildNumericOptions(ans, rng, [-a, a, -b, b, -4, 4, 12]);
     return {
@@ -668,10 +897,10 @@ export function generateKilatQuestion(
     };
   }
   if (kind === 1) {
-    const variant = randInt(rng, 0, 2);
+    const variant = randInt(rng, 0, 3);
     if (variant === 0) {
-      const a = randInt(rng, 3, 15);
-      const b = randInt(rng, 2, 8);
+      const a = randInt(rng, 4, 18);
+      const b = randInt(rng, 2, 9);
       const c = randInt(rng, 2, 9);
       const ans = a + b * c;
       const wrongOrder = (a + b) * c;
@@ -690,9 +919,9 @@ export function generateKilatQuestion(
       };
     }
     if (variant === 1) {
-      const a = randInt(rng, 2, 8);
-      const b = randInt(rng, 2, 7);
-      const c = randInt(rng, 2, 6);
+      const a = randInt(rng, 2, 9);
+      const b = randInt(rng, 2, 8);
+      const c = randInt(rng, 2, 7);
       const ans = (a + b) * c;
       const wrongOrder = a + b * c;
       const { options, correctIndex } = buildNumericOptions(ans, rng, [wrongOrder - ans, -c, c, -a, a, 4]);
@@ -709,60 +938,197 @@ export function generateKilatQuestion(
         },
       };
     }
-    const b = randInt(rng, 2, 8);
-    const q = randInt(rng, 2, 9);
-    const dividend = b * q;
-    const a = randInt(rng, 5, 25);
-    const ans = a + q;
-    const { options, correctIndex } = buildNumericOptions(ans, rng, [-3, -2, -1, 1, 2, 4, b]);
+    if (variant === 2) {
+      const b = randInt(rng, 2, 9);
+      const q = randInt(rng, 3, 10);
+      const dividend = b * q;
+      const a = randInt(rng, 6, 28);
+      const ans = a + q;
+      const { options, correctIndex } = buildNumericOptions(ans, rng, [-3, -2, -1, 1, 2, 4, b]);
+      return {
+        id: `kilat-h-${seed}-${index}`,
+        expression: `${a} + ${dividend} ÷ ${b} = ?`,
+        prompt: { bm: `Bahagi dahulu sebelum tambah!`, en: `Divide before adding!` },
+        options,
+        correctIndex,
+        category: 'bodmas',
+        explanation: {
+          bm: `Bahagi dahulu: ${dividend} ÷ ${b} = ${q}, kemudian ${a} + ${q} = ${ans}.`,
+          en: `Divide first: ${dividend} ÷ ${b} = ${q}, then ${a} + ${q} = ${ans}.`,
+        },
+      };
+    }
+    const a = randInt(rng, 4, 9);
+    const b = randInt(rng, 3, 8);
+    const c = randInt(rng, 2, Math.max(2, a * b - 5));
+    const ans = a * b - c;
+    const wrongOrder = a * Math.max(1, b - c);
+    const { options, correctIndex } = buildNumericOptions(ans, rng, [wrongOrder - ans, -a, a, -3, 3, 6]);
     return {
       id: `kilat-h-${seed}-${index}`,
-      expression: `${a} + ${dividend} ÷ ${b} = ?`,
-      prompt: { bm: `Bahagi dahulu sebelum tambah!`, en: `Divide before adding!` },
+      expression: `${a} × ${b} − ${c} = ?`,
+      prompt: { bm: `Darab dahulu sebelum tolak!`, en: `Multiply before subtracting!` },
       options,
       correctIndex,
       category: 'bodmas',
       explanation: {
-        bm: `Bahagi dahulu: ${dividend} ÷ ${b} = ${q}, kemudian ${a} + ${q} = ${ans}.`,
-        en: `Divide first: ${dividend} ÷ ${b} = ${q}, then ${a} + ${q} = ${ans}.`,
+        bm: `Darab dahulu: ${a} × ${b} = ${a * b}, kemudian ${a * b} − ${c} = ${ans}.`,
+        en: `Multiply first: ${a} × ${b} = ${a * b}, then ${a * b} − ${c} = ${ans}.`,
       },
     };
   }
   if (kind === 2) {
-    const pctOptions: { pct: number; step: number; maxFactor: number }[] = [
-      { pct: 10, step: 10, maxFactor: 20 },
-      { pct: 25, step: 4, maxFactor: 30 },
-      { pct: 50, step: 2, maxFactor: 45 },
+    const pctOptions: { pct: number; step: number; maxFactor: number; isMoney: boolean }[] = [
+      { pct: 10, step: 10, maxFactor: 24, isMoney: true },
+      { pct: 20, step: 5, maxFactor: 25, isMoney: true },
+      { pct: 25, step: 4, maxFactor: 30, isMoney: false },
+      { pct: 50, step: 2, maxFactor: 50, isMoney: false },
+      { pct: 75, step: 4, maxFactor: 20, isMoney: true },
     ];
-    const pick = pctOptions[randInt(rng, 0, pctOptions.length - 1)];
+    const pick = pctOptions[randInt(rng, 0, pctOptions.length - 1)]!;
     const factor = randInt(rng, 2, pick.maxFactor);
     const base = pick.step * factor;
     const ans = (pick.pct * base) / 100;
-    const { options, correctIndex } = buildNumericOptions(ans, rng, [-10, -5, -2, 2, 5, 10, base / 2 - ans]);
+    const { options, correctIndex } = buildNumericOptions(ans, rng, [-10, -5, -2, 2, 5, 10, Math.round(base / 2) - ans]);
     return {
       id: `kilat-h-${seed}-${index}`,
-      expression: `${pick.pct}% × ${base} = ?`,
-      prompt: { bm: `Berapakah ${pick.pct}% daripada ${base}?`, en: `What is ${pick.pct}% of ${base}?` },
+      expression: pick.isMoney ? `${pick.pct}% × RM${base} = RM ?` : `${pick.pct}% × ${base} = ?`,
+      prompt: pick.isMoney
+        ? { bm: `Diskaun / peratus wang: berapakah ${pick.pct}% daripada RM${base}?`, en: `Money percent: what is ${pick.pct}% of RM${base}?` }
+        : { bm: `Berapakah ${pick.pct}% daripada ${base}?`, en: `What is ${pick.pct}% of ${base}?` },
       options,
       correctIndex,
       category: 'percent',
       explanation: {
-        bm: `${pick.pct}% daripada ${base} = ${base} ÷ ${100 / pick.pct} = ${ans}.`,
-        en: `${pick.pct}% of ${base} = ${base} ÷ ${100 / pick.pct} = ${ans}.`,
+        bm: `${pick.pct}% daripada ${pick.isMoney ? `RM${base}` : base} = (${pick.pct} ÷ 100) × ${base} = ${pick.isMoney ? `RM${ans}` : ans}.`,
+        en: `${pick.pct}% of ${pick.isMoney ? `RM${base}` : base} = (${pick.pct} ÷ 100) × ${base} = ${pick.isMoney ? `RM${ans}` : ans}.`,
       },
     };
   }
-  const n = randInt(rng, 2, 10);
-  const ans = n * n;
-  const { options, correctIndex } = buildNumericOptions(ans, rng, [n * 2 - ans, -n, n, -4, 4, 1, -1]);
+  if (kind === 3) {
+    const isRoot = rng() < 0.45;
+    if (isRoot) {
+      const root = randInt(rng, 4, 12);
+      const sq = root * root;
+      const { options, correctIndex } = buildNumericOptions(root, rng, [-3, -2, -1, 1, 2, 3, 4]);
+      return {
+        id: `kilat-h-${seed}-${index}`,
+        expression: `√${sq} = ?`,
+        prompt: { bm: `Nombor manakah jika didarab dengan dirinya menjadi ${sq}?`, en: `Which number multiplied by itself equals ${sq}?` },
+        options,
+        correctIndex,
+        category: 'square',
+        explanation: {
+          bm: `Kerana ${root} × ${root} = ${sq}, maka √${sq} = ${root}.`,
+          en: `Since ${root} × ${root} = ${sq}, √${sq} = ${root}.`,
+        },
+      };
+    }
+    const n = randInt(rng, 2, 12);
+    const ans = n * n;
+    const { options, correctIndex } = buildNumericOptions(ans, rng, [n * 2 - ans, -n, n, -4, 4, 1, -1]);
+    return {
+      id: `kilat-h-${seed}-${index}`,
+      expression: `${n}² = ?`,
+      prompt: { bm: `Berapakah nilai kuasa dua ${n}?`, en: `What is ${n} squared?` },
+      options,
+      correctIndex,
+      category: 'square',
+      explanation: { bm: `${n}² bermaksud ${n} × ${n} = ${ans}.`, en: `${n}² means ${n} × ${n} = ${ans}.` },
+    };
+  }
+  if (kind === 4) {
+    // Fast regrouping addition: e.g. 198 + 47 = 200 + 45 = 245
+    const hundreds = randInt(rng, 1, 4) * 100;
+    const nearOffset = randInt(rng, 1, 4);
+    const a = hundreds - nearOffset;
+    const b = randInt(rng, 25, 89);
+    const ans = a + b;
+    const { options, correctIndex } = buildNumericOptions(ans, rng, [-10, -2, -1, 1, 2, 10, nearOffset]);
+    return {
+      id: `kilat-h-${seed}-${index}`,
+      expression: `${a} + ${b} = ?`,
+      prompt: { bm: `Congak pantas (bundar & laras): ${a} + ${b}.`, en: `Fast regrouping (compensate): ${a} + ${b}.` },
+      options,
+      correctIndex,
+      category: 'add',
+      explanation: {
+        bm: `Genapkan ${a} → ${hundreds} (+${nearOffset}), jadi ${hundreds} + ${b - nearOffset} = ${ans}.`,
+        en: `Round ${a} → ${hundreds} (+${nearOffset}), so ${hundreds} + ${b - nearOffset} = ${ans}.`,
+      },
+    };
+  }
+  // Fast regrouping subtraction: e.g. 304 - 59 = 245
+  const hundreds = randInt(rng, 2, 5) * 100;
+  const over = randInt(rng, 1, 6);
+  const a = hundreds + over;
+  const b = randInt(rng, 3, 9) * 10 - randInt(rng, 1, 3);
+  const ans = a - b;
+  const { options, correctIndex } = buildNumericOptions(ans, rng, [-10, -2, -1, 1, 2, 10, 4]);
   return {
     id: `kilat-h-${seed}-${index}`,
-    expression: `${n}² = ?`,
-    prompt: { bm: `Berapakah nilai kuasa dua ${n}?`, en: `What is ${n} squared?` },
+    expression: `${a} − ${b} = ?`,
+    prompt: { bm: `Congak pantas (tolak bundar): ${a} − ${b}.`, en: `Fast regrouping subtract: ${a} − ${b}.` },
     options,
     correctIndex,
-    category: 'square',
-    explanation: { bm: `${n}² bermaksud ${n} × ${n} = ${ans}.`, en: `${n}² means ${n} × ${n} = ${ans}.` },
+    category: 'sub',
+    explanation: {
+      bm: `Bundarkan ${b} kepada ${Math.ceil(b / 10) * 10}, tolak dari ${a}, kemudian tambah semula baki perbezaan = ${ans}.`,
+      en: `Round ${b} up to ${Math.ceil(b / 10) * 10}, subtract from ${a}, then add back the difference = ${ans}.`,
+    },
+  };
+}
+
+export interface KilatBossProfile {
+  wave1Label: BilingualText;
+  wave2Label: BilingualText;
+  bossName: BilingualText;
+  bossHp: 4 | 5 | 6;
+  chargeSeconds: number;
+  questions: KilatQuestion[];
+}
+
+export function generateKilatBossWave(
+  difficulty: ArcadeDifficulty,
+  seed: number
+): KilatBossProfile {
+  const bossHp: 4 | 5 | 6 =
+    difficulty === 'easy' ? 4 : difficulty === 'medium' ? 5 : 6;
+  const chargeSeconds =
+    difficulty === 'easy' ? 18 : difficulty === 'medium' ? 14 : 11;
+  const totalQuestions = bossHp + 4;
+  const questions: KilatQuestion[] = [];
+  for (let i = 0; i < totalQuestions; i += 1) {
+    questions.push(generateKilatQuestion(difficulty, seed ^ 0x4b494c54, i + 10));
+  }
+
+  if (difficulty === 'easy') {
+    return {
+      wave1Label: { bm: 'Gelombang 1: Pemanas Sifir', en: 'Wave 1: Warm-Up Spark' },
+      wave2Label: { bm: 'Gelombang 2: Pecutan Awan', en: 'Wave 2: Cloud Surge' },
+      bossName: { bm: 'Raksasa Guruh Kecil', en: 'Mini Thunder Imp' },
+      bossHp,
+      chargeSeconds,
+      questions,
+    };
+  }
+  if (difficulty === 'medium') {
+    return {
+      wave1Label: { bm: 'Gelombang 1: Arus Menara', en: 'Wave 1: Tower Current' },
+      wave2Label: { bm: 'Gelombang 2: Badai Congak', en: 'Wave 2: Mental Storm' },
+      bossName: { bm: 'Panglima Kilat', en: 'Lightning Commander' },
+      bossHp,
+      chargeSeconds,
+      questions,
+    };
+  }
+  return {
+    wave1Label: { bm: 'Gelombang 1: Ujian Kuasa Dua', en: 'Wave 1: Square Pulse' },
+    wave2Label: { bm: 'Gelombang 2: Ribut KUDABATAK', en: 'Wave 2: BODMAS Tempest' },
+    bossName: { bm: 'Raja Petir KUDABATAK', en: 'Storm King of Logic' },
+    bossHp,
+    chargeSeconds,
+    questions,
   };
 }
 
@@ -1147,4 +1513,173 @@ export function generateArenaOxQuestions(
     ...item,
     id: `ox-${difficulty}-${seed}-${idx}`,
   }));
+}
+
+export interface ArenaOxRival {
+  id: string;
+  name: BilingualText;
+  title: BilingualText;
+  taunt: BilingualText;
+  accuracyPct: number;
+}
+
+export interface ArenaOxStageMeta {
+  stageNumber: 1 | 2 | 3;
+  stageLabel: BilingualText;
+  arenaTitle: BilingualText;
+  rival: ArenaOxRival;
+  stages: { stageNumber: 1 | 2 | 3; label: BilingualText; rival: ArenaOxRival }[];
+}
+
+const ARENA_OX_RIVALS: ArenaOxRival[] = [
+  {
+    id: 'kancil-kilat',
+    name: { bm: 'Rival Kancil Kilat', en: 'Rival Swift Kancil' },
+    title: { bm: 'Juara Pusingan Kelayakan', en: 'Qualifier Challenger' },
+    taunt: {
+      bm: 'Fakta asas nampak senang, tapi jangan terpedaya!',
+      en: 'Basic facts look easy, but watch out for traps!',
+    },
+    accuracyPct: 72,
+  },
+  {
+    id: 'harimau-bijak',
+    name: { bm: 'Rival Harimau Bijak', en: 'Rival Clever Tiger' },
+    title: { bm: 'Pemburu Fakta Separuh Akhir', en: 'Semifinal Fact Hunter' },
+    taunt: {
+      bm: 'Semak pecahan dan unit betul-betul sebelum melompat!',
+      en: 'Check fractions and units carefully before you jump!',
+    },
+    accuracyPct: 84,
+  },
+  {
+    id: 'naga-logik',
+    name: { bm: 'Juara Naga Logik', en: 'Champion Logic Dragon' },
+    title: { bm: 'Raja Coliseum Matematik', en: 'Math Coliseum Champion' },
+    taunt: {
+      bm: 'Hanya mata tajam KUDABATAK mampu melepasi soalan akhir ini!',
+      en: 'Only sharp BODMAS eyes can survive the final trap!',
+    },
+    accuracyPct: 92,
+  },
+];
+
+export function generateArenaOxStageMeta(
+  difficulty: ArcadeDifficulty,
+  _seed: number
+): ArenaOxStageMeta {
+  const stageNumber: 1 | 2 | 3 =
+    difficulty === 'easy' ? 1 : difficulty === 'medium' ? 2 : 3;
+  const stageLabels: BilingualText[] = [
+    { bm: 'Kelayakan', en: 'Qualifiers' },
+    { bm: 'Separuh Akhir', en: 'Semifinals' },
+    { bm: 'Akhir Juara', en: 'Grand Final' },
+  ];
+  const stages = ([1, 2, 3] as const).map((num, idx) => ({
+    stageNumber: num,
+    label: stageLabels[idx]!,
+    rival: ARENA_OX_RIVALS[idx]!,
+  }));
+  const current = stages[stageNumber - 1]!;
+  return {
+    stageNumber,
+    stageLabel: current.label,
+    arenaTitle: {
+      bm: `Pertarungan Coliseum: ${current.label.bm}`,
+      en: `Coliseum Clash: ${current.label.en}`,
+    },
+    rival: current.rival,
+    stages,
+  };
+}
+
+const OX_BOSS_TRAPS: Record<ArcadeDifficulty, Omit<ArenaOxQuestion, 'id'>[]> = {
+  easy: [
+    {
+      statement: { bm: 'SOALAN BOS: 12 − 5 bersamaan dengan 8.', en: 'BOSS TRAP: 12 − 5 equals 8.' },
+      mathExpr: '12 − 5 = 8',
+      isTrue: false,
+      topic: { bm: 'Tolak Asas', en: 'Subtraction Trap' },
+      explanation: {
+        bm: 'Salah! Perangkap klasik! 8 + 5 = 13, bukan 12. Jawapan tepat ialah 12 − 5 = 7.',
+        en: 'False! Classic trap! 8 + 5 = 13, not 12. The exact answer is 12 − 5 = 7.',
+      },
+    },
+    {
+      statement: { bm: 'SOALAN BOS: Nilai digit 4 dalam 45 ialah 4.', en: 'BOSS TRAP: The value of digit 4 in 45 is 4.' },
+      isTrue: false,
+      topic: { bm: 'Nilai Tempat', en: 'Place Value Trap' },
+      explanation: {
+        bm: 'Salah! Digit 4 berada di tempat puluh, jadi nilainya ialah 40, bukan 4.',
+        en: 'False! Digit 4 is in the tens place, so its value is 40, not 4.',
+      },
+    },
+  ],
+  medium: [
+    {
+      statement: { bm: 'SOALAN BOS: 1/3 lebih besar daripada 1/2.', en: 'BOSS TRAP: 1/3 is greater than 1/2.' },
+      mathExpr: '1/3 > 1/2',
+      isTrue: false,
+      topic: { bm: 'Pecahan', en: 'Fraction Trap' },
+      explanation: {
+        bm: 'Salah! Penyebut lebih besar bermaksud potongan lebih kecil. 1/3 < 1/2.',
+        en: 'False! A bigger bottom number means smaller equal slices. So 1/3 < 1/2.',
+      },
+    },
+    {
+      statement: { bm: 'SOALAN BOS: 1/4 + 1/4 bersamaan dengan 2/8.', en: 'BOSS TRAP: 1/4 + 1/4 equals 2/8.' },
+      mathExpr: '1/4 + 1/4 = 2/8',
+      isTrue: false,
+      topic: { bm: 'Pecahan', en: 'Fraction Trap' },
+      explanation: {
+        bm: 'Salah! Jangan tambah penyebut! Bila penyebut sama, tambah pengangka sahaja: 2/4 = 1/2.',
+        en: 'False! Do not add the bottom numbers! Keep the same denominator: 2/4 = 1/2.',
+      },
+    },
+  ],
+  hard: [
+    {
+      statement: { bm: 'SOALAN BOS: 2 + 3 × 4 bersamaan dengan 20.', en: 'BOSS TRAP: 2 + 3 × 4 equals 20.' },
+      mathExpr: '2 + 3 × 4 = 20',
+      isTrue: false,
+      topic: { bm: 'KUDABATAK', en: 'BODMAS Trap' },
+      explanation: {
+        bm: 'Salah! Ikut KUDABATAK: darab dahulu (3 × 4 = 12), kemudian tambah 2 = 14.',
+        en: 'False! Follow BODMAS: multiply first (3 × 4 = 12), then add 2 = 14.',
+      },
+    },
+    {
+      statement: { bm: 'SOALAN BOS: 0.5 bersamaan dengan 5%.', en: 'BOSS TRAP: 0.5 equals 5%.' },
+      mathExpr: '0.5 = 5%',
+      isTrue: false,
+      topic: { bm: 'Peratus & Perpuluhan', en: 'Percent Trap' },
+      explanation: {
+        bm: 'Salah! 0.5 = 0.50 = 50%, manakala 5% ialah 0.05.',
+        en: 'False! 0.5 = 0.50 = 50%, whereas 5% equals 0.05.',
+      },
+    },
+    {
+      statement: { bm: 'SOALAN BOS: 1/3 lebih besar daripada 1/2.', en: 'BOSS TRAP: 1/3 is greater than 1/2.' },
+      mathExpr: '1/3 > 1/2',
+      isTrue: false,
+      topic: { bm: 'Pecahan', en: 'Fraction Trap' },
+      explanation: {
+        bm: 'Salah! Apabila satu kek dibahagi 3, setiap bahagian lebih kecil berbanding dibahagi 2. Jadi 1/3 < 1/2.',
+        en: 'False! Sharing a cake among 3 gives smaller slices than sharing among 2. So 1/3 < 1/2.',
+      },
+    },
+  ],
+};
+
+export function generateArenaOxBossQuestion(
+  difficulty: ArcadeDifficulty,
+  seed: number
+): ArenaOxQuestion {
+  const rng = createRng((seed ^ 0x424f5353) >>> 0);
+  const traps = OX_BOSS_TRAPS[difficulty];
+  const chosen = traps[Math.floor(rng() * traps.length)] ?? traps[0]!;
+  return {
+    ...chosen,
+    id: `ox-boss-${difficulty}-${seed}`,
+  };
 }

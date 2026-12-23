@@ -3,6 +3,8 @@ import {
   Calculator,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
   Gauge,
   RotateCcw,
   Sparkles,
@@ -12,19 +14,25 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  CONGKAK_OPPONENTS,
   chooseAiMove,
   createCongkakBoard,
   generateBonusSumQuestion,
   getTotalSeeds,
   getValidMoves,
+  previewSowLanding,
   sowFromHole,
   type BonusSumQuestion,
   type CongkakBoardState,
   type CongkakSowTarget,
+  type SowPreview,
 } from '../../../data/heritageGamesEngine';
+import type { ArcadeStageFxHandle } from '../../../games/shared/arcadeCanvasEngine';
 import { pickText } from '../../../i18n/ui';
 import type { ArcadeDifficulty, AvatarId, BilingualText, Lang } from '../../../types/math';
 import {
+  playCaptureBoom,
+  playComboChime,
   playCorrectChime,
   playGentleNudge,
   playPopSound,
@@ -33,6 +41,7 @@ import {
 } from '../../../utils/sound';
 import { CikguKiraMascot } from '../CikguKiraMascot';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { LivingStageCanvas } from './LivingStageCanvas';
 
 export interface ArcadeGameProps {
   difficulty: ArcadeDifficulty;
@@ -107,7 +116,6 @@ function SeedCluster({ count, compact }: { count: number; compact?: boolean }) {
       ) : (
         MARBLE_STYLES.slice(0, visible).map((dot, idx) => (
           <g key={idx}>
-            {/* Contact shadow inside recessed bowl */}
             <ellipse
               cx={dot.cx + 0.6}
               cy={dot.cy + r * 0.72}
@@ -115,7 +123,6 @@ function SeedCluster({ count, compact }: { count: number; compact?: boolean }) {
               ry={r * 0.34}
               fill="rgba(18,8,2,0.42)"
             />
-            {/* Glossy glass marble body */}
             <circle
               cx={dot.cx}
               cy={dot.cy}
@@ -124,7 +131,6 @@ function SeedCluster({ count, compact }: { count: number; compact?: boolean }) {
               stroke="rgba(255,255,255,0.22)"
               strokeWidth="0.6"
             />
-            {/* Lower-right internal caustic reflection */}
             <ellipse
               cx={dot.cx + r * 0.24}
               cy={dot.cy + r * 0.34}
@@ -134,7 +140,6 @@ function SeedCluster({ count, compact }: { count: number; compact?: boolean }) {
               opacity="0.45"
               transform={`rotate(-25 ${dot.cx + r * 0.24} ${dot.cy + r * 0.34})`}
             />
-            {/* Crisp specular white catchlight */}
             <ellipse
               cx={dot.cx - r * 0.32}
               cy={dot.cy - r * 0.34}
@@ -165,6 +170,45 @@ function isTargetEqual(a: CongkakSowTarget | null, b: CongkakSowTarget): boolean
   return true;
 }
 
+function targetToNorm(
+  target: CongkakSowTarget,
+  holesPerSide: number
+): { x: number; y: number } {
+  if (target.kind === 'p1Store') return { x: 0.91, y: 0.5 };
+  if (target.kind === 'p2Store') return { x: 0.09, y: 0.5 };
+  const denom = Math.max(1, holesPerSide - 1);
+  const x = 0.22 + (target.index / denom) * 0.56;
+  return { x, y: target.kind === 'p2Hole' ? 0.34 : 0.66 };
+}
+
+function getPreviewBadge(
+  preview: SowPreview,
+  lang: Lang
+): { label: string; className: string } {
+  if (preview.extraTurn) {
+    return {
+      label: lang === 'bm' ? 'Rumah!' : 'Free Turn!',
+      className: 'bg-[#065f46] text-[#a7f3d0] border-[#34d399]',
+    };
+  }
+  if (preview.capturesSeeds > 0) {
+    return {
+      label: lang === 'bm' ? `Tembak! +${preview.capturesSeeds}` : `Capture! +${preview.capturesSeeds}`,
+      className: 'bg-[#78350f] text-[#fef08a] border-[#fbbf24]',
+    };
+  }
+  if (preview.triggersRelay) {
+    return {
+      label: lang === 'bm' ? 'Sambung!' : 'Relay!',
+      className: 'bg-[#0c4a6e] text-[#bae6fd] border-[#38bdf8]',
+    };
+  }
+  return {
+    label: lang === 'bm' ? 'Tamat' : 'Ends',
+    className: 'bg-[#3f2310] text-[#fde68a] border-[#d8a15c]/80',
+  };
+}
+
 export function CongkakGame({
   difficulty,
   seed,
@@ -174,9 +218,13 @@ export function CongkakGame({
   onScoreChange,
   onComplete,
 }: ArcadeGameProps) {
+  const opponent = CONGKAK_OPPONENTS[difficulty];
+
   const [mode, setMode] = useState<GameMode>('ai');
   const [speed, setSpeed] = useState<SpeedMode>('normal');
   const [bonusEnabled, setBonusEnabled] = useState(true);
+  const [lensEnabled, setLensEnabled] = useState(true);
+  const [hoveredHole, setHoveredHole] = useState<number | null>(null);
 
   const [board, setBoard] = useState<CongkakBoardState>(() => createCongkakBoard(difficulty));
   const [isAnimating, setIsAnimating] = useState(false);
@@ -187,6 +235,9 @@ export function CongkakGame({
     bm: 'Giliran anda! Pilih mana-mana kampung berisi guli di baris bawah.',
     en: 'Your turn! Pick any seeded hole on the bottom row.',
   });
+  const [opponentLine, setOpponentLine] = useState<BilingualText>(
+    () => CONGKAK_OPPONENTS[difficulty].tauntStart
+  );
   const [lastHighlight, setLastHighlight] = useState<'none' | 'extra' | 'capture' | 'relay'>('none');
 
   const [capturesP1, setCapturesP1] = useState(0);
@@ -200,15 +251,18 @@ export function CongkakGame({
   const [bonusFeedback, setBonusFeedback] = useState<{ correct: boolean; picked: number } | null>(null);
   const [pendingNextBoard, setPendingNextBoard] = useState<CongkakBoardState | null>(null);
 
+  const fxRef = useRef<ArcadeStageFxHandle | null>(null);
   const timersRef = useRef<number[]>([]);
   const completedRef = useRef(false);
   const animatingRef = useRef(false);
+  const bonusLockRef = useRef(false);
   const bonusDialogRef = useRef<HTMLDivElement | null>(null);
   const bonusSeedRef = useRef(seed + 101);
   const aiSeedRef = useRef(seed + 211);
   const mountedRef = useRef(true);
   const modeRef = useRef<GameMode>(mode);
   const onScoreChangeRef = useRef(onScoreChange);
+  const reducedMotionRef = useRef(false);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -217,6 +271,33 @@ export function CongkakGame({
   useEffect(() => {
     onScoreChangeRef.current = onScoreChange;
   }, [onScoreChange]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotionRef.current = mq.matches;
+    const onChange = (ev: MediaQueryListEvent) => {
+      reducedMotionRef.current = ev.matches;
+    };
+    mq.addEventListener?.('change', onChange);
+    return () => {
+      mq.removeEventListener?.('change', onChange);
+    };
+  }, []);
+
+  // Reset hover/focus preview on window blur or visibility change
+  useEffect(() => {
+    const clearHover = () => setHoveredHole(null);
+    const onVis = () => {
+      if (document.hidden) clearHover();
+    };
+    window.addEventListener('blur', clearHover);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('blur', clearHover);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
 
   const clearAllTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -254,6 +335,7 @@ export function CongkakGame({
       clearAllTimers();
       completedRef.current = false;
       animatingRef.current = false;
+      bonusLockRef.current = false;
       bonusSeedRef.current = seed + 101;
       aiSeedRef.current = seed + 211;
       const fresh = createCongkakBoard(difficulty);
@@ -261,8 +343,10 @@ export function CongkakGame({
       setIsAnimating(false);
       setActiveTarget(null);
       setCaptureOppositeTarget(null);
+      setHoveredHole(null);
       setSeedsInHand(0);
       setLastHighlight('none');
+      setOpponentLine(CONGKAK_OPPONENTS[difficulty].tauntStart);
       setCapturesP1(0);
       setCapturesP2(0);
       setRelaysTotal(0);
@@ -303,11 +387,34 @@ export function CongkakGame({
   const totalSeeds = useMemo(() => getTotalSeeds(board), [board]);
   const expectedTotalSeeds = board.holesPerSide * 2 * board.seedsPerHole;
 
+  const activePreview = useMemo<SowPreview | null>(() => {
+    if (
+      !lensEnabled ||
+      hoveredHole === null ||
+      isAnimating ||
+      board.gameOver ||
+      bonusQuestion ||
+      board.currentPlayer !== 1
+    ) {
+      return null;
+    }
+    return previewSowLanding(board, 1, hoveredHole);
+  }, [board, bonusQuestion, hoveredHole, isAnimating, lensEnabled]);
+
   const finalizeGame = useCallback(
-    (endBoard: CongkakBoardState, p1Cap: number, p2Cap: number, bScore: number, bCorrect: number, bAnswered: number, relays: number) => {
+    (
+      endBoard: CongkakBoardState,
+      p1Cap: number,
+      p2Cap: number,
+      bScore: number,
+      bCorrect: number,
+      bAnswered: number,
+      relays: number
+    ) => {
       if (completedRef.current) return;
       completedRef.current = true;
       playStageVictory(soundEnabled);
+      fxRef.current?.burst(0.5, 0.45, '#fde047', 26, 'confetti');
 
       const winnerBonus =
         endBoard.winner === 1 ? 40 : endBoard.winner === 'draw' ? 20 : 10;
@@ -323,11 +430,17 @@ export function CongkakGame({
       const subtitle: BilingualText =
         endBoard.winner === 1
           ? mode === 'ai'
-            ? { bm: 'Tahniah! Anda menewaskan Cikgu Kira.', en: 'Awesome! You outsmarted Cikgu Kira.' }
+            ? {
+                bm: `Tahniah! Anda menewaskan ${opponent.name}.`,
+                en: `Awesome! You outsmarted ${opponent.name}.`,
+              }
             : { bm: 'Pemain 1 menang papan congkak ini!', en: 'Player 1 wins this congkak match!' }
           : endBoard.winner === 2
             ? mode === 'ai'
-              ? { bm: 'Cikgu Kira menang tipis. Cuba strategi tembak lagi!', en: 'Cikgu Kira won this round. Try another capture strategy!' }
+              ? {
+                  bm: `${opponent.name} menang tipis. Cuba strategi tembak lagi!`,
+                  en: `${opponent.name} won this round. Try another capture strategy!`,
+                }
               : { bm: 'Pemain 2 menang papan congkak ini!', en: 'Player 2 wins this congkak match!' }
             : { bm: 'Seri! Kedua-dua pihak amat handal.', en: 'A draw! Well played by both sides.' };
 
@@ -355,7 +468,7 @@ export function CongkakGame({
       onScoreChange(finalScore, lang === 'bm' ? 'Tamat' : 'Finished');
       onComplete({ score: finalScore, stars, subtitle, stats });
     },
-    [computeHudScore, lang, mode, onComplete, onScoreChange, soundEnabled]
+    [computeHudScore, lang, mode, onComplete, onScoreChange, opponent.name, soundEnabled]
   );
 
   const executeMove = useCallback(
@@ -370,9 +483,11 @@ export function CongkakGame({
 
       animatingRef.current = true;
       setIsAnimating(true);
+      setHoveredHole(null);
       setLastHighlight('none');
       setCaptureOppositeTarget(null);
-      setMovesCount((m) => m + 1);
+      const nextMoveNumber = movesCount + 1;
+      setMovesCount(nextMoveNumber);
 
       const stepMs = speed === 'fast' ? 75 : 240;
       const eventPauseMs = speed === 'fast' ? 160 : 540;
@@ -390,33 +505,45 @@ export function CongkakGame({
           setBoard(frame.board);
           setActiveTarget(frame.target);
           setSeedsInHand(frame.seedsInHand);
+          const pos = targetToNorm(frame.target, frame.board.holesPerSide);
 
           if (frame.event === 'pickup') {
             playPopSound(soundEnabled);
             setCaptureOppositeTarget(null);
+            fxRef.current?.burst(pos.x, pos.y, '#fcd34d', 6, 'spark');
             setStatusMessage({
               bm:
                 actor === 1
                   ? `Mengambil ${frame.seedsInHand} guli dari Lubang ${holeIndex + 1}...`
-                  : `${mode === 'ai' ? 'Cikgu Kira' : 'Pemain 2'} mengambil ${frame.seedsInHand} guli...`,
+                  : `${mode === 'ai' ? opponent.name : 'Pemain 2'} mengambil ${frame.seedsInHand} guli...`,
               en:
                 actor === 1
                   ? `Picked ${frame.seedsInHand} seeds from Hole ${holeIndex + 1}...`
-                  : `${mode === 'ai' ? 'Cikgu Kira' : 'Player 2'} picked ${frame.seedsInHand} seeds...`,
+                  : `${mode === 'ai' ? opponent.name : 'Player 2'} picked ${frame.seedsInHand} seeds...`,
             });
           } else if (frame.event === 'drop') {
             playSeedDrop(frame.step, soundEnabled);
             setCaptureOppositeTarget(null);
+            fxRef.current?.burst(pos.x, pos.y, '#fde68a', 4, 'spark');
           } else if (frame.event === 'relay') {
             playPopSound(soundEnabled);
             setLastHighlight('relay');
+            setOpponentLine(opponent.tauntRelay);
+            fxRef.current?.burst(pos.x, pos.y, '#38bdf8', 12, 'star');
+            fxRef.current?.floatText(
+              pos.x,
+              Math.max(0.18, pos.y - 0.09),
+              lang === 'bm' ? 'SAMBUNG!' : 'RELAY!',
+              '#7dd3fc'
+            );
             setStatusMessage({
               bm: `Jalan terus! Ambil ${frame.seedsInHand} guli dan sambung menabur.`,
               en: `Relay! Picked ${frame.seedsInHand} seeds and kept sowing.`,
             });
           } else if (frame.event === 'capture') {
-            playCorrectChime(soundEnabled);
+            playCaptureBoom(soundEnabled);
             setLastHighlight('capture');
+            setOpponentLine(opponent.tauntCapture);
             const oppTarget: CongkakSowTarget | null =
               frame.oppositeIndex !== undefined
                 ? actor === 1
@@ -425,18 +552,39 @@ export function CongkakGame({
                 : null;
             setCaptureOppositeTarget(oppTarget);
             const cap = frame.capturedCount ?? 0;
+            fxRef.current?.shockwave(pos.x, pos.y, '#f59e0b');
+            fxRef.current?.burst(pos.x, pos.y, '#fbbf24', 20, 'star');
+            if (!reducedMotionRef.current) {
+              fxRef.current?.shake(0.4);
+            }
+            fxRef.current?.floatText(
+              pos.x,
+              Math.max(0.18, pos.y - 0.1),
+              `TEMBAK +${cap}!`,
+              '#fde047'
+            );
             setStatusMessage({
               bm: `Tembak! 1 + ${Math.max(0, cap - 1)} = ${cap} guli masuk ke Rumah!`,
               en: `Capture! 1 + ${Math.max(0, cap - 1)} = ${cap} seeds into the store!`,
             });
           } else if (frame.event === 'extraTurn') {
-            playCorrectChime(soundEnabled);
+            playComboChime(nextMoveNumber, soundEnabled, actor === 1 ? 0.35 : -0.35);
             setLastHighlight('extra');
+            setOpponentLine(opponent.tauntExtraTurn);
+            fxRef.current?.shockwave(pos.x, pos.y, '#34d399');
+            fxRef.current?.burst(pos.x, pos.y, '#fde047', 20, 'star');
+            fxRef.current?.floatText(
+              pos.x,
+              Math.max(0.18, pos.y - 0.1),
+              lang === 'bm' ? 'RUMAH!' : 'FREE TURN!',
+              '#6ee7b7'
+            );
             setStatusMessage({
               bm: 'Biji terakhir di Rumah sendiri! Dapat giliran percuma!',
               en: 'Last seed landed in own store! Extra turn earned!',
             });
           } else if (frame.event === 'sweep') {
+            fxRef.current?.burst(0.5, 0.5, '#fde047', 16, 'confetti');
             setStatusMessage({
               bm: 'Permainan tamat! Semua guli baki disapu masuk ke Rumah.',
               en: 'Game over! Remaining seeds swept into each store.',
@@ -489,6 +637,7 @@ export function CongkakGame({
 
         if (shouldOfferBonus) {
           bonusSeedRef.current += 37;
+          bonusLockRef.current = false;
           setBonusFeedback(null);
           setPendingNextBoard(result.nextBoard);
           setBonusQuestion(generateBonusSumQuestion(bonusSeedRef.current));
@@ -501,11 +650,11 @@ export function CongkakGame({
             bm:
               nextP === 1
                 ? 'Giliran percuma anda! Pilih kampung lagi.'
-                : `${mode === 'ai' ? 'Cikgu Kira' : 'Pemain 2'} dapat giliran percuma.`,
+                : `${mode === 'ai' ? opponent.name : 'Pemain 2'} dapat giliran percuma.`,
             en:
               nextP === 1
                 ? 'Free turn! Pick another hole.'
-                : `${mode === 'ai' ? 'Cikgu Kira' : 'Player 2'} earned a free turn.`,
+                : `${mode === 'ai' ? opponent.name : 'Player 2'} earned a free turn.`,
           });
         } else {
           setCaptureOppositeTarget(null);
@@ -514,13 +663,13 @@ export function CongkakGame({
               nextP === 1
                 ? 'Giliran Pemain 1! Pilih kampung di baris bawah.'
                 : mode === 'ai'
-                  ? 'Giliran Cikgu Kira berfikir...'
+                  ? `Giliran ${opponent.name} berfikir...`
                   : 'Giliran Pemain 2! Pilih kampung di baris atas.',
             en:
               nextP === 1
                 ? 'Player 1 turn! Pick a hole on the bottom row.'
                 : mode === 'ai'
-                  ? 'Cikgu Kira is thinking...'
+                  ? `${opponent.name} is thinking...`
                   : 'Player 2 turn! Pick a hole on the top row.',
           });
         }
@@ -540,7 +689,9 @@ export function CongkakGame({
       isAnimating,
       lang,
       mode,
+      movesCount,
       onScoreChange,
+      opponent,
       relaysTotal,
       schedule,
       soundEnabled,
@@ -548,7 +699,7 @@ export function CongkakGame({
     ]
   );
 
-  // Cikgu Kira AI turn driver
+  // AI turn driver
   useEffect(() => {
     if (
       mode !== 'ai' ||
@@ -576,12 +727,14 @@ export function CongkakGame({
   }, [board, bonusQuestion, difficulty, executeMove, isAnimating, mode, schedule, speed]);
 
   const handleBonusAnswer = (option: number) => {
-    if (!bonusQuestion || bonusFeedback) return;
+    if (!bonusQuestion || bonusFeedback || bonusLockRef.current) return;
+    bonusLockRef.current = true;
     const isCorrect = option === bonusQuestion.answer;
     setBonusFeedback({ correct: isCorrect, picked: option });
     setBonusAnswered((n) => n + 1);
     if (isCorrect) {
       playCorrectChime(soundEnabled);
+      fxRef.current?.burst(0.5, 0.5, '#34d399', 16, 'star');
       setBonusCorrect((n) => n + 1);
       const nextBonus = bonusScore + 15;
       setBonusScore(nextBonus);
@@ -595,6 +748,7 @@ export function CongkakGame({
 
     schedule(() => {
       const nextB = pendingNextBoard ?? board;
+      bonusLockRef.current = false;
       setBonusQuestion(null);
       setBonusFeedback(null);
       setPendingNextBoard(null);
@@ -604,13 +758,13 @@ export function CongkakGame({
           nextB.currentPlayer === 1
             ? 'Bagus! Giliran Pemain 1 diteruskan.'
             : mode === 'ai'
-              ? 'Giliran Cikgu Kira seterusnya.'
+              ? `Giliran ${opponent.name} seterusnya.`
               : 'Giliran Pemain 2 diteruskan.',
         en:
           nextB.currentPlayer === 1
             ? 'Nice! Player 1 continues.'
             : mode === 'ai'
-              ? 'Cikgu Kira moves next.'
+              ? `${opponent.name} moves next.`
               : 'Player 2 continues.',
       });
     }, 850);
@@ -625,7 +779,7 @@ export function CongkakGame({
   const handleBonusKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (!bonusFeedback) {
+      if (!bonusFeedback && !bonusLockRef.current) {
         const nextB = pendingNextBoard ?? board;
         setBonusQuestion(null);
         setBonusFeedback(null);
@@ -635,11 +789,11 @@ export function CongkakGame({
           bm:
             nextB.currentPlayer === 1
               ? 'Giliran Pemain 1 diteruskan.'
-              : `${mode === 'ai' ? 'Cikgu Kira' : 'Pemain 2'} sedang bersedia.`,
+              : `${mode === 'ai' ? opponent.name : 'Pemain 2'} sedang bersedia.`,
           en:
             nextB.currentPlayer === 1
               ? 'Player 1 turn continues.'
-              : `${mode === 'ai' ? 'Cikgu Kira' : 'Player 2'} is getting ready.`,
+              : `${mode === 'ai' ? opponent.name : 'Player 2'} is getting ready.`,
         });
       }
       return;
@@ -665,6 +819,9 @@ export function CongkakGame({
       player === 1 ? { kind: 'p1Hole', index: idx } : { kind: 'p2Hole', index: idx };
     const isHighlighted = isTargetEqual(activeTarget, target);
     const isCaptureTarget = isTargetEqual(captureOppositeTarget, target);
+    const isPreviewLanding =
+      activePreview !== null && isTargetEqual(activePreview.target, target);
+    const isHoveredSource = player === 1 && hoveredHole === idx && activePreview !== null;
     const isPlayable =
       !board.gameOver &&
       !isAnimating &&
@@ -673,12 +830,14 @@ export function CongkakGame({
       board.currentPlayer === player &&
       (player === 1 || mode === 'pvp');
 
+    // Keep exact contract aria-labels for tests & verify-app.mjs
     const ariaLabel =
       lang === 'bm'
-        ? `${player === 1 ? 'Pemain 1' : mode === 'ai' ? 'Cikgu Kira' : 'Pemain 2'} Lubang ${idx + 1}, ${count} biji`
-        : `${player === 1 ? 'Player 1' : mode === 'ai' ? 'Cikgu Kira' : 'Player 2'} Hole ${idx + 1}, ${count} seeds`;
+        ? `${player === 1 ? 'Pemain 1' : mode === 'ai' ? opponent.name : 'Pemain 2'} Lubang ${idx + 1}, ${count} biji`
+        : `${player === 1 ? 'Player 1' : mode === 'ai' ? opponent.name : 'Player 2'} Hole ${idx + 1}, ${count} seeds`;
 
     const isSeven = board.holesPerSide === 7;
+    const badge = isPreviewLanding && activePreview ? getPreviewBadge(activePreview, lang) : null;
 
     return (
       <div key={`${player}-${idx}`} className="relative min-w-0">
@@ -686,58 +845,90 @@ export function CongkakGame({
           type="button"
           disabled={!isPlayable}
           onClick={() => executeMove(idx, player)}
+          onMouseEnter={() => {
+            if (player === 1 && isPlayable) setHoveredHole(idx);
+          }}
+          onMouseLeave={() => {
+            if (player === 1) setHoveredHole((prev) => (prev === idx ? null : prev));
+          }}
+          onFocus={() => {
+            if (player === 1 && isPlayable) setHoveredHole(idx);
+          }}
+          onBlur={() => {
+            if (player === 1) setHoveredHole((prev) => (prev === idx ? null : prev));
+          }}
           aria-label={ariaLabel}
           style={{
             background: isHighlighted
               ? 'radial-gradient(circle at 50% 42%, #7c4a21 0%, #4d290f 68%, #2e1606 100%)'
               : isCaptureTarget
                 ? 'radial-gradient(circle at 50% 42%, #8b5a1e 0%, #57330d 68%, #311a05 100%)'
-                : 'radial-gradient(circle at 50% 38%, #5e3418 0%, #3d1e0b 65%, #241005 100%)',
+                : isPreviewLanding
+                  ? 'radial-gradient(circle at 50% 42%, #6d501d 0%, #472e0d 68%, #2a1806 100%)'
+                  : 'radial-gradient(circle at 50% 38%, #5e3418 0%, #3d1e0b 65%, #241005 100%)',
             boxShadow: isHighlighted
-              ? 'inset 0 6px 12px rgba(10,4,0,0.75), 0 0 0 2px rgba(251,191,36,0.7), 0 4px 10px rgba(0,0,0,0.35)'
-              : 'inset 0 6px 12px rgba(10,4,0,0.78), inset 0 -2px 5px rgba(245,190,120,0.18), 0 1px 0 rgba(255,220,170,0.28)',
+              ? 'inset 0 6px 12px rgba(10,4,0,0.75), 0 0 0 2px rgba(251,191,36,0.75), 0 4px 10px rgba(0,0,0,0.35)'
+              : isPreviewLanding
+                ? 'inset 0 6px 12px rgba(10,4,0,0.75), 0 0 0 2px rgba(253,224,71,0.9), 0 0 14px rgba(251,191,36,0.45)'
+                : isHoveredSource
+                  ? 'inset 0 6px 12px rgba(10,4,0,0.75), 0 0 0 2px rgba(110,231,183,0.85)'
+                  : 'inset 0 6px 12px rgba(10,4,0,0.78), inset 0 -2px 5px rgba(245,190,120,0.18), 0 1px 0 rgba(255,220,170,0.28)',
           }}
-          className={`group relative flex w-full min-w-0 flex-col items-center justify-center rounded-2xl border-2 transition-transform sm:rounded-full sm:p-2 ${
+          className={`group relative flex w-full min-w-0 flex-col items-center justify-center rounded-2xl border-2 transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fde047] sm:rounded-full sm:p-2 ${
             isSeven ? 'min-h-[54px] p-0.5 sm:min-h-[78px]' : 'min-h-[68px] p-1 sm:min-h-[88px]'
           } ${
             isHighlighted
               ? 'scale-105 border-[var(--brand-primary)]'
               : isCaptureTarget
                 ? 'scale-105 border-[var(--accent-amber)]'
-                : isPlayable
-                  ? 'cursor-pointer border-[#d8a15c]/80 hover:-translate-y-0.5 hover:border-[#fde68a] active:scale-95'
-                  : 'cursor-default border-[#4a2610]/90 opacity-90'
+                : isPreviewLanding
+                  ? 'scale-[1.04] border-dashed border-[#fde047]'
+                  : isHoveredSource
+                    ? 'border-[#6ee7b7]'
+                    : isPlayable
+                      ? 'cursor-pointer border-[#d8a15c]/80 hover:-translate-y-0.5 hover:border-[#fde68a] active:scale-95'
+                      : 'cursor-default border-[#4a2610]/90 opacity-90'
           }`}
         >
           <SeedCluster count={count} compact={isSeven} />
           <span
-            className={`mt-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-1.5 py-0.2 font-display text-[11px] font-extrabold tabular-nums shadow-sm sm:text-xs ${
+            className={`mt-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-1.5 py-0.5 font-display text-[11px] font-extrabold leading-none tabular-nums shadow-sm sm:text-xs ${
               count > 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] opacity-75'
             }`}
           >
             {count}
           </span>
         </button>
+
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 rounded-full border border-[#d8a15c]/70 bg-[#2e1606] px-1.5 text-[9px] font-bold tabular-nums text-[#fde68a] shadow-sm"
         >
           {idx + 1}
         </span>
+
+        {badge && (
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute -bottom-2.5 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold shadow-sm ${badge.className}`}
+          >
+            {badge.label}
+          </span>
+        )}
       </div>
     );
   };
 
   const p2Label =
     mode === 'ai'
-      ? lang === 'bm'
-        ? 'Cikgu Kira'
-        : 'Cikgu Kira'
+      ? opponent.name
       : lang === 'bm'
         ? 'Pemain 2'
         : 'Player 2';
 
   const p1Label = lang === 'bm' ? 'Pemain 1' : 'Player 1';
+  const isP1StorePreview =
+    activePreview !== null && isTargetEqual(activePreview.target, { kind: 'p1Store' });
 
   return (
     <div className="space-y-4">
@@ -754,14 +945,14 @@ export function CongkakGame({
               setMode('ai');
               resetMatch('ai');
             }}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] active:scale-95 ${
               mode === 'ai'
                 ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Bot aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>{lang === 'bm' ? '1P vs Cikgu Kira' : '1P vs Cikgu Kira'}</span>
+            <span>{lang === 'bm' ? `1P vs ${opponent.name}` : `1P vs ${opponent.name}`}</span>
           </button>
           <button
             type="button"
@@ -769,7 +960,7 @@ export function CongkakGame({
               setMode('pvp');
               resetMatch('pvp');
             }}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] active:scale-95 ${
               mode === 'pvp'
                 ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -783,9 +974,30 @@ export function CongkakGame({
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            aria-pressed={lensEnabled}
+            onClick={() => {
+              setLensEnabled((v) => !v);
+              setHoveredHole(null);
+            }}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] active:scale-95 ${
+              lensEnabled
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {lensEnabled ? (
+              <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+            ) : (
+              <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />
+            )}
+            <span>{lang === 'bm' ? 'Kanta Strategi' : 'Strategy Lens'}</span>
+          </button>
+
+          <button
+            type="button"
             aria-pressed={bonusEnabled}
             onClick={() => setBonusEnabled((v) => !v)}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform active:scale-95 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] active:scale-95 ${
               bonusEnabled
                 ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
@@ -803,7 +1015,7 @@ export function CongkakGame({
                 ? `Kelajuan tabur: ${speed === 'fast' ? 'Laju' : 'Biasa'}`
                 : `Sowing speed: ${speed === 'fast' ? 'Fast' : 'Normal'}`
             }
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform hover:border-[var(--brand-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] active:scale-95"
           >
             {speed === 'fast' ? (
               <Zap aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
@@ -825,7 +1037,7 @@ export function CongkakGame({
             type="button"
             onClick={() => resetMatch()}
             aria-label={lang === 'bm' ? 'Ulang papan' : 'Reset board'}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-95 hover:border-[var(--brand-primary)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform hover:border-[var(--brand-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] active:scale-95"
           >
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{lang === 'bm' ? 'Ulang' : 'Reset'}</span>
@@ -833,7 +1045,7 @@ export function CongkakGame({
         </div>
       </div>
 
-      {/* Live Turn Banner */}
+      {/* Live Turn Banner & Kanta Strategi Math Insight */}
       <div
         role="status"
         aria-live="polite"
@@ -851,7 +1063,9 @@ export function CongkakGame({
           ) : (
             <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
           )}
-          <span className="min-w-0 break-words">{pickText(statusMessage, lang)}</span>
+          <span className="min-w-0 break-words">
+            {activePreview ? pickText(activePreview.mathInsight, lang) : pickText(statusMessage, lang)}
+          </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 text-xs tabular-nums">
@@ -873,7 +1087,7 @@ export function CongkakGame({
         </div>
       </div>
 
-      {/* Main Tactile Congkak Board — Carved Malaysian Merbau/Teak Wood */}
+      {/* Main Carved Timber Nusantara Stage with LivingStageCanvas */}
       <section
         aria-label={lang === 'bm' ? 'Papan Congkak Malaysia' : 'Malaysian Congkak Board'}
         style={{
@@ -885,189 +1099,255 @@ export function CongkakGame({
           boxShadow:
             'inset 0 2px 1px rgba(255,222,173,0.38), inset 0 -4px 8px rgba(24,9,2,0.55), 0 12px 26px rgba(18,8,2,0.28)',
         }}
-        className="relative overflow-hidden rounded-[30px] border-[3px] border-[#c88d4b] p-2.5 sm:p-5"
+        className="relative overflow-hidden rounded-[26px] border-2 border-[#c88d4b]/90 p-2.5 sm:p-5"
       >
+        <LivingStageCanvas
+          theme="kampung"
+          fever={lastHighlight === 'extra' || lastHighlight === 'capture'}
+          fxRef={fxRef}
+        />
+
         {/* Subtle carved gold border inlay */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-1.5 rounded-[24px] border border-[#f6d08e]/30"
+          className="pointer-events-none absolute inset-1.5 z-0 rounded-[20px] border border-[#f6d08e]/30"
         />
-        {/* Mobile Store Summary Strip */}
-        <div className="mb-2.5 flex items-center justify-between gap-2 sm:hidden">
-          <div
-            className={`flex min-w-0 flex-1 items-center gap-2 rounded-2xl border-2 px-2.5 py-1.5 ${
-              board.currentPlayer === 2 && !board.gameOver
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-            }`}
-          >
-            {mode === 'ai' ? (
-              <CikguKiraMascot size={26} mood={board.currentPlayer === 2 ? 'coach' : 'think'} />
-            ) : (
-              <PlayerAvatar avatarId="kancil" size={26} mood={board.currentPlayer === 2 ? 'cheer' : 'think'} />
-            )}
-            <div className="min-w-0">
-              <div className="truncate text-[10px] font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+
+        <div className="relative z-10 space-y-2.5 sm:space-y-3">
+          {/* Named AI Opponent Character Header (Liga Nusantara) */}
+          {mode === 'ai' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#2c1507]/70 px-3 py-2 backdrop-blur-[2px]">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <CikguKiraMascot
+                  size={36}
+                  mood={
+                    lastHighlight === 'capture' || lastHighlight === 'extra'
+                      ? 'cheer'
+                      : board.currentPlayer === 2
+                        ? 'coach'
+                        : 'think'
+                  }
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-display text-sm font-extrabold text-[#fef3c7]">
+                      {opponent.name}
+                    </span>
+                    <span className="rounded-full bg-[#b45309]/80 px-2 py-0.5 text-[10px] font-bold text-[#fef3c7]">
+                      {pickText(opponent.title, lang)}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs leading-snug text-[#fde68a]/95">
+                    &ldquo;{pickText(opponentLine, lang)}&rdquo;
+                  </p>
+                </div>
+              </div>
+
+              {lensEnabled && board.currentPlayer === 1 && !board.gameOver && !activePreview && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#064e3b]/80 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0]">
+                  <Eye aria-hidden="true" className="h-3 w-3" />
+                  {lang === 'bm'
+                    ? 'Arahkan pada lubang untuk ramalan'
+                    : 'Hover or focus a hole to preview'}
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Mobile Store Summary Strip */}
+          <div className="flex items-center justify-between gap-2 sm:hidden">
+            <div
+              className={`flex min-w-0 flex-1 items-center gap-2 rounded-2xl border-2 px-2.5 py-1.5 ${
+                board.currentPlayer === 2 && !board.gameOver
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+              }`}
+            >
+              {mode === 'ai' ? (
+                <CikguKiraMascot size={26} mood={board.currentPlayer === 2 ? 'coach' : 'think'} />
+              ) : (
+                <PlayerAvatar avatarId="kancil" size={26} mood={board.currentPlayer === 2 ? 'cheer' : 'think'} />
+              )}
+              <div className="min-w-0">
+                <div className="truncate text-[10px] font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                  {p2Label}
+                </div>
+                <div className="font-display text-base font-extrabold leading-tight tabular-nums text-[var(--text-primary)]">
+                  {board.p2Store}
+                </div>
+              </div>
+            </div>
+
+            <div
+              className={`flex min-w-0 flex-1 items-center justify-end gap-2 rounded-2xl border-2 px-2.5 py-1.5 text-right ${
+                isP1StorePreview
+                  ? 'border-dashed border-[#fde047] bg-[#4a2e08]/95'
+                  : board.currentPlayer === 1 && !board.gameOver
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+              }`}
+            >
+              <div className="min-w-0">
+                <div
+                  className={`truncate text-[10px] font-bold uppercase tracking-wide ${
+                    isP1StorePreview ? 'text-[#fef08a]' : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {isP1StorePreview ? (lang === 'bm' ? 'Rumah!' : 'Free Turn!') : p1Label}
+                </div>
+                <div
+                  className={`font-display text-base font-extrabold leading-tight tabular-nums ${
+                    isP1StorePreview ? 'text-[#fef9c3]' : 'text-[var(--text-primary)]'
+                  }`}
+                >
+                  {board.p1Store}
+                </div>
+              </div>
+              <PlayerAvatar avatarId={avatarId} size={26} mood={board.currentPlayer === 1 ? 'cheer' : 'think'} />
+            </div>
+          </div>
+
+          {/* Classic Horizontal Layout on sm:+ */}
+          <div className="flex items-stretch gap-2.5 sm:gap-4">
+            {/* Left Store: Player 2 / AI Opponent */}
+            <div
+              aria-label={`${p2Label} ${lang === 'bm' ? 'Rumah' : 'Store'}: ${board.p2Store}`}
+              style={{
+                background:
+                  'radial-gradient(ellipse at 50% 35%, #5c3317 0%, #3b1d0a 68%, #220e04 100%)',
+                boxShadow:
+                  'inset 0 8px 18px rgba(8,3,0,0.82), inset 0 -2px 6px rgba(250,204,132,0.2), 0 1px 0 rgba(255,224,178,0.28)',
+              }}
+              className={`hidden w-24 shrink-0 flex-col items-center justify-between rounded-[2.75rem] border-2 px-2 py-4 transition-transform sm:flex md:w-28 ${
+                isTargetEqual(activeTarget, { kind: 'p2Store' })
+                  ? 'scale-105 border-[#fde68a]'
+                  : board.currentPlayer === 2 && !board.gameOver
+                    ? 'border-[var(--brand-primary)]'
+                    : 'border-[#b97e3e]/75'
+              }`}
+            >
+              {mode === 'ai' ? (
+                <CikguKiraMascot size={38} mood={board.currentPlayer === 2 ? 'coach' : 'think'} />
+              ) : (
+                <PlayerAvatar avatarId="kancil" size={38} mood={board.currentPlayer === 2 ? 'cheer' : 'think'} />
+              )}
+              <div className="flex flex-col items-center gap-1.5">
+                <SeedCluster count={board.p2Store} />
+                <span className="inline-flex min-w-[44px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-2.5 py-0.5 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)] shadow-sm">
+                  {board.p2Store}
+                </span>
+              </div>
+              <span className="rounded-full bg-black/30 px-2 py-0.5 text-center text-[11px] font-bold leading-tight text-[#fef3c7]">
                 {p2Label}
+              </span>
+            </div>
+
+            {/* Center Kampung Rows (Open sculpted trough — no boxy card-in-card) */}
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 py-1 sm:gap-3.5 sm:px-2">
+              {/* Top Row: Player 2 (moves right-to-left) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#c88d4b]/70 bg-[#3f230a]/92 px-2 py-0.5 text-[#fde68a] shadow-sm">
+                    <ChevronLeft aria-hidden="true" className="h-3 w-3 text-[#fbbf24]" />
+                    {lang === 'bm' ? `Arah ${p2Label}` : `${p2Label} flow`}
+                  </span>
+                  {board.currentPlayer === 2 && !board.gameOver && (
+                    <span className="rounded-full bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[var(--brand-strong)] shadow-sm">
+                      {lang === 'bm' ? 'Aktif' : 'Active'}
+                    </span>
+                  )}
+                </div>
+                <div
+                  className="grid gap-1 sm:gap-2"
+                  style={{
+                    gridTemplateColumns: `repeat(${board.holesPerSide}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {board.p2Holes.map((count, idx) => renderHole(2, idx, count))}
+                </div>
               </div>
-              <div className="font-display text-base font-extrabold leading-tight tabular-nums text-[var(--text-primary)]">
-                {board.p2Store}
+
+              {/* Subtle carved divider */}
+              <div className="flex items-center gap-2 px-1" aria-hidden="true">
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#92400e]/55 to-transparent" />
+                <span className="rounded-full border border-[#c88d4b]/65 bg-[#3f230a]/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#fde68a] shadow-sm">
+                  {lang === 'bm' ? 'Lawan Arah Jam' : 'Counter-Clockwise'}
+                </span>
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#92400e]/55 to-transparent" />
+              </div>
+
+              {/* Bottom Row: Player 1 (moves left-to-right) */}
+              <div className="space-y-2 pb-1">
+                <div
+                  className="grid gap-1 sm:gap-2"
+                  style={{
+                    gridTemplateColumns: `repeat(${board.holesPerSide}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {board.p1Holes.map((count, idx) => renderHole(1, idx, count))}
+                </div>
+                <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider">
+                  {board.currentPlayer === 1 && !board.gameOver ? (
+                    <span className="rounded-full bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[var(--brand-strong)] shadow-sm">
+                      {lang === 'bm' ? 'Giliran Anda' : 'Your Turn'}
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-[#c88d4b]/70 bg-[#3f230a]/92 px-2 py-0.5 text-[#fde68a] shadow-sm">
+                      {p1Label}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#c88d4b]/70 bg-[#3f230a]/92 px-2 py-0.5 text-[#fde68a] shadow-sm">
+                    {lang === 'bm' ? `Arah ${p1Label}` : `${p1Label} flow`}
+                    <ChevronRight aria-hidden="true" className="h-3 w-3 text-[#6ee7b7]" />
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div
-            className={`flex min-w-0 flex-1 items-center justify-end gap-2 rounded-2xl border-2 px-2.5 py-1.5 text-right ${
-              board.currentPlayer === 1 && !board.gameOver
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-            }`}
-          >
-            <div className="min-w-0">
-              <div className="truncate text-[10px] font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+            {/* Right Store: Player 1 */}
+            <div
+              aria-label={`${p1Label} ${lang === 'bm' ? 'Rumah' : 'Store'}: ${board.p1Store}`}
+              style={{
+                background: isP1StorePreview
+                  ? 'radial-gradient(ellipse at 50% 35%, #78591c 0%, #4b310a 68%, #2a1904 100%)'
+                  : 'radial-gradient(ellipse at 50% 35%, #5c3317 0%, #3b1d0a 68%, #220e04 100%)',
+                boxShadow: isP1StorePreview
+                  ? 'inset 0 8px 18px rgba(8,3,0,0.75), 0 0 0 2px rgba(253,224,71,0.9), 0 0 20px rgba(251,191,36,0.45)'
+                  : 'inset 0 8px 18px rgba(8,3,0,0.82), inset 0 -2px 6px rgba(250,204,132,0.2), 0 1px 0 rgba(255,224,178,0.28)',
+              }}
+              className={`relative hidden w-24 shrink-0 flex-col items-center justify-between rounded-[2.75rem] border-2 px-2 py-4 transition-transform sm:flex md:w-28 ${
+                isTargetEqual(activeTarget, { kind: 'p1Store' })
+                  ? 'scale-105 border-[#fde68a]'
+                  : isP1StorePreview
+                    ? 'scale-[1.04] border-dashed border-[#fde047]'
+                    : board.currentPlayer === 1 && !board.gameOver
+                      ? 'border-[var(--brand-primary)]'
+                      : 'border-[#b97e3e]/75'
+              }`}
+            >
+              {isP1StorePreview && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#34d399] bg-[#065f46] px-2 py-0.5 text-[10px] font-extrabold text-[#a7f3d0] shadow-sm"
+                >
+                  {lang === 'bm' ? 'Rumah!' : 'Free Turn!'}
+                </span>
+              )}
+              <PlayerAvatar
+                avatarId={avatarId}
+                size={38}
+                mood={board.currentPlayer === 1 ? 'cheer' : 'think'}
+              />
+              <div className="flex flex-col items-center gap-1.5">
+                <SeedCluster count={board.p1Store} />
+                <span className="inline-flex min-w-[44px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-2.5 py-0.5 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)] shadow-sm">
+                  {board.p1Store}
+                </span>
+              </div>
+              <span className="rounded-full bg-black/30 px-2 py-0.5 text-center text-[11px] font-bold leading-tight text-[#fef3c7]">
                 {p1Label}
-              </div>
-              <div className="font-display text-base font-extrabold leading-tight tabular-nums text-[var(--text-primary)]">
-                {board.p1Store}
-              </div>
-            </div>
-            <PlayerAvatar avatarId={avatarId} size={26} mood={board.currentPlayer === 1 ? 'cheer' : 'think'} />
-          </div>
-        </div>
-
-        {/* Classic Horizontal Layout on sm:+ */}
-        <div className="flex items-stretch gap-2.5 sm:gap-4">
-          {/* Left Store: Player 2 / Cikgu Kira */}
-          <div
-            aria-label={`${p2Label} ${lang === 'bm' ? 'Rumah' : 'Store'}: ${board.p2Store}`}
-            style={{
-              background:
-                'radial-gradient(ellipse at 50% 35%, #5c3317 0%, #3b1d0a 68%, #220e04 100%)',
-              boxShadow:
-                'inset 0 8px 18px rgba(8,3,0,0.82), inset 0 -2px 6px rgba(250,204,132,0.2), 0 1px 0 rgba(255,224,178,0.28)',
-            }}
-            className={`hidden w-24 shrink-0 flex-col items-center justify-between rounded-[2.75rem] border-2 px-2 py-4 transition-transform sm:flex md:w-28 ${
-              isTargetEqual(activeTarget, { kind: 'p2Store' })
-                ? 'scale-105 border-[#fde68a]'
-                : board.currentPlayer === 2 && !board.gameOver
-                  ? 'border-[var(--brand-primary)]'
-                  : 'border-[#b97e3e]/75'
-            }`}
-          >
-            {mode === 'ai' ? (
-              <CikguKiraMascot size={38} mood={board.currentPlayer === 2 ? 'coach' : 'think'} />
-            ) : (
-              <PlayerAvatar avatarId="kancil" size={38} mood={board.currentPlayer === 2 ? 'cheer' : 'think'} />
-            )}
-            <div className="flex flex-col items-center gap-1.5">
-              <SeedCluster count={board.p2Store} />
-              <span className="inline-flex min-w-[44px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-2.5 py-0.5 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)] shadow-sm">
-                {board.p2Store}
               </span>
             </div>
-            <span className="rounded-full bg-black/30 px-2 py-0.5 text-center text-[11px] font-bold leading-tight text-[#fef3c7]">
-              {p2Label}
-            </span>
-          </div>
-
-          {/* Center Kampung Rows */}
-          <div
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(58,28,10,0.42) 0%, rgba(44,20,7,0.34) 50%, rgba(58,28,10,0.46) 100%)',
-              boxShadow: 'inset 0 2px 6px rgba(15,6,1,0.48), 0 1px 0 rgba(255,220,170,0.2)',
-            }}
-            className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-[22px] border border-[#c88d4b]/45 p-1.5 sm:gap-3 sm:rounded-[28px] sm:p-4"
-          >
-            {/* Top Row: Player 2 (moves right-to-left) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-[#fde68a]">
-                <span className="inline-flex items-center gap-1">
-                  <ChevronLeft aria-hidden="true" className="h-3 w-3 text-[#fbbf24]" />
-                  {lang === 'bm' ? `Arah ${p2Label}` : `${p2Label} flow`}
-                </span>
-                {board.currentPlayer === 2 && !board.gameOver && (
-                  <span className="rounded-full bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[var(--brand-strong)] shadow-sm">
-                    {lang === 'bm' ? 'Aktif' : 'Active'}
-                  </span>
-                )}
-              </div>
-              <div
-                className="grid gap-0.5 sm:gap-2"
-                style={{
-                  gridTemplateColumns: `repeat(${board.holesPerSide}, minmax(0, 1fr))`,
-                }}
-              >
-                {board.p2Holes.map((count, idx) => renderHole(2, idx, count))}
-              </div>
-            </div>
-
-            {/* Subtle carved divider */}
-            <div className="flex items-center gap-2 px-1" aria-hidden="true">
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#f6d08e]/55 to-transparent" />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#fde68a]/90">
-                {lang === 'bm' ? 'Lawan Arah Jam' : 'Counter-Clockwise'}
-              </span>
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#f6d08e]/55 to-transparent" />
-            </div>
-
-            {/* Bottom Row: Player 1 (moves left-to-right) */}
-            <div className="space-y-1.5">
-              <div
-                className="grid gap-0.5 sm:gap-2"
-                style={{
-                  gridTemplateColumns: `repeat(${board.holesPerSide}, minmax(0, 1fr))`,
-                }}
-              >
-                {board.p1Holes.map((count, idx) => renderHole(1, idx, count))}
-              </div>
-              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-[#fde68a]">
-                {board.currentPlayer === 1 && !board.gameOver ? (
-                  <span className="rounded-full bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[var(--brand-strong)] shadow-sm">
-                    {lang === 'bm' ? 'Giliran Anda' : 'Your Turn'}
-                  </span>
-                ) : (
-                  <span>{p1Label}</span>
-                )}
-                <span className="inline-flex items-center gap-1">
-                  {lang === 'bm' ? `Arah ${p1Label}` : `${p1Label} flow`}
-                  <ChevronRight aria-hidden="true" className="h-3 w-3 text-[#6ee7b7]" />
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Store: Player 1 */}
-          <div
-            aria-label={`${p1Label} ${lang === 'bm' ? 'Rumah' : 'Store'}: ${board.p1Store}`}
-            style={{
-              background:
-                'radial-gradient(ellipse at 50% 35%, #5c3317 0%, #3b1d0a 68%, #220e04 100%)',
-              boxShadow:
-                'inset 0 8px 18px rgba(8,3,0,0.82), inset 0 -2px 6px rgba(250,204,132,0.2), 0 1px 0 rgba(255,224,178,0.28)',
-            }}
-            className={`hidden w-24 shrink-0 flex-col items-center justify-between rounded-[2.75rem] border-2 px-2 py-4 transition-transform sm:flex md:w-28 ${
-              isTargetEqual(activeTarget, { kind: 'p1Store' })
-                ? 'scale-105 border-[#fde68a]'
-                : board.currentPlayer === 1 && !board.gameOver
-                  ? 'border-[var(--brand-primary)]'
-                  : 'border-[#b97e3e]/75'
-            }`}
-          >
-            <PlayerAvatar
-              avatarId={avatarId}
-              size={38}
-              mood={board.currentPlayer === 1 ? 'cheer' : 'think'}
-            />
-            <div className="flex flex-col items-center gap-1.5">
-              <SeedCluster count={board.p1Store} />
-              <span className="inline-flex min-w-[44px] items-center justify-center rounded-full bg-[var(--bg-surface)]/95 px-2.5 py-0.5 font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)] shadow-sm">
-                {board.p1Store}
-              </span>
-            </div>
-            <span className="rounded-full bg-black/30 px-2 py-0.5 text-center text-[11px] font-bold leading-tight text-[#fef3c7]">
-              {p1Label}
-            </span>
           </div>
         </div>
 
@@ -1079,7 +1359,7 @@ export function CongkakGame({
             aria-modal="true"
             aria-label={lang === 'bm' ? 'Soalan Bonus Kira Cepat' : 'Quick Sum Bonus Question'}
             onKeyDown={handleBonusKeyDown}
-            className="absolute inset-0 z-10 flex items-center justify-center rounded-[26px] bg-[var(--bg-canvas)]/90 p-3 backdrop-blur-sm"
+            className="absolute inset-0 z-20 flex items-center justify-center rounded-[26px] bg-[var(--bg-canvas)]/90 p-3 backdrop-blur-sm"
           >
             <div className="w-full max-w-sm space-y-3 rounded-2xl border-2 border-[var(--accent-amber)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-md)]">
               <div className="flex items-center justify-between gap-2">
@@ -1109,7 +1389,7 @@ export function CongkakGame({
                       type="button"
                       disabled={Boolean(bonusFeedback)}
                       onClick={() => handleBonusAnswer(opt)}
-                      className={`rounded-xl border-2 py-2.5 font-display text-lg font-extrabold tabular-nums transition-transform ${stateCls}`}
+                      className={`min-h-[48px] rounded-xl border-2 py-2.5 font-display text-lg font-extrabold tabular-nums transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] ${stateCls}`}
                     >
                       {opt}
                     </button>

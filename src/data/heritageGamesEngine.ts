@@ -63,6 +63,211 @@ export interface BonusSumQuestion {
   prompt: BilingualText;
 }
 
+export interface CongkakOpponent {
+  id: string;
+  name: string;
+  title: BilingualText;
+  tauntStart: BilingualText;
+  tauntCapture: BilingualText;
+  tauntExtraTurn: BilingualText;
+  tauntRelay: BilingualText;
+}
+
+export const CONGKAK_OPPONENTS: Record<ArcadeDifficulty, CongkakOpponent> = {
+  easy: {
+    id: 'adik-amin',
+    name: 'Adik Amin',
+    title: {
+      bm: 'Rakan Kampung',
+      en: 'Village Friend',
+    },
+    tauntStart: {
+      bm: 'Jom main santai! Kira langkah satu demi satu.',
+      en: "Let's play calmly! Count each step one by one.",
+    },
+    tauntCapture: {
+      bm: 'Wah, tepat menembak! Bijaknya kamu mengira.',
+      en: 'Whoa, sharp capture! Nice counting.',
+    },
+    tauntExtraTurn: {
+      bm: 'Seronoknya! Giliran percuma lagi.',
+      en: 'Awesome! Another free turn.',
+    },
+    tauntRelay: {
+      bm: 'Terus jalan lagi! Banyak guli di tangan.',
+      en: 'Keep sowing! Plenty of seeds in hand.',
+    },
+  },
+  medium: {
+    id: 'tok-penghulu',
+    name: 'Tok Penghulu',
+    title: {
+      bm: 'Jaguh Liga Nusantara',
+      en: 'Nusantara League Master',
+    },
+    tauntStart: {
+      bm: 'Rancang baki guli sebelum menabur, anak muda.',
+      en: 'Plan your seed remainder before you sow, young player.',
+    },
+    tauntCapture: {
+      bm: 'Tembakan kemas! Lubang bertentangan habis disapu.',
+      en: 'Clean shot! The opposite house is swept clear.',
+    },
+    tauntExtraTurn: {
+      bm: 'Langkah tepat masuk rumah — dapat pusingan percuma!',
+      en: 'Exact landing in the store — free turn earned!',
+    },
+    tauntRelay: {
+      bm: 'Jalan terus! Gunakan kiraan pusingan untuk membaca tempat jatuh.',
+      en: 'Relay chain! Use loop math to read where the last seed lands.',
+    },
+  },
+  hard: {
+    id: 'pendekar-congkak',
+    name: 'Pendekar Congkak',
+    title: {
+      bm: 'Mahaguru Warisan',
+      en: 'Grandmaster of Heritage',
+    },
+    tauntStart: {
+      bm: 'Setiap lubang menyimpan rahsia bahagi berbaki. Bersedialah!',
+      en: 'Every pit hides a remainder secret. Prepare yourself!',
+    },
+    tauntCapture: {
+      bm: 'Hebat! Strategi tembak kamu tajam seperti pendekar.',
+      en: 'Impressive! Your capture strategy strikes like a warrior.',
+    },
+    tauntExtraTurn: {
+      bm: 'Kiraan sempurna! Pusingan tambahan milikmu.',
+      en: 'Perfect arithmetic! The extra turn is yours.',
+    },
+    tauntRelay: {
+      bm: 'Rantaian jalan terus yang panjang! Siapa yang dapat membaca pendaratan akhir?',
+      en: 'A long relay chain! Who can predict the final landing?',
+    },
+  },
+};
+
+export interface SowPreview {
+  target: CongkakSowTarget;
+  extraTurn: boolean;
+  capturesSeeds: number;
+  triggersRelay: boolean;
+  seedsPicked: number;
+  mathInsight: BilingualText;
+}
+
+export function previewSowLanding(
+  board: CongkakBoardState,
+  player: 1 | 2,
+  holeIndex: number
+): SowPreview | null {
+  if (board.gameOver || holeIndex < 0 || holeIndex >= board.holesPerSide) {
+    return null;
+  }
+  const ownHoles = player === 1 ? board.p1Holes : board.p2Holes;
+  const seedsPicked = ownHoles[holeIndex] ?? 0;
+  if (seedsPicked <= 0) return null;
+
+  const sim = sowFromHole(board, player, holeIndex);
+  const loopSize = board.holesPerSide * 2 + 1;
+  const laps = Math.floor(seedsPicked / loopSize);
+  const rem = seedsPicked % loopSize;
+  const stepsToStore =
+    player === 1 ? board.holesPerSide - holeIndex : holeIndex + 1;
+
+  // Determine the primary landing target from the simulation frames
+  const keyFrame =
+    [...sim.frames]
+      .reverse()
+      .find(
+        (f) =>
+          f.event === 'extraTurn' ||
+          f.event === 'capture' ||
+          f.event === 'drop'
+      ) ?? sim.frames[sim.frames.length - 1];
+
+  const target: CongkakSowTarget =
+    keyFrame?.target ??
+    (player === 1
+      ? { kind: 'p1Hole', index: holeIndex }
+      : { kind: 'p2Hole', index: holeIndex });
+
+  let mathInsight: BilingualText;
+  if (sim.extraTurn) {
+    mathInsight = {
+      bm: `${seedsPicked} guli, jarak ke rumah = ${stepsToStore} (${seedsPicked} ≡ ${rem} mod ${loopSize}) → Giliran Percuma!`,
+      en: `${seedsPicked} seeds, store is ${stepsToStore} away (${seedsPicked} ≡ ${rem} mod ${loopSize}) → Free Turn!`,
+    };
+  } else if (sim.capturedSeeds > 0) {
+    mathInsight = {
+      bm: `${seedsPicked} guli → Tembak! Ambil ${sim.capturedSeeds} guli (${laps > 0 ? `${laps} pusingan + baki ${rem}` : `${seedsPicked} langkah`}).`,
+      en: `${seedsPicked} seeds → Capture! Win ${sim.capturedSeeds} seeds (${laps > 0 ? `${laps} lap + rem ${rem}` : `${seedsPicked} steps`}).`,
+    };
+  } else if (sim.relayCount > 0) {
+    mathInsight = {
+      bm: `${seedsPicked} guli ÷ ${loopSize} = ${laps} baki ${rem} → Jalan Terus (${sim.relayCount}× rantaian)!`,
+      en: `${seedsPicked} ÷ ${loopSize} = ${laps} rem ${rem} → Relay (${sim.relayCount}× chain)!`,
+    };
+  } else {
+    mathInsight = {
+      bm: `${seedsPicked} guli (${seedsPicked} ÷ ${loopSize} = ${laps} baki ${rem}) → tamat giliran.`,
+      en: `${seedsPicked} seeds (${seedsPicked} ÷ ${loopSize} = ${laps} rem ${rem}) → turn ends.`,
+    };
+  }
+
+  return {
+    target,
+    extraTurn: sim.extraTurn,
+    capturesSeeds: sim.capturedSeeds,
+    triggersRelay: sim.relayCount > 0,
+    seedsPicked,
+    mathInsight,
+  };
+}
+
+export type BatuSerembanTimingResult = 'perfect' | 'great' | 'safe' | 'miss';
+
+export function evaluateCatchTiming(airProgress: number): {
+  result: BatuSerembanTimingResult;
+  bonusPoints: number;
+  label: BilingualText;
+} {
+  if (!Number.isFinite(airProgress)) {
+    return {
+      result: 'miss',
+      bonusPoints: 0,
+      label: { bm: 'Terlepas!', en: 'Missed!' },
+    };
+  }
+  if (airProgress >= 0.68 && airProgress <= 0.86) {
+    return {
+      result: 'perfect',
+      bonusPoints: 25,
+      label: { bm: 'Tepat Sempurna! +25', en: 'Perfect Catch! +25' },
+    };
+  }
+  if (airProgress >= 0.55 && airProgress <= 0.92) {
+    return {
+      result: 'great',
+      bonusPoints: 15,
+      label: { bm: 'Mantap! +15', en: 'Great Catch! +15' },
+    };
+  }
+  if (airProgress >= 0.40 && airProgress <= 0.96) {
+    return {
+      result: 'safe',
+      bonusPoints: 8,
+      label: { bm: 'Selamat! +8', en: 'Safe Catch! +8' },
+    };
+  }
+  return {
+    result: 'miss',
+    bonusPoints: 0,
+    label: { bm: 'Terlepas!', en: 'Missed!' },
+  };
+}
+
 const MAX_SOW_STEPS = 120;
 
 function cloneBoard(board: CongkakBoardState): CongkakBoardState {

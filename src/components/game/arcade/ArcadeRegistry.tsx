@@ -22,6 +22,7 @@ import type {
   BilingualText,
   Lang,
 } from '../../../types/math';
+import { getNextDifficulty } from '../../../utils/arcadeHook';
 import { playStageVictory } from '../../../utils/sound';
 import { ArcadeGameShell, type ArcadeSummary } from '../ArcadeGameShell';
 
@@ -185,6 +186,13 @@ export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
     setSeed((s) => s + 17);
   }, []);
 
+  const handleEscalateDifficulty = useCallback(() => {
+    const nextDiff = getNextDifficulty(difficulty);
+    if (!nextDiff) return;
+    setDifficulty(nextDiff);
+    setSeed((s) => s + 23);
+  }, [difficulty]);
+
   const handleScoreChange = useCallback(
     (nextScore: number, nextRoundLabel?: string) => {
       setScore(nextScore);
@@ -254,6 +262,7 @@ export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
       roundLabel={roundLabel}
       summary={summary}
       onReplay={handleReplay}
+      onEscalateDifficulty={getNextDifficulty(difficulty) ? handleEscalateDifficulty : undefined}
       immersive={game.id === 'initial-k-genting' || game.id === 'kafe-kucing-kira'}
     >
       <ArcadeChunkErrorBoundary key={game.id} lang={lang}>

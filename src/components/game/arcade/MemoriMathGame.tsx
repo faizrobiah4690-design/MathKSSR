@@ -1,17 +1,23 @@
-import { CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
+import { CheckCircle2, Flame, Gem, Lamp, RotateCcw, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   type MemoryCardData,
+  generateMemoryBonusStage,
   generateMemoryDeck,
 } from '../../../data/earlyGamesEngine';
+import type { ArcadeStageFxHandle } from '../../../games/shared/arcadeCanvasEngine';
 import type { BilingualText } from '../../../types/math';
 import {
   playCardFlip,
-  playCorrectChime,
+  playComboChime,
+  playCompleteSparkle,
+  playFeverIgnite,
   playGentleNudge,
+  playRankFanfare,
   playStageVictory,
 } from '../../../utils/sound';
 import type { ArcadeGameProps } from './KiraEpalGame';
+import { LivingStageCanvas } from './LivingStageCanvas';
 
 // Clean 1..10 dot array positions inside a 64x64 viewBox
 const DOT_LAYOUTS: Record<number, readonly [number, number][]> = {
@@ -97,7 +103,7 @@ function DotArraySvg({ count }: { count: number }) {
   return (
     <svg
       viewBox="0 0 64 64"
-      className="h-12 w-12 shrink-0 sm:h-14 sm:w-14 drop-shadow-[0_1px_2px_rgba(15,23,42,0.2)]"
+      className="h-11 w-11 shrink-0 sm:h-14 sm:w-14 drop-shadow-[0_1px_2px_rgba(15,23,42,0.2)]"
       aria-hidden="true"
     >
       <defs>
@@ -130,9 +136,11 @@ function DotArraySvg({ count }: { count: number }) {
   );
 }
 
-function CardBackArt() {
+function CardBackArt({ bonus = false }: { bonus?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const patId = `songket-${uid}`;
+  const mainStroke = bonus ? '#b45309' : '#0f766e';
+  const accent = bonus ? '#fbbf24' : '#d97706';
   return (
     <svg
       viewBox="0 0 64 64"
@@ -140,11 +148,10 @@ function CardBackArt() {
       aria-hidden="true"
     >
       <defs>
-        {/* Malaysian songket-inspired gold-on-emerald geometric weave */}
         <pattern id={patId} width="12" height="12" patternUnits="userSpaceOnUse">
           <rect width="12" height="12" fill="none" />
-          <polygon points="6,1 11,6 6,11 1,6" fill="none" stroke="#d97706" strokeWidth="0.75" opacity="0.45" />
-          <circle cx="6" cy="6" r="1" fill="#f59e0b" opacity="0.5" />
+          <polygon points="6,1 11,6 6,11 1,6" fill="none" stroke={accent} strokeWidth="0.75" opacity="0.45" />
+          <circle cx="6" cy="6" r="1" fill={accent} opacity="0.5" />
         </pattern>
       </defs>
       <rect
@@ -154,9 +161,9 @@ function CardBackArt() {
         height="56"
         rx="10"
         fill={`url(#${patId})`}
-        stroke="#0f766e"
+        stroke={mainStroke}
         strokeWidth="1.6"
-        opacity="0.88"
+        opacity="0.9"
       />
       <rect
         x="9"
@@ -165,33 +172,32 @@ function CardBackArt() {
         height="46"
         rx="7"
         fill="none"
-        stroke="#d97706"
+        stroke={accent}
         strokeWidth="1.2"
         strokeDasharray="3 3"
         opacity="0.75"
       />
-      {/* Central songket bunga pecah lapan motif */}
       <polygon
         points="32,16 48,32 32,48 16,32"
-        fill="#0f766e"
+        fill={mainStroke}
         fillOpacity="0.18"
-        stroke="#0f766e"
+        stroke={mainStroke}
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
       <polygon
         points="32,20 44,32 32,44 20,32"
         fill="none"
-        stroke="#d97706"
+        stroke={accent}
         strokeWidth="1.4"
         strokeLinejoin="round"
       />
       <polygon
         points="32,18 35,29 46,32 35,35 32,46 29,35 18,32 29,29"
-        fill="#d97706"
-        opacity="0.8"
+        fill={accent}
+        opacity="0.85"
       />
-      <circle cx="32" cy="32" r="3.2" fill="#fef3c7" stroke="#0f766e" strokeWidth="1" />
+      <circle cx="32" cy="32" r="3.2" fill="#fef3c7" stroke={mainStroke} strokeWidth="1" />
     </svg>
   );
 }
@@ -213,10 +219,10 @@ function renderCardFace(card: MemoryCardData) {
     <span
       className={`text-center font-display font-extrabold text-[var(--text-primary)] tabular-nums leading-tight ${
         card.kind === 'expr'
-          ? 'text-sm sm:text-lg'
+          ? 'text-[11px] sm:text-sm'
           : card.kind === 'percent'
-            ? 'text-sm sm:text-lg'
-            : 'text-xl sm:text-2xl'
+            ? 'text-xs sm:text-base'
+            : 'text-base sm:text-xl'
       }`}
     >
       {card.label}
@@ -232,23 +238,40 @@ export function MemoriMathGame({
   onScoreChange,
   onComplete,
 }: ArcadeGameProps) {
+  const [stage, setStage] = useState<1 | 2>(1);
   const [shuffleSalt, setShuffleSalt] = useState(0);
-  const deck = useMemo(
+
+  const stage1Deck = useMemo(
     () => generateMemoryDeck(difficulty, seed + shuffleSalt * 131),
     [difficulty, seed, shuffleSalt]
   );
+  const stage2Deck = useMemo(
+    () => generateMemoryBonusStage(difficulty, seed + shuffleSalt * 197),
+    [difficulty, seed, shuffleSalt]
+  );
+  const deck = stage === 1 ? stage1Deck : stage2Deck;
   const totalPairs = deck.length / 2;
 
   const [flippedIds, setFlippedIds] = useState<string[]>([]);
   const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
-  const [score, setScore] = useState(0);
+  const [stage1Score, setStage1Score] = useState(0);
+  const [stage1Moves, setStage1Moves] = useState(0);
+  const [stageScore, setStageScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [peekUsed, setPeekUsed] = useState(false);
+  const [isPeeking, setIsPeeking] = useState(false);
+  const [stage1Cleared, setStage1Cleared] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [lastStatus, setLastStatus] = useState<BilingualText | null>(null);
 
+  const fxRef = useRef<ArcadeStageFxHandle | null>(null);
   const mismatchTimerRef = useRef<number | null>(null);
   const completeTimerRef = useRef<number | null>(null);
+  const peekTimerRef = useRef<number | null>(null);
   const lockedRef = useRef(false);
+  const peekRef = useRef(false);
   const flippedRef = useRef<string[]>([]);
 
   const clearTimers = useCallback(() => {
@@ -260,30 +283,140 @@ export function MemoriMathGame({
       window.clearTimeout(completeTimerRef.current);
       completeTimerRef.current = null;
     }
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current);
+      peekTimerRef.current = null;
+    }
   }, []);
 
   useEffect(() => {
     return () => clearTimers();
   }, [clearTimers]);
 
+  // Reset full run on difficulty / seed change
+  useEffect(() => {
+    clearTimers();
+    setStage(1);
+    setStage1Score(0);
+    setStage1Moves(0);
+    setStage1Cleared(false);
+    setBestStreak(0);
+  }, [difficulty, seed, clearTimers]);
+
+  // Reset board state when deck or stage changes
   useEffect(() => {
     clearTimers();
     lockedRef.current = false;
+    peekRef.current = false;
     flippedRef.current = [];
     setFlippedIds([]);
     setMatchedPairIds([]);
     setMoves(0);
-    setScore(0);
+    setStageScore(0);
+    setStreak(0);
+    setPeekUsed(false);
+    setIsPeeking(false);
     setIsLocked(false);
     setLastStatus(null);
-  }, [deck, clearTimers]);
+  }, [deck, stage, clearTimers]);
+
+  const totalScore = stage === 1 ? stageScore : stage1Score + stageScore;
+  const comboMult = Math.min(4, Math.max(1, streak));
 
   useEffect(() => {
-    onScoreChange(score, `${matchedPairIds.length}/${totalPairs}`);
-  }, [score, matchedPairIds.length, totalPairs, onScoreChange]);
+    onScoreChange(
+      totalScore,
+      stage === 2
+        ? `${lang === 'bm' ? 'T2' : 'S2'} ${matchedPairIds.length}/${totalPairs}`
+        : `${matchedPairIds.length}/${totalPairs}`
+    );
+  }, [totalScore, stage, matchedPairIds.length, totalPairs, lang, onScoreChange]);
 
-  const handleCardTap = (card: MemoryCardData) => {
-    if (isLocked || lockedRef.current) return;
+  const finishAll = useCallback(
+    (finalScore: number, completedStage2: boolean, finalMoves: number) => {
+      const targetMoves = stage1Deck.length / 2 + (completedStage2 ? stage2Deck.length / 2 : 0) + 4;
+      const stars: 1 | 2 | 3 =
+        finalMoves <= targetMoves
+          ? 3
+          : finalMoves <= targetMoves + 6
+            ? 2
+            : 1;
+      playStageVictory(soundEnabled);
+      if (completedStage2) {
+        playRankFanfare('S', soundEnabled);
+      }
+      fxRef.current?.burst(0.5, 0.35, '#fbbf24', 24, 'confetti');
+      onComplete({
+        score: finalScore,
+        stars,
+        subtitle: completedStage2
+          ? {
+              bm: `Bilik Khazanah ditawan! Tahap 1 & Peti Khazanah tamat dalam ${finalMoves} langkah.`,
+              en: `Treasure Vault conquered! Stage 1 & Bonus Chest cleared in ${finalMoves} moves.`,
+            }
+          : {
+              bm: `Semua ${stage1Deck.length / 2} pasangan berjaya dipadankan dalam ${finalMoves} langkah!`,
+              en: `All ${stage1Deck.length / 2} pairs matched in ${finalMoves} moves!`,
+            },
+        stats: [
+          {
+            label: { bm: 'Jumlah Langkah', en: 'Total Moves' },
+            value: String(finalMoves),
+          },
+          {
+            label: { bm: 'Kombo Terbaik', en: 'Best Combo' },
+            value: `x${Math.min(4, Math.max(1, bestStreak))}`,
+          },
+          {
+            label: { bm: 'Tahap', en: 'Stages' },
+            value: completedStage2 ? '2/2' : '1/2',
+          },
+        ],
+      });
+    },
+    [stage1Deck.length, stage2Deck.length, soundEnabled, onComplete, bestStreak]
+  );
+
+  const handlePeekLantern = () => {
+    if (peekUsed || isLocked || lockedRef.current || peekRef.current) return;
+    if (matchedPairIds.length >= totalPairs) return;
+
+    setPeekUsed(true);
+    setIsPeeking(true);
+    peekRef.current = true;
+    playFeverIgnite(soundEnabled);
+    fxRef.current?.shockwave(0.5, 0.5, '#fbbf24');
+    fxRef.current?.floatText(
+      0.5,
+      0.24,
+      lang === 'bm' ? 'TANGLUNG PENGINTIP!' : 'PEEK LANTERN!',
+      '#d97706'
+    );
+    setLastStatus({
+      bm: 'Tanglung menyala! Hafal pasangan selama 1.8 saat.',
+      en: 'Lantern lit! Memorize the pairs for 1.8 seconds.',
+    });
+
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current);
+    }
+    peekTimerRef.current = window.setTimeout(() => {
+      peekTimerRef.current = null;
+      peekRef.current = false;
+      setIsPeeking(false);
+    }, 1800);
+  };
+
+  const handleEnterStage2 = () => {
+    clearTimers();
+    setStage(2);
+    setStage1Cleared(false);
+    playCompleteSparkle(soundEnabled);
+    fxRef.current?.burst(0.5, 0.4, '#f59e0b', 20, 'star');
+  };
+
+  const handleCardTap = (card: MemoryCardData, cardIdx: number) => {
+    if (isLocked || lockedRef.current || peekRef.current) return;
     if (matchedPairIds.includes(card.pairId)) return;
     if (flippedRef.current.includes(card.id)) return;
 
@@ -303,57 +436,77 @@ export function MemoriMathGame({
     setMoves(nextMoves);
 
     if (firstCard.pairId === card.pairId) {
+      const nextStreak = streak + 1;
+      const mult = Math.min(4, nextStreak);
+      const earned = 10 * mult;
+      const nextStageScore = stageScore + earned;
       const nextMatched = [...matchedPairIds, card.pairId];
-      const bonus = nextMoves <= totalPairs + 3 ? 20 : 15;
-      const nextScore = score + bonus;
+      const nextBest = Math.max(bestStreak, nextStreak);
+
+      setStreak(nextStreak);
+      setBestStreak(nextBest);
       setMatchedPairIds(nextMatched);
       flippedRef.current = [];
       setFlippedIds([]);
-      setScore(nextScore);
+      setStageScore(nextStageScore);
+
+      const cols = difficulty === 'easy' && stage === 1 ? 4 : 4;
+      const normX = 0.16 + ((cardIdx % cols) / Math.max(1, cols - 1)) * 0.68;
+      const normY = 0.35 + (Math.floor(cardIdx / cols) / 4) * 0.45;
+
+      fxRef.current?.burst(normX, normY, '#f59e0b', 18, 'star');
+      fxRef.current?.shockwave(normX, normY, mult >= 2 ? '#fbbf24' : '#14b8a6');
+      fxRef.current?.floatText(
+        normX,
+        Math.max(0.18, normY - 0.08),
+        mult >= 2 ? `+${earned} KOMBO x${mult}!` : `+${earned}`,
+        mult >= 2 ? '#d97706' : '#0d9488'
+      );
+
+      if (nextStreak === 2) {
+        playFeverIgnite(soundEnabled);
+      } else {
+        playComboChime(nextStreak, soundEnabled);
+      }
+
       setLastStatus({
-        bm: `Padanan ditemui! (${nextMatched.length}/${totalPairs})`,
-        en: `Match found! (${nextMatched.length}/${totalPairs})`,
+        bm:
+          mult >= 2
+            ? `Padanan ditemui! Kombo x${mult} (+${earned} mata).`
+            : `Padanan ditemui! (${nextMatched.length}/${totalPairs})`,
+        en:
+          mult >= 2
+            ? `Match found! Combo x${mult} (+${earned} pts).`
+            : `Match found! (${nextMatched.length}/${totalPairs})`,
       });
-      playCorrectChime(soundEnabled);
 
       if (nextMatched.length >= totalPairs) {
         lockedRef.current = true;
         setIsLocked(true);
-        const stars: 1 | 2 | 3 =
-          nextMoves <= totalPairs + 4
-            ? 3
-            : nextMoves <= totalPairs + 9
-              ? 2
-              : 1;
         if (completeTimerRef.current !== null) {
           window.clearTimeout(completeTimerRef.current);
         }
-        completeTimerRef.current = window.setTimeout(() => {
-          playStageVictory(soundEnabled);
-          onComplete({
-            score: nextScore,
-            stars,
-            subtitle: {
-              bm: `Semua ${totalPairs} pasangan berjaya dipadankan dalam ${nextMoves} langkah!`,
-              en: `All ${totalPairs} pairs matched in ${nextMoves} moves!`,
-            },
-            stats: [
-              {
-                label: { bm: 'Jumlah Langkah', en: 'Total Moves' },
-                value: String(nextMoves),
-              },
-              {
-                label: { bm: 'Pasangan', en: 'Pairs' },
-                value: `${totalPairs}/${totalPairs}`,
-              },
-            ],
-          });
-        }, 650);
+        if (stage === 1) {
+          completeTimerRef.current = window.setTimeout(() => {
+            setStage1Score(nextStageScore);
+            setStage1Moves(nextMoves);
+            setStage1Cleared(true);
+            playCompleteSparkle(soundEnabled);
+            fxRef.current?.burst(0.5, 0.38, '#fbbf24', 22, 'star');
+          }, 600);
+        } else {
+          const combinedScore = stage1Score + nextStageScore;
+          const combinedMoves = stage1Moves + nextMoves;
+          completeTimerRef.current = window.setTimeout(() => {
+            finishAll(combinedScore, true, combinedMoves);
+          }, 700);
+        }
       }
       return;
     }
 
-    // Mismatch: lock clicks for 650ms reveal, then flip back cleanly
+    // Mismatch: reset combo streak and reveal briefly for 650ms
+    setStreak(0);
     lockedRef.current = true;
     setIsLocked(true);
     setLastStatus({
@@ -376,129 +529,282 @@ export function MemoriMathGame({
 
   const handleRestartBoard = () => {
     clearTimers();
+    setStage1Cleared(false);
     setShuffleSalt((prev) => prev + 1);
   };
 
   const gridColsClass =
-    difficulty === 'easy'
+    difficulty === 'easy' && stage === 1
       ? 'grid-cols-3 sm:grid-cols-4'
-      : 'grid-cols-4';
+      : stage === 2
+        ? 'grid-cols-3 sm:grid-cols-4'
+        : 'grid-cols-4';
 
   const ruleText: BilingualText =
-    difficulty === 'easy'
+    stage === 2
       ? {
-          bm: 'Padankan bilangan titik dengan angka yang sama.',
-          en: 'Match each dot array with its number.',
+          bm: 'Tahap 2: Peti Khazanah — padankan pecahan, geometri & fakta pantas!',
+          en: 'Stage 2: Treasure Chest — match fractions, geometry & mental facts!',
         }
-      : difficulty === 'medium'
+      : difficulty === 'easy'
         ? {
-            bm: 'Padankan ayat matematik dengan jawapannya.',
-            en: 'Match each math expression with its answer.',
+            bm: 'Padankan bilangan titik dengan angka yang sama.',
+            en: 'Match each dot array with its number.',
           }
-        : {
-            bm: 'Padankan pecahan dengan perpuluhan atau peratus setara.',
-            en: 'Match each fraction with its equal decimal or percentage.',
-          };
+        : difficulty === 'medium'
+          ? {
+              bm: 'Padankan ayat matematik dengan jawapannya.',
+              en: 'Match each math expression with its answer.',
+            }
+          : {
+              bm: 'Padankan pecahan dengan perpuluhan atau peratus setara.',
+              en: 'Match each fraction with its equal decimal or percentage.',
+            };
+
+  const overallPairs = stage1Deck.length / 2 + stage2Deck.length / 2;
+  const completedOverallPairs =
+    stage === 1
+      ? matchedPairIds.length
+      : stage1Deck.length / 2 + matchedPairIds.length;
+  const progressPct = Math.round((completedOverallPairs / Math.max(1, overallPairs)) * 100);
 
   return (
-    <div className="space-y-4">
-      {/* Compact Stats & Prompt Bar */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-sm)] sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
-              {lang === 'bm' ? ruleText.bm : ruleText.en}
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              {lastStatus
-                ? lang === 'bm'
-                  ? lastStatus.bm
-                  : lastStatus.en
-                : lang === 'bm'
-                  ? 'Ketuk dua kad untuk mencari pasangan.'
-                  : 'Tap two cards to find a matching pair.'}
-            </p>
-          </div>
+    <div className="relative overflow-hidden rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 shadow-[var(--shadow-md)] sm:p-5">
+      <LivingStageCanvas
+        theme="vault"
+        fever={streak >= 2 || stage === 2}
+        fxRef={fxRef}
+      />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-xl bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--text-primary)] tabular-nums">
-              {lang === 'bm' ? 'Langkah:' : 'Moves:'} {moves}
-            </span>
-            <span className="rounded-xl bg-[var(--brand-soft)] px-2.5 py-1 text-xs font-bold text-[var(--brand-strong)] tabular-nums">
-              {matchedPairIds.length}/{totalPairs}
-            </span>
-            <button
-              type="button"
-              onClick={handleRestartBoard}
-              aria-label={lang === 'bm' ? 'Kocok semula' : 'Shuffle again'}
-              className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-transform active:scale-95"
-            >
-              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Responsive Card Grid (zero overflow at 390px) */}
-      <section
-        aria-label={lang === 'bm' ? 'Papan kad memori' : 'Memory card grid'}
-        className={`grid gap-2 sm:gap-3 ${gridColsClass}`}
-      >
-        {deck.map((card, idx) => {
-          const isMatched = matchedPairIds.includes(card.pairId);
-          const isFlipped = flippedIds.includes(card.id) || isMatched;
-
-          return (
-            <button
-              key={card.id}
-              type="button"
-              onClick={() => handleCardTap(card)}
-              disabled={isMatched || isLocked}
-              aria-pressed={isFlipped}
-              aria-label={
-                isFlipped
-                  ? card.kind === 'dots'
-                    ? lang === 'bm'
-                      ? `${card.dotCount} titik`
-                      : `${card.dotCount} dots`
-                    : card.label
+      <div className="relative z-10 space-y-4">
+        {/* Treasure Header & Controls */}
+        <section className="rounded-3xl bg-[var(--bg-surface)]/85 p-3.5 backdrop-blur-sm sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${
+                    stage === 2
+                      ? 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                      : 'bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                  }`}
+                >
+                  <Gem aria-hidden="true" className="h-3 w-3" />
+                  <span>
+                    {stage === 2
+                      ? lang === 'bm'
+                        ? 'Tahap 2: Peti Khazanah'
+                        : 'Stage 2: Treasure Chest'
+                      : lang === 'bm'
+                        ? 'Tahap 1: Bilik Khazanah'
+                        : 'Stage 1: Vault Hall'}
+                  </span>
+                </span>
+                {streak >= 2 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-amber-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--accent-amber)] tabular-nums arcade-fever-pulse">
+                    <Flame aria-hidden="true" className="h-3 w-3" />
+                    <span>x{comboMult}</span>
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-1 font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
+                {lang === 'bm' ? ruleText.bm : ruleText.en}
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {lastStatus
+                  ? lang === 'bm'
+                    ? lastStatus.bm
+                    : lastStatus.en
                   : lang === 'bm'
-                    ? `Kad ${idx + 1} tertutup`
-                    : `Card ${idx + 1} face down`
-              }
-              className={`relative flex aspect-[4/5] min-w-0 flex-col items-center justify-center rounded-xl border-2 border-b-[4px] p-1.5 shadow-[var(--shadow-md)] transition-transform hover:-translate-y-0.5 active:scale-95 sm:aspect-square sm:rounded-2xl sm:p-2 ${
-                isMatched
-                  ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
-                  : isFlipped
-                    ? 'border-[var(--accent-amber)] bg-[var(--bg-surface)]'
-                    : 'border-[#0f766e]/40 bg-[var(--bg-subtle)] hover:border-[var(--brand-primary)]'
-              }`}
-            >
-              {isMatched && (
-                <CheckCircle2
-                  aria-hidden="true"
-                  className="absolute right-1 top-1 h-4 w-4 text-[var(--brand-primary)] sm:right-2 sm:top-2"
-                />
-              )}
-              {isFlipped ? renderCardFace(card) : <CardBackArt />}
-            </button>
-          );
-        })}
-      </section>
+                    ? 'Ketuk dua kad berturut-turut untuk bina kombo hingga x4!'
+                    : 'Match pairs in a row to climb your combo up to x4!'}
+              </p>
+            </div>
 
-      {matchedPairIds.length === totalPairs && (
-        <div
-          role="status"
-          className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-3 text-sm font-bold text-[var(--brand-strong)]"
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePeekLantern}
+                disabled={peekUsed || isLocked || isPeeking || matchedPairIds.length >= totalPairs}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-b-[3px] border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3 py-2 text-xs font-extrabold text-[var(--accent-amber)] shadow-[var(--shadow-sm)] transition-transform active:scale-95 disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+              >
+                <Lamp aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>
+                  {lang === 'bm'
+                    ? peekUsed
+                      ? 'Tanglung Digunakan'
+                      : 'Tanglung Pengintip'
+                    : peekUsed
+                      ? 'Lantern Used'
+                      : 'Peek Lantern'}
+                </span>
+              </button>
+
+              <span className="rounded-xl bg-[var(--bg-subtle)] px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                {lang === 'bm' ? 'Langkah:' : 'Moves:'} {moves}
+              </span>
+
+              <button
+                type="button"
+                onClick={handleRestartBoard}
+                aria-label={lang === 'bm' ? 'Kocok semula' : 'Shuffle again'}
+                className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl bg-[var(--bg-subtle)] text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-transform active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+              >
+                <RotateCcw aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Treasure Progress Bar (Stage 1 -> Stage 2) */}
+          <div className="mt-3">
+            <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-[var(--text-secondary)]">
+              <span>{lang === 'bm' ? 'Kemajuan Peti Khazanah' : 'Treasure Vault Progress'}</span>
+              <span className="tabular-nums text-[var(--brand-primary)]">
+                {completedOverallPairs}/{overallPairs}
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progressPct}
+              aria-label={lang === 'bm' ? 'Kemajuan peti khazanah' : 'Treasure vault progress'}
+              className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]"
+            >
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${progressPct}%`,
+                  background: 'linear-gradient(90deg, var(--brand-primary), #f59e0b)',
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* True 3D Flip Card Grid (zero overflow at 390px) */}
+        <section
+          aria-label={lang === 'bm' ? 'Papan kad memori' : 'Memory card grid'}
+          className={`grid gap-2 sm:gap-3 ${gridColsClass}`}
         >
-          <Sparkles aria-hidden="true" className="h-5 w-5 shrink-0" />
-          <span>
-            {lang === 'bm'
-              ? 'Tahniah! Semua pasangan ditemui!'
-              : 'Hooray! All pairs matched!'}
-          </span>
-        </div>
-      )}
+          {deck.map((card, idx) => {
+            const isMatched = matchedPairIds.includes(card.pairId);
+            const isFlipped = flippedIds.includes(card.id) || isMatched || isPeeking;
+
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => handleCardTap(card, idx)}
+                disabled={isMatched || isLocked || isPeeking}
+                aria-pressed={isFlipped}
+                aria-label={
+                  isFlipped
+                    ? card.kind === 'dots'
+                      ? lang === 'bm'
+                        ? `${card.dotCount} titik`
+                        : `${card.dotCount} dots`
+                      : card.label
+                    : lang === 'bm'
+                      ? `Kad ${idx + 1} tertutup`
+                      : `Card ${idx + 1} face down`
+                }
+                className="arcade-card-3d relative aspect-[4/5] min-h-[44px] min-w-0 rounded-2xl transition-transform hover:-translate-y-0.5 active:scale-95 disabled:cursor-default sm:aspect-square focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+              >
+                <div
+                  className="arcade-card-inner"
+                  data-flipped={isFlipped ? 'true' : 'false'}
+                >
+                  {/* Closed face (songket card back) */}
+                  <div
+                    aria-hidden={isFlipped}
+                    className={`arcade-card-face flex flex-col items-center justify-center rounded-2xl border-b-[4px] p-1.5 shadow-[var(--shadow-md)] sm:p-2 ${
+                      isFlipped ? 'invisible pointer-events-none' : ''
+                    } ${
+                      stage === 2
+                        ? 'border-[#b45309] bg-[#fef3c7]/90 dark:bg-[#451a03]/80'
+                        : 'border-[#0f766e]/60 bg-[var(--bg-subtle)]'
+                    }`}
+                  >
+                    <CardBackArt bonus={stage === 2} />
+                  </div>
+
+                  {/* Revealed face (rotated 180deg so it appears when inner flips) */}
+                  <div
+                    aria-hidden={!isFlipped}
+                    className={`arcade-card-face arcade-card-back flex flex-col items-center justify-center rounded-2xl border-2 border-b-[4px] p-1.5 shadow-[var(--shadow-md)] sm:p-2 ${
+                      !isFlipped ? 'invisible pointer-events-none' : ''
+                    } ${
+                      isMatched
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
+                        : isPeeking
+                          ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
+                          : 'border-[var(--accent-amber)] bg-[var(--bg-surface)]'
+                    }`}
+                  >
+                    {isMatched && (
+                      <CheckCircle2
+                        aria-hidden="true"
+                        className="absolute right-1 top-1 h-4 w-4 text-[var(--brand-primary)] sm:right-2 sm:top-2"
+                      />
+                    )}
+                    {isFlipped ? renderCardFace(card) : null}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </section>
+
+        {/* Stage 1 Cleared -> Stage 2 Peti Khazanah Progression Gate */}
+        {stage === 1 && stage1Cleared && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col items-center justify-between gap-3 rounded-3xl bg-[var(--accent-amber-soft)] p-4 text-center shadow-[var(--shadow-md)] ring-2 ring-[var(--accent-amber)] sm:flex-row sm:text-left"
+          >
+            <div className="flex items-center gap-2.5 text-sm font-extrabold text-[var(--accent-amber)]">
+              <Gem aria-hidden="true" className="h-6 w-6 shrink-0" />
+              <span>
+                {lang === 'bm'
+                  ? 'Tahap 1 selesai! Sedia buka Peti Khazanah (Tahap 2)?'
+                  : 'Stage 1 cleared! Ready to unlock the Treasure Chest (Stage 2)?'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => finishAll(stage1Score, false, stage1Moves)}
+                className="inline-flex min-h-[44px] items-center rounded-2xl bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] shadow-[var(--shadow-sm)] transition-transform active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+              >
+                {lang === 'bm' ? 'Tamat Sekarang' : 'Finish Now'}
+              </button>
+              <button
+                type="button"
+                onClick={handleEnterStage2}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-b-[4px] border-[var(--brand-strong)] bg-[var(--brand-primary)] px-5 py-2 text-xs font-extrabold text-[var(--bg-surface)] shadow-[var(--shadow-md)] transition-transform hover:-translate-y-0.5 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-amber)]"
+              >
+                <Sparkles aria-hidden="true" className="h-4 w-4" />
+                <span>{lang === 'bm' ? 'Buka Peti Khazanah' : 'Open Treasure Chest'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {stage === 2 && matchedPairIds.length === totalPairs && (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-3 text-sm font-bold text-[var(--brand-strong)]"
+          >
+            <Sparkles aria-hidden="true" className="h-5 w-5 shrink-0" />
+            <span>
+              {lang === 'bm'
+                ? 'Tahniah! Semua Peti Khazanah berjaya dibuka!'
+                : 'Hooray! The entire Treasure Vault is unlocked!'}
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

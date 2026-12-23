@@ -46,10 +46,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '3-6 tahun', en: '3-6 years' },
     title: { bm: 'Kira Epal & Bakul', en: 'Apple Orchard Counter' },
     subtitle: {
-      bm: 'Petik dan kira buah epal segar masuk ke dalam bakul mengikut jumlah tepat.',
-      en: 'Pick and count fresh apples into baskets to match the target number.',
+      bm: 'Terokai Dusun Ajaib! Petik epal biasa & epal emas untuk penuhi Pesanan Raja Dusun.',
+      en: "Explore the Magic Orchard! Pick regular & golden apples to fill the Orchard King's Order.",
     },
-    skillFocus: { bm: 'Membilang & Padanan Nombor', en: 'Counting & One-to-One Match' },
+    skillFocus: { bm: 'Dusun Ajaib: Membilang, Himpunan & Langkau', en: 'Magic Orchard: Counting, Grouping & Skip-Count' },
     inspirationNote: {
       bm: 'Diinspirasikan daripada aktiviti mengira konkrit prasekolah dan Bingkai-10.',
       en: 'Inspired by hands-on preschool orchard counting and Ten-Frames.',
@@ -65,10 +65,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '3-7 tahun', en: '3-7 years' },
     title: { bm: 'Teka Bayangan & Corak', en: 'Shadow & Pattern Lab' },
     subtitle: {
-      bm: 'Padankan bayangan bentuk dan lengkapkan corak berulang dengan mata tajam.',
-      en: 'Match shape silhouettes and complete repeating patterns with sharp eyes.',
+      bm: 'Di Balai Cerap Magis, padankan bayangan dan pecahkan Kunci Kristal dengan pola bentuk serta nombor.',
+      en: 'Inside the Magic Observatory, match shadows and unlock the Crystal Vault with shape and number patterns.',
     },
-    skillFocus: { bm: 'Geometri & Penaakulan Visual', en: 'Shapes & Visual Patterns' },
+    skillFocus: { bm: 'Balai Cerap Magis: Geometri & Kunci Pola', en: 'Magic Observatory: Geometry & Pattern Locks' },
     inspirationNote: {
       bm: 'Melatih kemahiran diskriminasi visual awal dan urutan corak asas KSSR.',
       en: 'Builds early visual discrimination and foundational KSSR sequence skills.',
@@ -84,10 +84,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '4-12 tahun', en: '4-12 years' },
     title: { bm: 'Memori Pasangan Matematik', en: 'Math Memory Match' },
     subtitle: {
-      bm: 'Balikkan kad untuk memadankan nombor, pecahan, dan operasi yang setara.',
-      en: 'Flip cards to pair matching quantities, fractions, and number facts.',
+      bm: 'Masuki Bilik Khazanah dan buka Peti Khazanah dengan memadankan pecahan, perpuluhan, peratus serta luas.',
+      en: 'Enter the Treasure Vault and unlock chests by pairing fractions, decimals, percents, and area facts.',
     },
-    skillFocus: { bm: 'Ingatan Kerja & Nilai Setara', en: 'Working Memory & Equivalence' },
+    skillFocus: { bm: 'Bilik Khazanah: Ingatan & Nilai Setara', en: 'Treasure Vault: Memory & Equivalence' },
     inspirationNote: {
       bm: 'Permainan kad klasik diberi nafas baharu dengan visual pecahan dan dot.',
       en: 'Classic card matching refreshed with dot arrays and visual fractions.',
@@ -103,10 +103,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '5-12 tahun', en: '5-12 years' },
     title: { bm: 'Labirin Lompat Nombor', en: 'Number Path Maze' },
     subtitle: {
-      bm: 'Gerakkan avatar merentasi batu nombor mengikut kiraan langkau ke garisan penamat.',
-      en: 'Guide your avatar across stepping stones by skip-counting to the finish.',
+      bm: 'Pengembaraan Kuil Purba! Kumpul permata bonus dan elak perangkap sambil mengikut gandaan, perdana & kuasa dua.',
+      en: 'Ancient Temple adventure! Gather bonus gems and dodge traps following multiples, primes, and squares.',
     },
-    skillFocus: { bm: 'Kiraan Langkau & Turutan', en: 'Skip-Counting & Ordering' },
+    skillFocus: { bm: 'Kuil Purba: Gandaan, Perdana & Kuasa Dua', en: 'Ancient Temple: Multiples, Primes & Squares' },
     inspirationNote: {
       bm: 'Menggabungkan logik laluan labirin dengan sifir langkau Tahap 1.',
       en: 'Combines maze pathfinding with Stage 1 skip-counting sequences.',
@@ -122,10 +122,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
     title: { bm: 'Congkak Matematik', en: 'Malaysian Congkak' },
     subtitle: {
-      bm: 'Tabur guli pada papan congkak sambil melatih tambah, bahagi berbaki, dan kiraan langkah tepat.',
-      en: 'Sow seeds along a congkak board while practicing addition, remainder thinking, and exact step counts.',
+      bm: 'Liga Nusantara! Cabar Adik Amin, Tok Penghulu & Pendekar Congkak guna pratonton baki bahagi.',
+      en: 'Nusantara League! Challenge Adik Amin, Tok Penghulu & Pendekar Congkak using remainder previews.',
     },
-    skillFocus: { bm: 'Tambah, Bahagi Berbaki & Strategi Kiraan', en: 'Addition, Remainders & Counting Strategy' },
+    skillFocus: { bm: 'Liga Nusantara: Bahagi Berbaki & Strategi', en: 'Nusantara League: Remainders & Strategy' },
     inspirationNote: {
       bm: 'Diangkat daripada permainan warisan Malaysia dengan sokongan 2 pemain tempatan.',
       en: 'Rooted in Malaysian heritage play with local 2-player pass-and-play mode.',
@@ -142,10 +142,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
     title: { bm: 'Batu Seremban Kira', en: 'Five-Stones Math' },
     subtitle: {
-      bm: 'Bina pasangan nombor hingga 10 dan 20 dengan mengumpul lima batu mengikut jumlah sasaran.',
-      en: 'Build number bonds to 10 and 20 by grouping stones to hit each exact target sum.',
+      bm: 'Gelanggang Warisan! Lambung, kutip himpunan batu tepat masa dan raih tangkapan Sempurna untuk mata bonus.',
+      en: 'Heritage Court! Toss, group stones in rhythm, and land Perfect catches for bonus points.',
     },
-    skillFocus: { bm: 'Pasangan Nombor (10/20) & Tambah Congak', en: 'Number Bonds (10/20) & Mental Addition' },
+    skillFocus: { bm: 'Gelanggang Warisan: Pasangan Nombor & Ritma', en: 'Heritage Court: Number Bonds & Rhythm' },
     inspirationNote: {
       bm: 'Adaptasi digital permainan Batu Seremban untuk mengasah ketangkasan tambah.',
       en: 'Digital tribute to Batu Seremban designed to sharpen mental grouping.',
@@ -161,10 +161,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '7-12 tahun', en: '7-12 years' },
     title: { bm: 'Sudoku Mini Matematik', en: 'Logic Sudoku 4x4 & 6x6' },
     subtitle: {
-      bm: 'Isi petak grid 4×4 dan 6×6 guna penghapusan logik supaya tiada nombor berulang dalam baris atau lajur.',
-      en: 'Complete 4×4 and 6×6 grids using logic elimination with zero repeats in any row, column, or box.',
+      bm: 'Tawan Menara Logik 4×4 & 6×6 bersama Jurulatih Penghapusan baris, lajur dan kotak.',
+      en: 'Conquer the 4×4 & 6×6 Logic Tower guided by row, column, and box elimination coaching.',
     },
-    skillFocus: { bm: 'Penghapusan Logik, Grid Baris-Lajur & KBAT', en: 'Logic Elimination, Grid Reasoning & HOTS' },
+    skillFocus: { bm: 'Menara Logik: Penghapusan Grid & KBAT', en: 'Logic Tower: Grid Elimination & HOTS' },
     inspirationNote: {
       bm: 'Teka-teki grid 4x4 dan 6x6 mesra murid untuk melatih tumpuan KBAT.',
       en: 'Kid-friendly 4x4 and 6x6 grid puzzles that build HOTS reasoning stamina.',
@@ -180,10 +180,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '7-12 tahun', en: '7-12 years' },
     title: { bm: 'Kilat Sifir & Kira Pantas', en: 'Mental Math Sprint' },
     subtitle: {
-      bm: 'Latih tambah, tolak, darab dan bahagi secara tenang (tanpa masa) sebagai mod asal, atau pilih pecutan 60 saat.',
-      en: 'Practice add, subtract, multiply, and divide in Calm Mode (no timer) by default, with an optional 60s blitz.',
+      bm: 'Daki Menara Petir 3 gelombang! Guna Mod Santai atau pecutan masa untuk menumpaskan Raja Petir KUDABATAK.',
+      en: 'Climb the 3-wave Lightning Tower! Play Calm Mode or timed blitz to defeat the Storm King.',
     },
-    skillFocus: { bm: 'Kefasihan Sifir & Fakta Asas', en: 'Fact Fluency & Speed Drills' },
+    skillFocus: { bm: 'Menara Petir: Sifir, KUDABATAK & Peratus', en: 'Lightning Tower: Tables, BODMAS & Percents' },
     inspirationNote: {
       bm: 'Direka untuk mengukuhkan congak pantas menjelang pentaksiran UASA.',
       en: 'Built to sharpen rapid mental arithmetic ahead of UASA assessments.',
@@ -200,10 +200,10 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     ageRange: { bm: '6-12 tahun', en: '6-12 years' },
     title: { bm: 'Arena Kuiz OX', en: 'OX Quiz Survival Arena' },
     subtitle: {
-      bm: 'Semak ayat matematik Betul (O) atau Salah (X) untuk mengesan silap nilai tempat, sifir, dan pecahan.',
-      en: 'Judge True (O) or False (X) math statements to catch place-value, times-table, and fraction traps.',
+      bm: 'Pertarungan Coliseum! Tebas perangkap fakta melawan Kancil Kilat, Harimau Bijak & Juara Naga Logik.',
+      en: 'Coliseum Clash! Dodge fact traps against Swift Kancil, Clever Tiger & Champion Logic Dragon.',
     },
-    skillFocus: { bm: 'Pengesanan Silap & Semakan Fakta Matematik', en: 'Error Spotting & Math Fact Verification' },
+    skillFocus: { bm: 'Pertarungan Coliseum: Kesan Silap & Logik', en: 'Coliseum Clash: Error Spotting & Logic' },
     inspirationNote: {
       bm: 'Gaya arena kuiz OX berkumpulan dengan watak avatar dan perisai nyawa.',
       en: 'Playful OX quiz arena featuring your chosen avatar and shield lives.',
