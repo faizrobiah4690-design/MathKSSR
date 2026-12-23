@@ -425,6 +425,28 @@ async function main() {
     // Test video play/pause inside BrollPlayer on chapter page
     await testVideoPlayPause(page, '#/chapter/y6-c2');
 
+    // Switch to Video Pelajaran tab, check overflow/media/axe, and capture screenshot
+    await page.locator('[role="tab"]', { hasText: /Video Pelajaran|Video Lessons/i }).click();
+    await page.waitForTimeout(300);
+    const vidTabSpinner = page.locator('main [role="status"] svg.animate-spin');
+    if ((await vidTabSpinner.count()) > 0) {
+      await vidTabSpinner.first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(200);
+    }
+    await scrollAndCheckMediaAndOverflow(page, '#/chapter/y6-c2#videos', 'desktop-light-bm');
+    const vidDesktopAxe = await collectAxeViolations(page, '#/chapter/y6-c2#videos', 'light');
+    assert(
+      vidDesktopAxe.bad.length === 0,
+      `Axe critical/serious violations on #/chapter/y6-c2#videos (desktop light): ${JSON.stringify(vidDesktopAxe.bad)}`
+    );
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shotVideosDesktop = path.join(ARTIFACT_DIR, 'chapter-y6-videos-desktop.png');
+    await page.screenshot({ path: shotVideosDesktop, fullPage: false });
+    console.log(`Saved ${shotVideosDesktop}`);
+    await page.locator('[role="tab"]', { hasText: /Nota Visual|Visual Notes/i }).click();
+    await page.waitForTimeout(150);
+
     // Mark chapter notes as read via inline Semakan Faham Mini (2-3 Q Understanding Check)
     const markReadBtn = page
       .locator('button', {
@@ -790,6 +812,21 @@ async function main() {
     const shotArcadeMobile = path.join(ARTIFACT_DIR, 'arcade-mobile-390.png');
     await page.screenshot({ path: shotArcadeMobile, fullPage: false });
     console.log(`Saved ${shotArcadeMobile}`);
+
+    await navigateAndWait(page, '#/chapter/y6-c2');
+    await page.locator('[role="tab"]', { hasText: /Video Pelajaran|Video Lessons/i }).click();
+    await page.waitForTimeout(300);
+    const vidMobileSpinner = page.locator('main [role="status"] svg.animate-spin');
+    if ((await vidMobileSpinner.count()) > 0) {
+      await vidMobileSpinner.first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(200);
+    }
+    await scrollAndCheckMediaAndOverflow(page, '#/chapter/y6-c2#videos', 'mobile-390-light-bm');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shotVideosMobile = path.join(ARTIFACT_DIR, 'chapter-y6-videos-mobile.png');
+    await page.screenshot({ path: shotVideosMobile, fullPage: false });
+    console.log(`Saved ${shotVideosMobile}`);
 
     if (axeBadAll.length > 0) {
       throw new Error(

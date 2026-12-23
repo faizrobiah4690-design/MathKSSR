@@ -11,6 +11,7 @@ import {
   HelpCircle,
   Lightbulb,
   Loader2,
+  PlayCircle,
   RotateCcw,
   Shuffle,
   Sparkles,
@@ -22,6 +23,7 @@ import { ChapterVisualGuide, TipVisualBadge } from '../components/ChapterVisualG
 import { GameVisualBoard } from '../components/game/GameVisualBoard';
 import { LazimTable, MathExpr } from '../components/MathExpr';
 import { SpeakButton } from '../components/SpeakButton';
+import { YouTubeLessonPlayer } from '../components/YouTubeLessonPlayer';
 import { InteractiveLabHost } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
 import {
@@ -31,10 +33,17 @@ import {
 } from '../data/curriculumMeta';
 import { STRAND_MEDIA } from '../data/mediaAssets';
 import { getSkillForChapterId, getSkillForStrand } from '../data/skillGraph';
+import { getCachedChapterVideos, loadChapterVideos } from '../data/videos';
 import { pickText } from '../i18n/ui';
-import type { ChapterData, Flashcard, TpLevel, WorkedExample } from '../types/math';
+import type {
+  ChapterData,
+  ChapterVideoBundle,
+  Flashcard,
+  TpLevel,
+  WorkedExample,
+} from '../types/math';
 
-type ChapterTab = 'notes' | 'examples' | 'tips' | 'flashcards' | 'quiz';
+type ChapterTab = 'notes' | 'videos' | 'examples' | 'tips' | 'flashcards' | 'quiz';
 
 function WorkedExampleCard({ example }: { example: WorkedExample }) {
   const { lang, t } = useApp();
@@ -336,6 +345,42 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const [showVisualGuide, setShowVisualGuide] = useState<boolean>(() =>
     summary ? summary.year <= 3 : false
   );
+  const [chapterVideos, setChapterVideos] = useState<ChapterVideoBundle | undefined>(() =>
+    getCachedChapterVideos(chapterId)
+  );
+  const [videosLoading, setVideosLoading] = useState<boolean>(
+    () => !getCachedChapterVideos(chapterId)
+  );
+  const [openNoteVideos, setOpenNoteVideos] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setOpenNoteVideos({});
+    const cachedVid = getCachedChapterVideos(chapterId);
+    if (cachedVid) {
+      setChapterVideos(cachedVid);
+      setVideosLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setChapterVideos(undefined);
+    setVideosLoading(true);
+    void loadChapterVideos(chapterId)
+      .then((bundle) => {
+        if (cancelled) return;
+        setChapterVideos(bundle);
+        setVideosLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setChapterVideos(undefined);
+        setVideosLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [chapterId]);
 
   useEffect(() => {
     const chSummary = getChapterSummaryById(chapterId);
@@ -590,6 +635,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
   const tabs: { id: ChapterTab; label: string }[] = [
     { id: 'notes', label: t.chapterTabs.notes },
+    { id: 'videos', label: t.chapterTabs.videos },
     { id: 'examples', label: t.chapterTabs.examples },
     { id: 'tips', label: t.chapterTabs.tips },
     { id: 'flashcards', label: t.chapterTabs.flashcards },
@@ -808,7 +854,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
         )}
       </header>
 
-      {/* 5 Interactive Tabs */}
+      {/* 6 Interactive Tabs */}
       <div
         role="tablist"
         aria-label={pickText(chapter.title, lang)}
@@ -823,9 +869,9 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+              className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] ${
                 active
-                  ? 'bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
+                  ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -946,6 +992,38 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                     </ul>
                   </div>
                 )}
+
+                {(() => {
+                  const subtopicVideo = chapterVideos?.subtopics[note.id];
+                  if (!subtopicVideo) return null;
+                  const isOpen = Boolean(openNoteVideos[note.id]);
+                  return (
+                    <div className="border-t border-[var(--border-subtle)] pt-3 space-y-3">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() =>
+                          setOpenNoteVideos((prev) => ({ ...prev, [note.id]: !isOpen }))
+                        }
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
+                      >
+                        <PlayCircle aria-hidden="true" className="h-4 w-4 text-[var(--brand-primary)]" />
+                        <span>
+                          {isOpen ? t.videoLessons.hideVideo : t.videoLessons.watchSubtopic}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="max-w-2xl">
+                          <YouTubeLessonPlayer
+                            video={subtopicVideo}
+                            lang={lang}
+                            variant="compact"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </article>
             ))}
           </div>
@@ -975,6 +1053,67 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
               initialPreset={chapter.year}
             />
           </section>
+        </div>
+      )}
+
+      {/* TAB: Video Lessons */}
+      {activeTab === 'videos' && (
+        <div className="space-y-8">
+          {videosLoading ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex min-h-[24vh] flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center"
+            >
+              <Loader2
+                aria-hidden="true"
+                className="h-6 w-6 animate-spin text-[var(--brand-primary)]"
+              />
+              <span className="text-sm font-medium text-[var(--text-secondary)]">
+                {t.videoLessons.loading}
+              </span>
+            </div>
+          ) : !chapterVideos ? (
+            <p className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
+              {t.videoLessons.unavailable}
+            </p>
+          ) : (
+            <>
+              <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+                <YouTubeLessonPlayer
+                  video={chapterVideos.overview}
+                  lang={lang}
+                  variant="featured"
+                  heading={t.videoLessons.overviewHeading}
+                />
+              </section>
+
+              <section className="space-y-4">
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                  {t.videoLessons.subtopicsHeading}
+                </h2>
+                <div className="grid gap-5 md:grid-cols-2">
+                  {chapter.notes.map((note) => {
+                    const video = chapterVideos.subtopics[note.id];
+                    if (!video) return null;
+                    return (
+                      <article
+                        key={note.id}
+                        className="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+                      >
+                        <YouTubeLessonPlayer
+                          video={video}
+                          lang={lang}
+                          variant="compact"
+                          heading={pickText(note.heading, lang)}
+                        />
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            </>
+          )}
         </div>
       )}
 

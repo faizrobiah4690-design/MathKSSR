@@ -646,3 +646,33 @@ export interface StudentProgress {
   dataVersion?: number;
   legacyNoticePending?: boolean;
 }
+
+export type VideoLanguage = 'bm' | 'en';
+
+export type VideoProductionStyle =
+  | 'animation'
+  | 'motion-graphics'
+  | 'visual-walkthrough'
+  | 'song-animation'
+  | 'studio-lesson';
+
+export interface CuratedYouTubeVideo {
+  id: string;
+  title: string;
+  channel: string;
+  duration: string;
+  durationSeconds: number;
+  language: VideoLanguage;
+  hasManualCaptions: boolean;
+  captionLanguages: string[];
+  isHd: boolean;
+  thumbnailUrl: string;
+  style: VideoProductionStyle;
+  learningFocus: BilingualText;
+}
+
+export interface ChapterVideoBundle {
+  chapterId: string;
+  overview: CuratedYouTubeVideo;
+  subtopics: Record<string, CuratedYouTubeVideo>;
+}

@@ -217,6 +217,7 @@ describe('Security Audit — External Links, Media Credits & Security Headers', 
   it('verifies every target="_blank" anchor in src/ sets rel="noopener noreferrer"', () => {
     const files = [
       'src/components/BrollPlayer.tsx',
+      'src/components/YouTubeLessonPlayer.tsx',
       'src/components/layout/Footer.tsx',
     ];
     for (const relPath of files) {

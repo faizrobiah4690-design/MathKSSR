@@ -84,6 +84,7 @@ export interface UiStrings {
   };
   chapterTabs: {
     notes: string;
+    videos: string;
     examples: string;
     tips: string;
     flashcards: string;
@@ -91,6 +92,18 @@ export interface UiStrings {
     liveLabTitle: string;
     liveLabSubtitle: string;
     openFullLab: string;
+  };
+  videoLessons: {
+    overviewHeading: string;
+    subtopicsHeading: string;
+    loading: string;
+    unavailable: string;
+    watchSubtopic: string;
+    hideVideo: string;
+    closePlayer: string;
+    playVideoPrefix: string;
+    watchOnYouTube: string;
+    offlineFallback: string;
   };
   notes: {
     markAsRead: string;
@@ -478,6 +491,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     },
     chapterTabs: {
       notes: 'Nota Visual',
+      videos: 'Video Pelajaran',
       examples: 'Jalan Kira',
       tips: 'Tip & KBAT',
       flashcards: 'Kad Imbas',
@@ -485,6 +499,18 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       liveLabTitle: 'Cuba Secara Langsung',
       liveLabSubtitle: 'Ubah nilai di makmal ini untuk melihat konsep matematik beraksi secara visual.',
       openFullLab: 'Buka Makmal Penuh',
+    },
+    videoLessons: {
+      overviewHeading: 'Video Ringkasan Bab',
+      subtopicsHeading: 'Video Mengikut Subtopik',
+      loading: 'Memuatkan video pelajaran…',
+      unavailable: 'Video pelajaran untuk bab ini belum tersedia lagi.',
+      watchSubtopic: 'Tonton Video Subtopik',
+      hideVideo: 'Tutup Video',
+      closePlayer: 'Tutup Pemain',
+      playVideoPrefix: 'Mainkan video:',
+      watchOnYouTube: 'Tonton di YouTube',
+      offlineFallback: 'Pratonton video tidak tersedia di luar talian.',
     },
     notes: {
       markAsRead: 'Semak Faham & Selesai Nota (+25 XP)',
@@ -946,6 +972,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     },
     chapterTabs: {
       notes: 'Visual Notes',
+      videos: 'Video Lessons',
       examples: 'Worked Steps',
       tips: 'Tips & HOTS',
       flashcards: 'Flashcards',
@@ -953,6 +980,18 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       liveLabTitle: 'Try It Live',
       liveLabSubtitle: 'Adjust values in this manipulative to see the mathematics update visually.',
       openFullLab: 'Open Full Lab',
+    },
+    videoLessons: {
+      overviewHeading: 'Chapter Overview Video',
+      subtopicsHeading: 'Subtopic Videos',
+      loading: 'Loading lesson videos…',
+      unavailable: 'Lesson videos for this chapter are not available yet.',
+      watchSubtopic: 'Watch Subtopic Video',
+      hideVideo: 'Hide Video',
+      closePlayer: 'Close Player',
+      playVideoPrefix: 'Play video:',
+      watchOnYouTube: 'Watch on YouTube',
+      offlineFallback: 'Video preview unavailable offline.',
     },
     notes: {
       markAsRead: 'Quick Check & Complete Notes (+25 XP)',
