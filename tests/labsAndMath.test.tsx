@@ -1,22 +1,25 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ChapterVisualGuide } from '../src/components/ChapterVisualGuide';
 import { LazimTable, MathExpr } from '../src/components/MathExpr';
-import {
-  ClockDurationLab,
-  CoordinatesRatioLab,
-  DataProbabilityLab,
-  FractionLab,
-  GeometryLab,
-  MeasurementLab,
-  PlaceValueLab,
-  RinggitLab,
-} from '../src/components/labs/LabRegistry';
+import { ClockDurationLab } from '../src/components/labs/ClockDurationLab';
+import { CoordinatesRatioLab } from '../src/components/labs/CoordinatesRatioLab';
+import { DataProbabilityLab } from '../src/components/labs/DataProbabilityLab';
+import { FractionLab } from '../src/components/labs/FractionLab';
+import { GeometryLab } from '../src/components/labs/GeometryLab';
+import { MeasurementLab } from '../src/components/labs/MeasurementLab';
+import { PlaceValueLab } from '../src/components/labs/PlaceValueLab';
+import { RinggitLab } from '../src/components/labs/RinggitLab';
 import { AppProvider } from '../src/context/AppContext';
+import { loadYearChapters } from '../src/data/curriculumMeta';
 import { ChapterPage } from '../src/pages/ChapterPage';
 import { LabsPage } from '../src/pages/LabsPage';
 import type { StrandId } from '../src/types/math';
+
+beforeAll(async () => {
+  await loadYearChapters(6);
+});
 
 afterEach(() => {
   cleanup();
@@ -162,7 +165,7 @@ describe('Interactive Math Labs (BM & EN smoke + interactions)', () => {
     }
   });
 
-  it('ignores prototype keys like #/labs/toString and constructor in LabsPage', () => {
+  it('ignores prototype keys like #/labs/toString and constructor in LabsPage', async () => {
     for (const badId of ['toString', 'constructor', 'prototype']) {
       render(
         <AppProvider>
@@ -170,7 +173,9 @@ describe('Interactive Math Labs (BM & EN smoke + interactions)', () => {
         </AppProvider>
       );
       // Falls back safely to default PlaceValueLab instead of rendering blank
-      expect(screen.getByRole('heading', { name: /Makmal Nilai Tempat/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { name: /Makmal Nilai Tempat/i })
+      ).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Makmal Nilai Tempat/i })).toHaveAttribute('aria-pressed', 'true');
       cleanup();
     }
@@ -204,11 +209,14 @@ describe('ChapterVisualGuide & ChapterPage Tab 3 (Tip & KBAT)', () => {
     }
   });
 
-  it('renders Strand Visual Concept Map and TipVisualBadge cues inside ChapterPage Tab 3 (Tip & KBAT)', () => {
+  it('renders Strand Visual Concept Map and TipVisualBadge cues inside ChapterPage Tab 3 (Tip & KBAT)', async () => {
     const { container } = render(
       <AppProvider>
         <ChapterPage chapterId="y6-c2" />
       </AppProvider>
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(/Memuatkan makmal interaktif|Loading interactive lab/i)).toBeNull()
     );
 
     const tipsTab = screen.getByRole('tab', { name: /Tip & KBAT/i });

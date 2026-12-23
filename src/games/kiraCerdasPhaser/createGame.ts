@@ -53,10 +53,21 @@ export function createKiraCerdasPhaserGame(
   const game = new Phaser.Game(config);
   game.registry.set('controller', controller);
 
+  let destroyed = false;
+  if (typeof document !== 'undefined' && document.hidden) {
+    game.events.once(Phaser.Core.Events.READY, () => {
+      if (!destroyed && document.hidden) {
+        game.loop.pause();
+      }
+    });
+  }
+
   return {
     game,
     controller,
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       controller.dispose();
       game.destroy(true);
     },

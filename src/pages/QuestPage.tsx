@@ -20,6 +20,7 @@ import {
   Grid3x3,
   HelpCircle,
   Layers,
+  Loader2,
   Lock,
   Map,
   Maximize2,
@@ -39,18 +40,31 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { BossGuardianBadge, CikguKiraMascot } from '../components/game/CikguKiraMascot';
-import { DailyMissionRunner } from '../components/game/DailyMissionRunner';
 import { GameVisualBoard } from '../components/game/GameVisualBoard';
 import { InteractiveWorldMap } from '../components/game/InteractiveWorldMap';
-import { PlacementModal } from '../components/game/PlacementModal';
 import { AvatarPickerBar, PlayerAvatar } from '../components/game/PlayerAvatar';
 import { StageWarmupCard } from '../components/game/StageWarmupCard';
 import { VisualHintCoach } from '../components/game/VisualHintCoach';
-import { ArcadeGameRunner } from '../components/game/arcade/ArcadeRegistry';
-import { MasteryGameRunner } from '../components/game/engines/MasteryGameRunner';
+import { ArcadeGameRunner, prefetchArcadeGame } from '../components/game/arcade/ArcadeRegistry';
+
+const DailyMissionRunner = lazy(() =>
+  import('../components/game/DailyMissionRunner').then((m) => ({
+    default: m.DailyMissionRunner,
+  }))
+);
+const PlacementModal = lazy(() =>
+  import('../components/game/PlacementModal').then((m) => ({
+    default: m.PlacementModal,
+  }))
+);
+const MasteryGameRunner = lazy(() =>
+  import('../components/game/engines/MasteryGameRunner').then((m) => ({
+    default: m.MasteryGameRunner,
+  }))
+);
 import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES, getArcadeGameById } from '../data/arcadeCatalog';
 import { BLUEPRINT_GAMES } from '../data/blueprintGamesCatalog';
@@ -950,7 +964,25 @@ export function QuestPage({
           <ArrowLeft className="h-4 w-4" />
           <span>{t.quest.backToMap}</span>
         </a>
-        <DailyMissionRunner />
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center"
+            >
+              <Loader2
+                aria-hidden="true"
+                className="h-7 w-7 animate-spin text-[var(--brand-primary)]"
+              />
+              <span className="text-sm font-bold text-[var(--text-secondary)]">
+                {lang === 'bm' ? 'Memuatkan misi harian…' : 'Loading daily mission…'}
+              </span>
+            </div>
+          }
+        >
+          <DailyMissionRunner />
+        </Suspense>
       </div>
     );
   }
@@ -958,7 +990,25 @@ export function QuestPage({
   if (blueprintGameId) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6">
-        <MasteryGameRunner key={blueprintGameId} gameId={blueprintGameId} onExitHref="#/quest/mastery-games" />
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center"
+            >
+              <Loader2
+                aria-hidden="true"
+                className="h-7 w-7 animate-spin text-[var(--brand-primary)]"
+              />
+              <span className="text-sm font-bold text-[var(--text-secondary)]">
+                {lang === 'bm' ? 'Memuatkan permainan…' : 'Loading game…'}
+              </span>
+            </div>
+          }
+        >
+          <MasteryGameRunner key={blueprintGameId} gameId={blueprintGameId} onExitHref="#/quest/mastery-games" />
+        </Suspense>
       </div>
     );
   }
@@ -2070,6 +2120,8 @@ export function QuestPage({
 
                     <a
                       href={`#/quest/arcade/${game.id}`}
+                      onPointerEnter={() => prefetchArcadeGame(game.id)}
+                      onFocus={() => prefetchArcadeGame(game.id)}
                       className="quest-btn-3d flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--brand-strong)] bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
                     >
                       <Play aria-hidden="true" className="h-4 w-4" />
@@ -2084,10 +2136,12 @@ export function QuestPage({
       )}
 
       {placementOpen && (
-        <PlacementModal
-          onClose={() => setPlacementOpen(false)}
-          onStartWorld={handleJumpToWorld}
-        />
+        <Suspense fallback={null}>
+          <PlacementModal
+            onClose={() => setPlacementOpen(false)}
+            onStartWorld={handleJumpToWorld}
+          />
+        </Suspense>
       )}
 
       {pinGateOpen && (

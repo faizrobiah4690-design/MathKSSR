@@ -10,6 +10,7 @@ import {
   EyeOff,
   HelpCircle,
   Lightbulb,
+  Loader2,
   RotateCcw,
   Shuffle,
   Sparkles,
@@ -23,11 +24,15 @@ import { LazimTable, MathExpr } from '../components/MathExpr';
 import { SpeakButton } from '../components/SpeakButton';
 import { InteractiveLabHost } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
-import { getChapterById } from '../data/curriculum';
+import {
+  getCachedChapterById,
+  getChapterSummaryById,
+  loadChapterById,
+} from '../data/curriculumMeta';
 import { STRAND_MEDIA } from '../data/mediaAssets';
 import { getSkillForChapterId, getSkillForStrand } from '../data/skillGraph';
 import { pickText } from '../i18n/ui';
-import type { Flashcard, TpLevel, WorkedExample } from '../types/math';
+import type { ChapterData, Flashcard, TpLevel, WorkedExample } from '../types/math';
 
 type ChapterTab = 'notes' | 'examples' | 'tips' | 'flashcards' | 'quiz';
 
@@ -302,7 +307,14 @@ function FlashcardsPanel({ cards }: { cards: Flashcard[] }) {
 
 export function ChapterPage({ chapterId }: { chapterId: string }) {
   const { lang, progress, markNoteCompleted, recordQuizResult, recordSkillAttempt, t } = useApp();
-  const chapter = getChapterById(chapterId);
+  const summary = getChapterSummaryById(chapterId);
+  const [loadedChapter, setLoadedChapter] = useState<ChapterData | undefined>(() =>
+    getCachedChapterById(chapterId)
+  );
+  const [loadError, setLoadError] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+  const chapter =
+    loadedChapter?.id === chapterId ? loadedChapter : getCachedChapterById(chapterId);
   const [activeTab, setActiveTab] = useState<ChapterTab>('notes');
 
   // Anti-gaming Quick Recall Check state for Notes Completion (2-3 questions)
@@ -322,11 +334,11 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const [quizFinished, setQuizFinished] = useState(false);
   const [lastXpEarned, setLastXpEarned] = useState(0);
   const [showVisualGuide, setShowVisualGuide] = useState<boolean>(() =>
-    chapter ? chapter.year <= 3 : false
+    summary ? summary.year <= 3 : false
   );
 
   useEffect(() => {
-    const ch = getChapterById(chapterId);
+    const chSummary = getChapterSummaryById(chapterId);
     setActiveTab('notes');
     setRecallOpen(false);
     setRecallStep(0);
@@ -341,10 +353,46 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
     setHighestTpHit(1);
     setQuizFinished(false);
     setLastXpEarned(0);
-    setShowVisualGuide(ch ? ch.year <= 3 : false);
-  }, [chapterId]);
+    setShowVisualGuide(chSummary ? chSummary.year <= 3 : false);
 
-  if (!chapter) {
+    const cached = getCachedChapterById(chapterId);
+    if (cached) {
+      setLoadedChapter(cached);
+      setLoadError(false);
+      return;
+    }
+
+    if (!chSummary) {
+      setLoadedChapter(undefined);
+      setLoadError(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadedChapter(undefined);
+    setLoadError(false);
+
+    void loadChapterById(chapterId)
+      .then((loaded) => {
+        if (cancelled) return;
+        if (loaded) {
+          setLoadedChapter(loaded);
+        } else {
+          setLoadError(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [chapterId, reloadToken]);
+
+  if (!summary) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
         <p className="text-base font-semibold text-[var(--text-primary)]">
@@ -357,6 +405,69 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
           <ArrowLeft className="h-4 w-4" />
           {t.curriculum.backToCurriculum}
         </a>
+      </div>
+    );
+  }
+
+  if (!chapter) {
+    if (loadError) {
+      return (
+        <div
+          role="alert"
+          className="mx-auto max-w-2xl px-4 py-16 text-center space-y-4"
+        >
+          <h1 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            <MathExpr expr={pickText(summary.title, lang)} />
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {lang === 'bm'
+              ? 'Gagal memuatkan kandungan bab. Sila cuba semula.'
+              : 'Failed to load chapter content. Please try again.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setReloadToken((n) => n + 1)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-bold text-[var(--bg-surface)]"
+            >
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+              <span>{lang === 'bm' ? 'Cuba Semula' : 'Retry'}</span>
+            </button>
+            <a
+              href="#/curriculum"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-primary)]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {t.curriculum.backToCurriculum}
+            </a>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex min-h-[42vh] flex-col items-center justify-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center"
+        >
+          <Loader2
+            aria-hidden="true"
+            className="h-8 w-8 animate-spin text-[var(--brand-primary)]"
+          />
+          <div className="max-w-xl space-y-1.5">
+            <h1 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
+              <MathExpr expr={pickText(summary.title, lang)} />
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              <MathExpr expr={pickText(summary.subtitle, lang)} />
+            </p>
+          </div>
+          <span className="text-xs font-bold text-[var(--text-secondary)]">
+            {lang === 'bm' ? 'Memuatkan bab…' : 'Loading chapter…'}
+          </span>
+        </div>
       </div>
     );
   }

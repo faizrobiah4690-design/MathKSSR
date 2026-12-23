@@ -2,9 +2,15 @@ import { ArrowRight, CheckCircle2, Clock, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { useApp } from '../context/AppContext';
-import { ALL_CHAPTERS, KSSR_AREAS, KSSR_STRANDS } from '../data/curriculum';
+import {
+  CHAPTER_SUMMARIES,
+  KSSR_AREAS,
+  KSSR_STRANDS,
+  prefetchYearChapters,
+} from '../data/curriculumMeta';
 import { pickText } from '../i18n/ui';
 import type { KssrAreaId, StrandId, YearLevel } from '../types/math';
+import { prefetchRoute } from '../utils/routePrefetch';
 
 type YearFilter = 'all' | 'tahap1' | 'tahap2' | YearLevel;
 
@@ -17,7 +23,7 @@ export function CurriculumPage() {
 
   const filteredChapters = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_CHAPTERS.filter((ch) => {
+    return CHAPTER_SUMMARIES.filter((ch) => {
       if (yearFilter === 'tahap1' && ch.year > 3) return false;
       if (yearFilter === 'tahap2' && ch.year < 4) return false;
       if (typeof yearFilter === 'number' && ch.year !== yearFilter) return false;
@@ -53,7 +59,7 @@ export function CurriculumPage() {
             {t.curriculum.title}
           </h1>
           <span className="rounded-lg bg-[var(--brand-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-strong)] tabular-nums">
-            {filteredChapters.length} / {ALL_CHAPTERS.length} {t.curriculum.chaptersCount}
+            {filteredChapters.length} / {CHAPTER_SUMMARIES.length} {t.curriculum.chaptersCount}
           </span>
         </div>
         <p className="max-w-3xl text-sm text-[var(--text-secondary)]">
@@ -98,6 +104,12 @@ export function CurriculumPage() {
                 <button
                   key={String(btn.value)}
                   type="button"
+                  onPointerEnter={() => {
+                    if (typeof btn.value === 'number') prefetchYearChapters(btn.value);
+                  }}
+                  onFocus={() => {
+                    if (typeof btn.value === 'number') prefetchYearChapters(btn.value);
+                  }}
                   onClick={() => setYearFilter(btn.value)}
                   aria-pressed={active}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -171,6 +183,14 @@ export function CurriculumPage() {
               <a
                 key={ch.id}
                 href={`#/chapter/${ch.id}`}
+                onPointerEnter={() => {
+                  prefetchRoute(`#/chapter/${ch.id}`);
+                  prefetchYearChapters(ch.year);
+                }}
+                onFocus={() => {
+                  prefetchRoute(`#/chapter/${ch.id}`);
+                  prefetchYearChapters(ch.year);
+                }}
                 className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-all hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
               >
                 <div className="space-y-3">

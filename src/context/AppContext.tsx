@@ -153,10 +153,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [progress, setProgress] = useState<StudentProgress>(() => readProgress());
   const [vault, setVault] = useState(() => readProfileVault());
   const progressRef = useRef<StudentProgress>(progress);
+  const didMountRef = useRef(false);
   progressRef.current = progress;
 
   useEffect(() => {
     applyThemeToDocument(progress.theme);
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      if (progress.legacyNoticePending) {
+        writeProgress(progress);
+      }
+      return;
+    }
     writeProgress(progress);
   }, [progress]);
 

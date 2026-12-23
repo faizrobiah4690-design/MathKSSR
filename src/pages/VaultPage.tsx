@@ -4,7 +4,7 @@ import { GameVisualBoard } from '../components/game/GameVisualBoard';
 import { MathExpr } from '../components/MathExpr';
 import { SpeakButton } from '../components/SpeakButton';
 import { useApp } from '../context/AppContext';
-import { KSSR_STRANDS } from '../data/curriculum';
+import { KSSR_STRANDS } from '../data/curriculumMeta';
 import { FORMULAS } from '../data/formulas';
 import { GLOSSARY_TERMS } from '../data/glossary';
 import { pickText } from '../i18n/ui';

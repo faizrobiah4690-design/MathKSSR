@@ -1,14 +1,12 @@
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  InteractiveLabHost,
-  LAB_LIST,
-  LAB_META,
-} from '../components/labs/LabRegistry';
+import { LAB_LIST, LAB_META } from '../components/labs/labMeta';
+import { InteractiveLabHost, prefetchLab } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
-import { ALL_CHAPTERS } from '../data/curriculum';
+import { CHAPTER_SUMMARIES, prefetchYearChapters } from '../data/curriculumMeta';
 import { pickText } from '../i18n/ui';
 import type { LabId, YearLevel } from '../types/math';
+import { prefetchRoute } from '../utils/routePrefetch';
 
 const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
 
@@ -43,14 +41,14 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
     () =>
       presetYear === null
         ? []
-        : ALL_CHAPTERS.filter(
+        : CHAPTER_SUMMARIES.filter(
             (ch) => ch.labId === activeLabId && ch.year === presetYear
           ),
     [activeLabId, presetYear]
   );
 
   const fallbackChapters = useMemo(
-    () => ALL_CHAPTERS.filter((ch) => ch.labId === activeLabId).slice(0, 4),
+    () => CHAPTER_SUMMARIES.filter((ch) => ch.labId === activeLabId).slice(0, 4),
     [activeLabId]
   );
 
@@ -86,6 +84,8 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
             <button
               key={lab.id}
               type="button"
+              onPointerEnter={() => prefetchLab(lab.id)}
+              onFocus={() => prefetchLab(lab.id)}
               onClick={() => selectLab(lab.id)}
               aria-pressed={active}
               className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-all ${
@@ -161,6 +161,14 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
             <a
               key={ch.id}
               href={`#/chapter/${ch.id}`}
+              onPointerEnter={() => {
+                prefetchRoute(`#/chapter/${ch.id}`);
+                prefetchYearChapters(ch.year);
+              }}
+              onFocus={() => {
+                prefetchRoute(`#/chapter/${ch.id}`);
+                prefetchYearChapters(ch.year);
+              }}
               className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 hover:border-[var(--brand-primary)] no-underline"
             >
               <div className="min-w-0">

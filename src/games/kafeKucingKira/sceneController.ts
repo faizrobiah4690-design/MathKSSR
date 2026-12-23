@@ -110,6 +110,7 @@ const AMBIANCE_LIGHTING: Record<
 
 const BLOOM_THRESHOLD = 1.35;
 const BLOOM_RADIUS = 0.35;
+const SOFTWARE_RENDER_SCALE = 0.55;
 
 export class KafeSceneController {
   private readonly container: HTMLElement;
@@ -173,12 +174,15 @@ export class KafeSceneController {
   private pointerMoved = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
+  private canvasRect: DOMRect | null = null;
+  private lastHoverRaycastAt = 0;
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNdc = new THREE.Vector2();
   private readonly tempVec = new THREE.Vector3();
 
   // Bound event listeners
   private readonly onResizeBound: () => void;
+  private readonly onScrollBound: () => void;
   private readonly onVisibilityBound: () => void;
   private readonly onBlurBound: () => void;
   private readonly onPointerDownBound: (e: PointerEvent) => void;
@@ -215,12 +219,21 @@ export class KafeSceneController {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.onResizeBound = () => this.handleResize();
+    this.onScrollBound = () => {
+      this.canvasRect = null;
+    };
     this.onVisibilityBound = () => {
       if (document.hidden) {
         this.isPointerDown = false;
         this.pointerMoved = false;
-      } else if (this.timer) {
-        this.timer.reset();
+        this.renderer?.setAnimationLoop(null);
+      } else {
+        this.timer?.reset();
+        this.fpsSamples = 0;
+        this.fpsElapsed = 0;
+        if (!this.disposed && !this.contextLost && this.renderer) {
+          this.renderer.setAnimationLoop(() => this.tick());
+        }
       }
     };
     this.onBlurBound = () => {
@@ -256,6 +269,15 @@ export class KafeSceneController {
     this.installDebugHandle();
   }
 
+  private getTargetDpr(width: number): number {
+    if (this.isSoftwareWebgl) return 1;
+    return Math.min(window.devicePixelRatio || 1, width < 640 ? 1.5 : 2);
+  }
+
+  private getBloomScale(width: number): number {
+    return width < 640 ? 4 : 2;
+  }
+
   private initScene(initialState: CafeStorageState): void {
     try {
       const width = Math.max(1, this.container.clientWidth || window.innerWidth);
@@ -274,10 +296,16 @@ export class KafeSceneController {
       } catch {
         this.isSoftwareWebgl = false;
       }
-      const dpr = this.isSoftwareWebgl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = this.getTargetDpr(width);
+      const renderW = this.isSoftwareWebgl ? Math.max(320, Math.round(width * SOFTWARE_RENDER_SCALE)) : width;
+      const renderH = this.isSoftwareWebgl ? Math.max(200, Math.round(height * SOFTWARE_RENDER_SCALE)) : height;
       renderer.setPixelRatio(dpr);
-      renderer.setSize(width, height);
-      renderer.shadowMap.enabled = true;
+      if (this.isSoftwareWebgl) {
+        renderer.setSize(renderW, renderH, false);
+      } else {
+        renderer.setSize(width, height);
+      }
+      renderer.shadowMap.enabled = !this.isSoftwareWebgl;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = AMBIANCE_LIGHTING[this.ambiance].exposure;
@@ -289,6 +317,7 @@ export class KafeSceneController {
       renderer.domElement.style.height = '100%';
       renderer.domElement.style.touchAction = 'none';
       this.renderer = renderer;
+      this.canvasRect = renderer.domElement.getBoundingClientRect();
 
       const scene = new THREE.Scene();
       this.scene = scene;
@@ -311,42 +340,47 @@ export class KafeSceneController {
       const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 60);
       this.camera = camera;
 
-      // Selective Soft Bloom post-processing at half-resolution (gracefully falls back to renderer.render if unavailable)
-      try {
-        const composer = new EffectComposer(renderer);
-        composer.setPixelRatio(dpr);
-        composer.setSize(width, height);
-        const renderPass = new RenderPass(scene, camera);
-        const halfW = Math.max(1, Math.floor(width / 2));
-        const halfH = Math.max(1, Math.floor(height / 2));
-        const bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(halfW, halfH),
-          AMBIANCE_LIGHTING[this.ambiance].bloomStrength,
-          BLOOM_RADIUS,
-          BLOOM_THRESHOLD,
-        );
-        bloomPass.setSize(halfW, halfH);
-        const outputPass = new OutputPass();
-        composer.addPass(renderPass);
-        composer.addPass(bloomPass);
-        composer.addPass(outputPass);
-        this.composer = composer;
-        this.renderPass = renderPass;
-        this.bloomPass = bloomPass;
-        this.outputPass = outputPass;
-      } catch {
-        this.composer = null;
-        this.renderPass = null;
-        this.bloomPass = null;
-        this.outputPass = null;
+      // Selective Soft Bloom post-processing on hardware GPUs (half-res desktop, quarter-res mobile);
+      // software rasterizers render directly with ACES tone mapping.
+      if (!this.isSoftwareWebgl) {
+        try {
+          const composer = new EffectComposer(renderer);
+          composer.setPixelRatio(dpr);
+          composer.setSize(width, height);
+          const renderPass = new RenderPass(scene, camera);
+          const bloomDiv = this.getBloomScale(width);
+          const bloomW = Math.max(1, Math.floor(width / bloomDiv));
+          const bloomH = Math.max(1, Math.floor(height / bloomDiv));
+          const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(bloomW, bloomH),
+            AMBIANCE_LIGHTING[this.ambiance].bloomStrength,
+            BLOOM_RADIUS,
+            BLOOM_THRESHOLD,
+          );
+          bloomPass.setSize(bloomW, bloomH);
+          const outputPass = new OutputPass();
+          composer.addPass(renderPass);
+          composer.addPass(bloomPass);
+          composer.addPass(outputPass);
+          this.composer = composer;
+          this.renderPass = renderPass;
+          this.bloomPass = bloomPass;
+          this.outputPass = outputPass;
+        } catch {
+          this.composer = null;
+          this.renderPass = null;
+          this.bloomPass = null;
+          this.outputPass = null;
+        }
       }
 
       // Studio three-point lighting
       const hemi = new THREE.HemisphereLight('#FFFDF8', '#D6B89A', 1.35);
       const sun = new THREE.DirectionalLight('#FFF4DC', 2.05);
       sun.position.set(7.5, 10.5, 6.5);
-      sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
+      sun.castShadow = !this.isSoftwareWebgl;
+      const shadowSize = width < 640 ? 512 : 1024;
+      sun.shadow.mapSize.set(shadowSize, shadowSize);
       sun.shadow.camera.near = 1;
       sun.shadow.camera.far = 28;
       sun.shadow.camera.left = -7.5;
@@ -395,8 +429,16 @@ export class KafeSceneController {
       this.targetFov = preset.fov;
       camera.lookAt(this.currentLookAt);
 
+      // Pre-warm shaders before first animated frame
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        // Best-effort shader pre-warm
+      }
+
       // Attach listeners
       window.addEventListener('resize', this.onResizeBound);
+      window.addEventListener('scroll', this.onScrollBound, { passive: true, capture: true });
       window.addEventListener('blur', this.onBlurBound);
       document.addEventListener('visibilitychange', this.onVisibilityBound);
       if (typeof ResizeObserver !== 'undefined') {
@@ -476,8 +518,16 @@ export class KafeSceneController {
     this.ambiance = ambiance;
     const cfg = AMBIANCE_LIGHTING[ambiance];
     if (this.scene) {
-      this.scene.background = new THREE.Color(cfg.bg);
-      this.scene.fog = new THREE.Fog(cfg.fogColor, 18, 36);
+      if (this.scene.background instanceof THREE.Color) {
+        this.scene.background.set(cfg.bg);
+      } else {
+        this.scene.background = new THREE.Color(cfg.bg);
+      }
+      if (this.scene.fog instanceof THREE.Fog) {
+        this.scene.fog.color.set(cfg.fogColor);
+      } else {
+        this.scene.fog = new THREE.Fog(cfg.fogColor, 18, 36);
+      }
       this.scene.environmentIntensity = cfg.envIntensity;
     }
     if (this.renderer) {
@@ -546,26 +596,37 @@ export class KafeSceneController {
     if (!this.renderer || !this.camera) return;
     const width = Math.max(1, this.container.clientWidth || window.innerWidth);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight);
-    const dpr = this.isSoftwareWebgl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = this.getTargetDpr(width);
     this.renderer.setPixelRatio(dpr);
-    this.renderer.setSize(width, height);
+    if (this.isSoftwareWebgl) {
+      const renderW = Math.max(320, Math.round(width * SOFTWARE_RENDER_SCALE));
+      const renderH = Math.max(200, Math.round(height * SOFTWARE_RENDER_SCALE));
+      this.renderer.setSize(renderW, renderH, false);
+    } else {
+      this.renderer.setSize(width, height);
+    }
     if (this.composer) {
       this.composer.setPixelRatio(dpr);
       this.composer.setSize(width, height);
     }
     if (this.bloomPass) {
-      const halfW = Math.max(1, Math.floor(width / 2));
-      const halfH = Math.max(1, Math.floor(height / 2));
-      this.bloomPass.resolution.set(halfW, halfH);
-      this.bloomPass.setSize(halfW, halfH);
+      const bloomDiv = this.getBloomScale(width);
+      const bloomW = Math.max(1, Math.floor(width / bloomDiv));
+      const bloomH = Math.max(1, Math.floor(height / bloomDiv));
+      this.bloomPass.resolution.set(bloomW, bloomH);
+      this.bloomPass.setSize(bloomW, bloomH);
     }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.canvasRect = this.renderer.domElement.getBoundingClientRect();
   }
 
-  private updateRaycasterFromEvent(e: PointerEvent): boolean {
+  private updateRaycasterFromEvent(e: PointerEvent, forceRefreshRect = false): boolean {
     if (!this.renderer || !this.camera || !this.activeCatRig) return false;
-    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (forceRefreshRect || !this.canvasRect) {
+      this.canvasRect = this.renderer.domElement.getBoundingClientRect();
+    }
+    const rect = this.canvasRect;
     if (rect.width <= 0 || rect.height <= 0) return false;
     this.pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -580,6 +641,7 @@ export class KafeSceneController {
     this.pointerMoved = false;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
+    this.canvasRect = this.renderer?.domElement.getBoundingClientRect() ?? null;
   }
 
   private handlePointerMove(e: PointerEvent): void {
@@ -595,16 +657,20 @@ export class KafeSceneController {
       const maxYaw = THREE.MathUtils.degToRad(35);
       this.targetOrbitYaw = THREE.MathUtils.clamp(this.targetOrbitYaw - dx * 0.0055, -maxYaw, maxYaw);
       this.targetOrbitPitch = THREE.MathUtils.clamp(this.targetOrbitPitch + dy * 0.004, -0.22, 0.34);
-    } else if (this.renderer) {
-      const hoveringCat = this.updateRaycasterFromEvent(e);
-      this.renderer.domElement.style.cursor = hoveringCat ? 'pointer' : 'grab';
+    } else if (this.renderer && e.target === this.renderer.domElement) {
+      const now = performance.now();
+      if (now - this.lastHoverRaycastAt >= 48) {
+        this.lastHoverRaycastAt = now;
+        const hoveringCat = this.updateRaycasterFromEvent(e);
+        this.renderer.domElement.style.cursor = hoveringCat ? 'pointer' : 'grab';
+      }
     }
   }
 
   private handlePointerUp(e: PointerEvent): void {
     if (!this.isPointerDown) return;
     this.isPointerDown = false;
-    if (!this.pointerMoved && this.updateRaycasterFromEvent(e)) {
+    if (!this.pointerMoved && this.updateRaycasterFromEvent(e, true)) {
       this.petActiveCat();
     }
   }
@@ -749,7 +815,9 @@ export class KafeSceneController {
     this.disposed = true;
 
     window.removeEventListener('resize', this.onResizeBound);
+    window.removeEventListener('scroll', this.onScrollBound, { capture: true });
     window.removeEventListener('blur', this.onBlurBound);
+    this.canvasRect = null;
     document.removeEventListener('visibilitychange', this.onVisibilityBound);
     window.removeEventListener('pointermove', this.onPointerMoveBound);
     window.removeEventListener('pointerup', this.onPointerUpBound);

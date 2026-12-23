@@ -38,7 +38,8 @@ const SAFE_PROFILE_ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
 const SAFE_GAME_ID_RE = /^[a-z0-9_-]{1,80}$/i;
 const MAX_IMPORT_BYTES = 512_000;
 const MAX_COMPLETED_IDS = 500;
-const MAX_ID_LENGTH = 80;
+const MAX_MASTERED_FLASHCARDS = 2000;
+const MAX_ID_LENGTH = 120;
 const MAX_LEARNING_EVENTS = 300;
 const MAX_ACTIVE_DATES = 90;
 const MAX_ACTIVE_SESSIONS = 20;
@@ -539,9 +540,14 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
     : [];
 
   const completedNotes = Array.isArray(parsed.completedNotes)
-    ? parsed.completedNotes
-        .filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID_LENGTH)
-        .slice(0, MAX_COMPLETED_IDS)
+    ? Array.from(
+        new Set(
+          parsed.completedNotes.filter(
+            (id): id is string =>
+              typeof id === 'string' && id.trim().length > 0 && id.length <= MAX_ID_LENGTH
+          )
+        )
+      ).slice(0, MAX_COMPLETED_IDS)
     : [];
 
   const xp =
@@ -618,9 +624,14 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
     lastExportAt: typeof parsed.lastExportAt === 'string' ? parsed.lastExportAt : null,
     completedNotes,
     masteredFlashcards: Array.isArray(parsed.masteredFlashcards)
-      ? parsed.masteredFlashcards
-          .filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID_LENGTH)
-          .slice(0, MAX_COMPLETED_IDS)
+      ? Array.from(
+          new Set(
+            parsed.masteredFlashcards.filter(
+              (id): id is string =>
+                typeof id === 'string' && id.trim().length > 0 && id.length <= MAX_ID_LENGTH
+            )
+          )
+        ).slice(0, MAX_MASTERED_FLASHCARDS)
       : [],
     quizScores: (() => {
       const clean: Record<string, QuizScoreRecord> = {};

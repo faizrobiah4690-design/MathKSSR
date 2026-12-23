@@ -6,6 +6,7 @@ import {
   HeartHandshake,
   HelpCircle,
   Lightbulb,
+  Loader2,
   Play,
   RefreshCw,
   RotateCcw,
@@ -15,7 +16,7 @@ import {
   Timer,
   Trophy,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { getBlueprintGameById } from '../../../data/blueprintGamesCatalog';
 import {
@@ -28,8 +29,13 @@ import { getSkillById } from '../../../data/skillGraph';
 import type { BilingualText, GameLevelId, MasteryStatus } from '../../../types/math';
 import { ERROR_TYPE_LABELS, getAccuracyPercent } from '../../../utils/masteryEngine';
 import { MathExpr } from '../../MathExpr';
-import { EnginesAView } from './EnginesA';
-import { EnginesBView } from './EnginesB';
+
+const EnginesAView = lazy(() =>
+  import('./EnginesA').then((m) => ({ default: m.EnginesAView }))
+);
+const EnginesBView = lazy(() =>
+  import('./EnginesB').then((m) => ({ default: m.EnginesBView }))
+);
 
 export interface MasteryGameRunnerProps {
   gameId: string;
@@ -500,10 +506,30 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
       disabled: q === currentQuestion && (questionSolved || antiGuessModal),
       onAnswer: onAns,
     };
-    return ENGINE_A_IDS.has(q.engine) ? (
-      <EnginesAView key={`${q.id}-${keySuffix}`} {...props} />
-    ) : (
-      <EnginesBView key={`${q.id}-${keySuffix}`} {...props} />
+    return (
+      <Suspense
+        fallback={
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-center"
+          >
+            <Loader2
+              aria-hidden="true"
+              className="h-6 w-6 animate-spin text-[var(--brand-primary)]"
+            />
+            <span className="text-xs font-bold text-[var(--text-secondary)]">
+              {lang === 'bm' ? 'Memuatkan aktiviti…' : 'Loading activity…'}
+            </span>
+          </div>
+        }
+      >
+        {ENGINE_A_IDS.has(q.engine) ? (
+          <EnginesAView key={`${q.id}-${keySuffix}`} {...props} />
+        ) : (
+          <EnginesBView key={`${q.id}-${keySuffix}`} {...props} />
+        )}
+      </Suspense>
     );
   };
 

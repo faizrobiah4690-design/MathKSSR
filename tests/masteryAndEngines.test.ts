@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { KilatSifirGame } from '../src/components/game/arcade/KilatSifirGame';
 import { MasteryGameRunner } from '../src/components/game/engines/MasteryGameRunner';
 import { PlaceValueLab } from '../src/components/labs/PlaceValueLab';
@@ -9,6 +9,7 @@ import { RinggitLab } from '../src/components/labs/RinggitLab';
 import { AppProvider } from '../src/context/AppContext';
 import { BLUEPRINT_GAMES, getBlueprintGameById, MVP_BLUEPRINT_GAMES } from '../src/data/blueprintGamesCatalog';
 import { getChapterById } from '../src/data/curriculum';
+import { loadYearChapters } from '../src/data/curriculumMeta';
 import {
   DIAGNOSTIC_BANK,
   evaluateDiagnostic,
@@ -36,6 +37,10 @@ import {
 
 const wrapApp = (child: ReturnType<typeof createElement>) =>
   createElement(AppProvider, null, child);
+
+beforeAll(async () => {
+  await loadYearChapters(1);
+});
 
 afterEach(() => {
   cleanup();
@@ -371,11 +376,14 @@ describe('UASA Exam/Practice Modes, Submit Guard & Partial Method Marks', () => 
 });
 
 describe('ChapterPage Anti-Gaming, PlaceValueLab Y6, RinggitLab Change & KilatSifir Calm', () => {
-  it('requires Notes Quick Recall, Flashcard flip before mastery, and Quiz retry-with-hint', () => {
+  it('requires Notes Quick Recall, Flashcard flip before mastery, and Quiz retry-with-hint', async () => {
     const ch = getChapterById('y1-c1')!;
     const q0 = ch.quiz[0]!;
 
     render(wrapApp(createElement(ChapterPage, { chapterId: 'y1-c1' })));
+    await waitFor(() =>
+      expect(screen.queryByText(/Memuatkan makmal interaktif|Loading interactive lab/i)).toBeNull()
+    );
 
     // 1. Notes 2-3 Q Understanding Check opens instead of awarding +25 XP immediately
     fireEvent.click(screen.getByRole('button', { name: /Semak Faham & Selesai Nota/i }));

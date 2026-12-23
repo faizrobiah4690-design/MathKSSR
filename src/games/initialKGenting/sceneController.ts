@@ -93,13 +93,6 @@ function getPixelRatioCap(quality: 'low' | 'medium' | 'high'): number {
   return Math.min(dpr, cap);
 }
 
-function basisFromSample(sample: TrackSample): THREE.Matrix4 {
-  const right = new THREE.Vector3(sample.right[0], sample.right[1], sample.right[2]).normalize();
-  const up = new THREE.Vector3(sample.up[0], sample.up[1], sample.up[2]).normalize();
-  const negFwd = new THREE.Vector3(-sample.tangent[0], -sample.tangent[1], -sample.tangent[2]).normalize();
-  return new THREE.Matrix4().makeBasis(right, up, negFwd);
-}
-
 export class InitialKSceneController {
   private readonly container: HTMLElement;
   private minimapCanvas: HTMLCanvasElement | null;
@@ -147,6 +140,8 @@ export class InitialKSceneController {
   private lastFpsAt = 0;
   private fpsFrames = 0;
   private currentFps = 60;
+  private lowFpsWindows = 0;
+  private adaptiveStepDownApplied = false;
   private lastPassedGateCount = 0;
   private lastGuardrailHits = 0;
   private shakeTimer = 0;
@@ -171,6 +166,10 @@ export class InitialKSceneController {
   private readonly tmpCamRight = new THREE.Vector3();
   private readonly tmpQuat = new THREE.Quaternion();
   private readonly tmpYawQuat = new THREE.Quaternion();
+  private readonly tmpBasisRight = new THREE.Vector3();
+  private readonly tmpBasisUp = new THREE.Vector3();
+  private readonly tmpBasisNegFwd = new THREE.Vector3();
+  private readonly tmpBasisMat = new THREE.Matrix4();
   private readonly smoothCamPos = new THREE.Vector3();
   private readonly smoothLookAt = new THREE.Vector3();
   private camInitialized = false;
@@ -285,6 +284,13 @@ export class InitialKSceneController {
       this.syncVehicleTransforms(0.016);
       this.updateCamera(0.016, true);
 
+      // Pre-warm shaders before first animated frame to prevent race-start stutter
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        // Best-effort shader pre-warm
+      }
+
       renderer.setAnimationLoop(this.tick);
     } catch (err) {
       const message =
@@ -367,13 +373,16 @@ export class InitialKSceneController {
     if (!this.renderer || !this.scene || !this.camera) return;
     // Hardware GPUs get full EffectComposer + quarter-res selective bloom;
     // software rasterizers (SwiftShader/llvmpipe CI) fall back to crisp direct ACES rendering.
-    if (this.activeQuality === 'low' || this.isSoftwareRenderer) return;
+    if (this.activeQuality === 'low' || this.isSoftwareRenderer || this.adaptiveStepDownApplied) return;
 
     try {
       const rt = new THREE.WebGLRenderTarget(width, height, {
         type: THREE.HalfFloatType,
       });
-      const pr = this.isSoftwareRenderer ? 1 : getPixelRatioCap(this.activeQuality);
+      const pr =
+      this.isSoftwareRenderer || this.adaptiveStepDownApplied
+        ? 1
+        : getPixelRatioCap(this.activeQuality);
       const qW = Math.max(1, Math.floor(width / 4));
       const qH = Math.max(1, Math.floor(height / 4));
       const composer = new EffectComposer(this.renderer, rt);
@@ -470,7 +479,10 @@ export class InitialKSceneController {
     if (this.disposed || !this.renderer || !this.camera) return;
     const width = Math.max(240, this.container.clientWidth || 800);
     const height = Math.max(200, this.container.clientHeight || 480);
-    const pr = this.isSoftwareRenderer ? 1 : getPixelRatioCap(this.activeQuality);
+    const pr =
+      this.isSoftwareRenderer || this.adaptiveStepDownApplied
+        ? 1
+        : getPixelRatioCap(this.activeQuality);
     const renderW = this.isSoftwareRenderer ? Math.max(320, Math.round(width * SOFTWARE_RENDER_SCALE)) : width;
     const renderH = this.isSoftwareRenderer ? Math.max(200, Math.round(height * SOFTWARE_RENDER_SCALE)) : height;
     this.camera.aspect = width / height;
@@ -565,8 +577,15 @@ export class InitialKSceneController {
   private onVisibilityChange = (): void => {
     if (document.hidden) {
       this.onWindowBlur();
+      this.renderer?.setAnimationLoop(null);
     } else {
       this.timer?.reset();
+      this.lastFpsAt = performance.now();
+      this.fpsFrames = 0;
+      this.lowFpsWindows = 0;
+      if (!this.disposed && !this.webglError) {
+        this.renderer?.setAnimationLoop(this.tick);
+      }
     }
   };
 
@@ -634,6 +653,27 @@ export class InitialKSceneController {
       this.currentFps = Math.round((this.fpsFrames * 1000) / Math.max(1, now - this.lastFpsAt));
       this.fpsFrames = 0;
       this.lastFpsAt = now;
+
+      if (
+        !this.adaptiveStepDownApplied &&
+        this.phase === 'racing' &&
+        this.config.graphics === 'auto' &&
+        !this.isSoftwareRenderer
+      ) {
+        if (this.currentFps < 24) {
+          this.lowFpsWindows++;
+          if (this.lowFpsWindows >= 5) {
+            this.adaptiveStepDownApplied = true;
+            this.disposeComposer();
+            this.renderer.setPixelRatio(1);
+            this.onResize();
+          }
+        } else {
+          this.lowFpsWindows = 0;
+        }
+      } else if (this.phase !== 'racing') {
+        this.lowFpsWindows = 0;
+      }
     }
 
     if (this.phase === 'lobby') {
@@ -754,6 +794,13 @@ export class InitialKSceneController {
     }
   };
 
+  private fillBasisFromSample(sample: TrackSample, outMat: THREE.Matrix4): THREE.Matrix4 {
+    this.tmpBasisRight.set(sample.right[0], sample.right[1], sample.right[2]).normalize();
+    this.tmpBasisUp.set(sample.up[0], sample.up[1], sample.up[2]).normalize();
+    this.tmpBasisNegFwd.set(-sample.tangent[0], -sample.tangent[1], -sample.tangent[2]).normalize();
+    return outMat.makeBasis(this.tmpBasisRight, this.tmpBasisUp, this.tmpBasisNegFwd);
+  }
+
   private syncVehicleTransforms(dt: number): void {
     // During lobby showcase, park the hero car along the scenic opening overlook (s=110)
     // so lush tropical trees, W-beam guardrails, streetlights & Genting ridges frame behind it!
@@ -770,7 +817,7 @@ export class InitialKSceneController {
       .set(sample.pos[0], sample.pos[1], sample.pos[2])
       .addScaledVector(this.tmpRight, this.physics.lateral);
 
-    const basis = basisFromSample(sample);
+    const basis = this.fillBasisFromSample(sample, this.tmpBasisMat);
     this.tmpQuat.setFromRotationMatrix(basis);
 
     // Apply heading offset + arcade drift yaw around track UP axis
@@ -820,7 +867,9 @@ export class InitialKSceneController {
         this.policeRig.root.position
           .set(pSample.pos[0], pSample.pos[1], pSample.pos[2])
           .addScaledVector(pRight, effectivePoliceLat);
-        this.policeRig.root.quaternion.setFromRotationMatrix(basisFromSample(pSample));
+        this.policeRig.root.quaternion.setFromRotationMatrix(
+          this.fillBasisFromSample(pSample, this.tmpBasisMat)
+        );
         updateCarVisuals(this.policeRig, {
           wheelSteerAngle: 0,
           wheelSpinAngle: this.physics.wheelSpinAngle,

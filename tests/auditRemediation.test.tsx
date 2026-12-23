@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BrollPlayer } from '../src/components/BrollPlayer';
 import { ChapterVisualGuide } from '../src/components/ChapterVisualGuide';
 import { KiraEpalGame } from '../src/components/game/arcade/KiraEpalGame';
@@ -11,6 +11,7 @@ import { SpeakButton } from '../src/components/SpeakButton';
 import { AppProvider } from '../src/context/AppContext';
 import { ARCADE_GAMES, getArcadeGameById } from '../src/data/arcadeCatalog';
 import { getChapterById } from '../src/data/curriculum';
+import { loadYearChapters } from '../src/data/curriculumMeta';
 import { DIAGNOSTIC_BANK, getNextDiagnosticItem } from '../src/data/diagnosticEngine';
 import { FORMULAS } from '../src/data/formulas';
 import { STRAND_MEDIA } from '../src/data/mediaAssets';
@@ -43,6 +44,10 @@ import { formatMathForSpeech } from '../src/utils/tts';
 
 const wrapApp = (child: ReturnType<typeof createElement>) =>
   createElement(AppProvider, null, child);
+
+beforeAll(async () => {
+  await loadYearChapters(1);
+});
 
 afterEach(() => {
   cleanup();
@@ -455,9 +460,12 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
     expect(video.hasAttribute('autoplay')).toBe(false);
   });
 
-  it('keeps ChapterPage notes incomplete after only 1 recall question and completes after all 2-3', () => {
+  it('keeps ChapterPage notes incomplete after only 1 recall question and completes after all 2-3', async () => {
     const ch = getChapterById('y1-c3')!;
     render(wrapApp(createElement(ChapterPage, { chapterId: 'y1-c3' })));
+    await waitFor(() =>
+      expect(screen.queryByText(/Memuatkan makmal interaktif|Loading interactive lab/i)).toBeNull()
+    );
     fireEvent.click(screen.getByRole('button', { name: /Semak Faham & Selesai Nota/i }));
 
     const totalRecall = Math.min(3, Math.max(2, ch.quiz.length));

@@ -1,4 +1,4 @@
-import { CHAPTERS_BY_YEAR } from '../../data/curriculum';
+import { CHAPTER_SUMMARIES_BY_YEAR } from '../../data/curriculumMeta';
 import type { BilingualText, StudentProgress, UasaResultRecord, YearLevel } from '../../types/math';
 
 export const CHAPTER_QUIZ_PASS_RATIO = 0.6;
@@ -27,7 +27,7 @@ export interface RewardGateStatus {
 }
 
 export function evaluateRewardGate(progress: StudentProgress, year: YearLevel): RewardGateStatus {
-  const yearChapters = CHAPTERS_BY_YEAR[year] ?? [];
+  const yearChapters = CHAPTER_SUMMARIES_BY_YEAR[year] ?? [];
   const chapters: ChapterExamCheck[] = yearChapters.map((ch) => {
     const rec = progress.quizScores?.[ch.id];
     const attempted = Boolean(rec && rec.attempts > 0 && rec.totalQuestions > 0);

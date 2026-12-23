@@ -1,154 +1,66 @@
-import type { BilingualText, LabId, Lang, StrandId, YearLevel } from '../../types/math';
-import { ClockDurationLab } from './ClockDurationLab';
-import { CoordinatesRatioLab } from './CoordinatesRatioLab';
-import { DataProbabilityLab } from './DataProbabilityLab';
-import { FractionLab } from './FractionLab';
-import { GeometryLab } from './GeometryLab';
-import { MeasurementLab } from './MeasurementLab';
-import { PlaceValueLab } from './PlaceValueLab';
-import { RinggitLab } from './RinggitLab';
+import { Loader2 } from 'lucide-react';
+import { type ComponentType, lazy, type LazyExoticComponent, Suspense } from 'react';
+import type { LabId, Lang } from '../../types/math';
+import { LAB_LIST, LAB_META, type LabMeta, type LabProps } from './labMeta';
 
-export {
-  PlaceValueLab,
-  FractionLab,
-  RinggitLab,
-  ClockDurationLab,
-  MeasurementLab,
-  GeometryLab,
-  CoordinatesRatioLab,
-  DataProbabilityLab,
+export { LAB_LIST, LAB_META, type LabMeta, type LabProps };
+
+type LabModule = { default: ComponentType<LabProps> };
+
+const LAB_LOADERS: Record<LabId, () => Promise<LabModule>> = {
+  'place-value': () =>
+    import('./PlaceValueLab').then((m) => ({ default: m.PlaceValueLab })),
+  fractions: () =>
+    import('./FractionLab').then((m) => ({ default: m.FractionLab })),
+  ringgit: () =>
+    import('./RinggitLab').then((m) => ({ default: m.RinggitLab })),
+  clock: () =>
+    import('./ClockDurationLab').then((m) => ({ default: m.ClockDurationLab })),
+  measurement: () =>
+    import('./MeasurementLab').then((m) => ({ default: m.MeasurementLab })),
+  geometry: () =>
+    import('./GeometryLab').then((m) => ({ default: m.GeometryLab })),
+  'coordinates-ratio': () =>
+    import('./CoordinatesRatioLab').then((m) => ({ default: m.CoordinatesRatioLab })),
+  'data-probability': () =>
+    import('./DataProbabilityLab').then((m) => ({ default: m.DataProbabilityLab })),
 };
 
-export interface LabProps {
-  lang: Lang;
-  initialPreset?: number;
+const labPromiseCache = new Map<LabId, Promise<LabModule>>();
+
+function loadLab(labId: LabId): Promise<LabModule> {
+  const cached = labPromiseCache.get(labId);
+  if (cached) return cached;
+  const promise = LAB_LOADERS[labId]().catch((err) => {
+    labPromiseCache.delete(labId);
+    throw err;
+  });
+  labPromiseCache.set(labId, promise);
+  return promise;
 }
 
-export interface LabMeta {
-  id: LabId;
-  strandId: StrandId;
-  years: YearLevel[];
-  title: BilingualText;
-  subtitle: BilingualText;
-  badge: BilingualText;
-}
-
-export const LAB_META: Record<LabId, LabMeta> = {
-  'place-value': {
-    id: 'place-value',
-    strandId: 'numbers',
-    years: [1, 2, 3, 4, 5, 6],
-    title: {
-      bm: 'Makmal Nilai Tempat & Blok Asas-10',
-      en: 'Place Value & Base-10 Blocks Lab',
-    },
-    subtitle: {
-      bm: 'Teroka blok asas-10, carta nilai tempat sehingga puluh ribu dan cerakinan nombor.',
-      en: 'Explore base-10 blocks, place-value charts up to ten thousands, and expanded forms.',
-    },
-    badge: { bm: 'Nombor', en: 'Numbers' },
-  },
-  fractions: {
-    id: 'fractions',
-    strandId: 'fractions',
-    years: [1, 2, 3, 4, 5, 6],
-    title: {
-      bm: 'Makmal Pecahan, Perpuluhan & Grid Luas',
-      en: 'Fractions, Decimals & Area-Grid Lab',
-    },
-    subtitle: {
-      bm: 'Bandingkan bar & pai pecahan, tambah penyebut tak sama, dan darab pecahan dengan grid luas.',
-      en: 'Compare fraction bars & pies, add unlike denominators, and multiply fractions with area grids.',
-    },
-    badge: { bm: 'Pecahan & %', en: 'Fractions & %' },
-  },
-  ringgit: {
-    id: 'ringgit',
-    strandId: 'money',
-    years: [1, 2, 3, 4, 5, 6],
-    title: {
-      bm: 'Makmal Wang Malaysia (RM & Sen)',
-      en: 'Malaysian Ringgit (RM & Sen) Lab',
-    },
-    subtitle: {
-      bm: 'Susun wang kertas RM1–RM100 & syiling sen, kira baki wang, diskaun serta untung.',
-      en: 'Combine RM1–RM100 banknotes & sen coins, compute change, discounts, and profit.',
-    },
-    badge: { bm: 'Wang RM', en: 'Money' },
-  },
-  clock: {
-    id: 'clock',
-    strandId: 'time',
-    years: [1, 2, 3, 4, 5, 6],
-    title: {
-      bm: 'Makmal Jam Analog, 24-Jam & Tempoh Masa',
-      en: 'Analog, 24-Hour Clock & Duration Lab',
-    },
-    subtitle: {
-      bm: 'Seret jarum jam, tukar sistem 12-jam kepada 24-jam, dan kira tempoh pada garis masa.',
-      en: 'Drag clock hands, convert 12-hour to 24-hour time, and compute elapsed duration timelines.',
-    },
-    badge: { bm: 'Masa', en: 'Time' },
-  },
-  measurement: {
-    id: 'measurement',
-    strandId: 'measurement',
-    years: [1, 2, 3, 4, 5, 6],
-    title: {
-      bm: 'Makmal Penukaran Unit Sukatan',
-      en: 'Metric Unit Conversion Ladder Lab',
-    },
-    subtitle: {
-      bm: 'Tangga penukaran km↔m↔cm↔mm, kg↔g, ℓ↔mℓ dengan pembaris, penimbang dan bikar visual.',
-      en: 'Conversion ladder for km↔m↔cm↔mm, kg↔g, ℓ↔mℓ with visual ruler, scale, and beaker.',
-    },
-    badge: { bm: 'Sukatan', en: 'Measurement' },
-  },
-  geometry: {
-    id: 'geometry',
-    strandId: 'geometry',
-    years: [1, 2, 3, 4, 5, 6],
-    title: {
-      bm: 'Makmal Geometri 2D, 3D, Bulatan & Sudut',
-      en: '2D Polygons, Circles & 3D Geometry Lab',
-    },
-    subtitle: {
-      bm: 'Ukur perimeter, luas, sudut pedalaman poligon sekata, lilitan bulatan dan bentangan 3D.',
-      en: 'Measure perimeter, area, regular polygon angles, circle circumference, and 3D solid nets.',
-    },
-    badge: { bm: 'Ruang', en: 'Geometry' },
-  },
-  'coordinates-ratio': {
-    id: 'coordinates-ratio',
-    strandId: 'coordinates',
-    years: [3, 4, 5, 6],
-    title: {
-      bm: 'Makmal Satah Cartes & Model Nisbah',
-      en: 'First-Quadrant Cartesian Plane & Ratio Lab',
-    },
-    subtitle: {
-      bm: 'Plot titik (x, y), ukur jarak mengufuk/mencancang dan uji nisbah setara A : B.',
-      en: 'Plot (x, y) coordinates, measure horizontal/vertical distance, and scale A : B ratios.',
-    },
-    badge: { bm: 'Koordinat & Nisbah', en: 'Coords & Ratio' },
-  },
-  'data-probability': {
-    id: 'data-probability',
-    strandId: 'data',
-    years: [1, 2, 3, 4, 5, 6],
-    title: {
-      bm: 'Makmal Pengurusan Data, Statistik & Kebolehjadian',
-      en: 'Data Handling, Statistics & Probability Lab',
-    },
-    subtitle: {
-      bm: 'Bina piktograf, carta palang & carta pai, kira min/mod/median/julat dan uji beg guli.',
-      en: 'Build pictographs, bar & pie charts, compute mean/mode/median/range, and test probability.',
-    },
-    badge: { bm: 'Data', en: 'Data' },
-  },
+const LAZY_LABS: Record<LabId, LazyExoticComponent<ComponentType<LabProps>>> = {
+  'place-value': lazy(() => loadLab('place-value')),
+  fractions: lazy(() => loadLab('fractions')),
+  ringgit: lazy(() => loadLab('ringgit')),
+  clock: lazy(() => loadLab('clock')),
+  measurement: lazy(() => loadLab('measurement')),
+  geometry: lazy(() => loadLab('geometry')),
+  'coordinates-ratio': lazy(() => loadLab('coordinates-ratio')),
+  'data-probability': lazy(() => loadLab('data-probability')),
 };
 
-export const LAB_LIST: LabMeta[] = Object.values(LAB_META);
+function shouldSkipPrefetch(): boolean {
+  if (typeof navigator === 'undefined') return true;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return Boolean(conn?.saveData);
+}
+
+export function prefetchLab(labId: LabId): void {
+  if (shouldSkipPrefetch()) return;
+  if (!Object.prototype.hasOwnProperty.call(LAB_LOADERS, labId)) return;
+  void loadLab(labId).catch(() => {});
+}
 
 export interface InteractiveLabHostProps {
   labId: LabId;
@@ -163,40 +75,39 @@ export function InteractiveLabHost({
   initialPreset,
   className = '',
 }: InteractiveLabHostProps) {
-  const renderLab = () => {
-    switch (labId) {
-      case 'place-value':
-        return <PlaceValueLab lang={lang} initialPreset={initialPreset} />;
-      case 'fractions':
-        return <FractionLab lang={lang} initialPreset={initialPreset} />;
-      case 'ringgit':
-        return <RinggitLab lang={lang} initialPreset={initialPreset} />;
-      case 'clock':
-        return <ClockDurationLab lang={lang} initialPreset={initialPreset} />;
-      case 'measurement':
-        return <MeasurementLab lang={lang} initialPreset={initialPreset} />;
-      case 'geometry':
-        return <GeometryLab lang={lang} initialPreset={initialPreset} />;
-      case 'coordinates-ratio':
-        return <CoordinatesRatioLab lang={lang} initialPreset={initialPreset} />;
-      case 'data-probability':
-        return <DataProbabilityLab lang={lang} initialPreset={initialPreset} />;
-    }
-  };
+  const safeLabId: LabId = Object.prototype.hasOwnProperty.call(LAZY_LABS, labId)
+    ? labId
+    : 'place-value';
+  const LazyLab = LAZY_LABS[safeLabId];
 
-  return <div className={`w-full min-w-0 ${className}`}>{renderLab()}</div>;
+  return (
+    <div className={`w-full min-w-0 ${className}`}>
+      <Suspense
+        fallback={
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center"
+          >
+            <Loader2
+              aria-hidden="true"
+              className="h-7 w-7 animate-spin text-[var(--brand-primary)]"
+            />
+            <span className="text-sm font-bold text-[var(--text-secondary)]">
+              {lang === 'bm' ? 'Memuatkan makmal interaktif…' : 'Loading interactive lab…'}
+            </span>
+          </div>
+        }
+      >
+        <LazyLab lang={lang} initialPreset={initialPreset} />
+      </Suspense>
+    </div>
+  );
 }
 
 export const LabRegistry = {
   LAB_META,
   LAB_LIST,
   InteractiveLabHost,
-  PlaceValueLab,
-  FractionLab,
-  RinggitLab,
-  ClockDurationLab,
-  MeasurementLab,
-  GeometryLab,
-  CoordinatesRatioLab,
-  DataProbabilityLab,
+  prefetchLab,
 };

@@ -15,19 +15,23 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
-import { PlacementModal } from '../components/game/PlacementModal';
-import { LAB_LIST } from '../components/labs/LabRegistry';
+import { LAB_LIST } from '../components/labs/labMeta';
+import { prefetchLab } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES } from '../data/arcadeCatalog';
-import { CHAPTERS_BY_YEAR, KSSR_STRANDS } from '../data/curriculum';
+import { CHAPTER_SUMMARIES_BY_YEAR, KSSR_STRANDS, prefetchYearChapters } from '../data/curriculumMeta';
 import { HERO_MEDIA, STRAND_MEDIA } from '../data/mediaAssets';
-import { getWorldById } from '../data/questWorlds';
 import { evaluateRewardGate } from '../games/initialKGenting/rewardGate';
 import { pickText } from '../i18n/ui';
 import type { StrandId, WorldId, YearLevel } from '../types/math';
 import { getNextRecommendedAction } from '../utils/masteryEngine';
+import { prefetchRoute } from '../utils/routePrefetch';
+
+const PlacementModal = lazy(() =>
+  import('../components/game/PlacementModal').then((m) => ({ default: m.PlacementModal }))
+);
 
 const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
 
@@ -87,6 +91,7 @@ function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
               src={bundle.posterPath}
               alt={pickText(bundle.alt, lang)}
               loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-start">
@@ -115,6 +120,14 @@ function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
         {strandMeta && (
           <a
             href={`#/labs/${strandMeta.labId}`}
+            onPointerEnter={() => {
+              prefetchRoute(`#/labs/${strandMeta.labId}`);
+              prefetchLab(strandMeta.labId);
+            }}
+            onFocus={() => {
+              prefetchRoute(`#/labs/${strandMeta.labId}`);
+              prefetchLab(strandMeta.labId);
+            }}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-strong)] hover:underline"
           >
             {t.home.openLab}
@@ -141,7 +154,7 @@ export function HomePage() {
   const isBm = lang === 'bm';
   const [diagnosticOpen, setDiagnosticOpen] = useState(false);
 
-  const yearChapters = CHAPTERS_BY_YEAR[selectedYear] ?? [];
+  const yearChapters = CHAPTER_SUMMARIES_BY_YEAR[selectedYear] ?? [];
   const completedCount = yearChapters.filter((ch) =>
     progress.completedNotes.includes(ch.id)
   ).length;
@@ -157,12 +170,18 @@ export function HomePage() {
 
   const handleStartWorld = (worldId: WorldId) => {
     setDiagnosticOpen(false);
-    const firstStage = getWorldById(worldId).stages[0];
-    if (firstStage) {
-      window.location.hash = `#/quest/${firstStage.id}`;
-    } else {
-      window.location.hash = '#/quest';
-    }
+    void import('../data/questWorlds')
+      .then(({ getWorldById }) => {
+        const firstStage = getWorldById(worldId).stages[0];
+        if (firstStage) {
+          window.location.hash = `#/quest/${firstStage.id}`;
+        } else {
+          window.location.hash = '#/quest';
+        }
+      })
+      .catch(() => {
+        window.location.hash = '#/quest';
+      });
   };
 
   return (
@@ -172,6 +191,8 @@ export function HomePage() {
         <img
           src={HERO_MEDIA.imagePath}
           alt={pickText(HERO_MEDIA.alt, lang)}
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div
@@ -202,6 +223,8 @@ export function HomePage() {
               {nextAction.kind === 'diagnostic' ? (
                 <a
                   href="#/quest/mission"
+                  onPointerEnter={() => prefetchRoute('#/quest/mission')}
+                  onFocus={() => prefetchRoute('#/quest/mission')}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
                 >
                   <Sparkles className="h-4 w-4 shrink-0" />
@@ -212,6 +235,8 @@ export function HomePage() {
               ) : (
                 <a
                   href={nextActionHref}
+                  onPointerEnter={() => prefetchRoute(nextActionHref)}
+                  onFocus={() => prefetchRoute(nextActionHref)}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
                 >
                   <Sparkles className="h-4 w-4 shrink-0" />
@@ -303,6 +328,8 @@ export function HomePage() {
                 <button
                   key={yr}
                   type="button"
+                  onPointerEnter={() => prefetchYearChapters(yr)}
+                  onFocus={() => prefetchYearChapters(yr)}
                   onClick={() => completeOnboarding(yr)}
                   className="flex min-h-[52px] flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-extrabold text-[var(--text-primary)] shadow-sm hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
                 >
@@ -383,6 +410,8 @@ export function HomePage() {
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             <a
               href="#/quest"
+              onPointerEnter={() => prefetchRoute('#/quest')}
+              onFocus={() => prefetchRoute('#/quest')}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
             >
               {t.home.questBannerCta}
@@ -390,12 +419,16 @@ export function HomePage() {
             </a>
             <a
               href="#/quest/mastery-games"
+              onPointerEnter={() => prefetchRoute('#/quest/mastery-games')}
+              onFocus={() => prefetchRoute('#/quest/mastery-games')}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold text-[var(--brand-strong)] hover:bg-[var(--bg-canvas)] transition-colors"
             >
               {isBm ? '42 Permainan' : '42 Mastery Games'}
             </a>
             <a
               href="#/quest/arcade"
+              onPointerEnter={() => prefetchRoute('#/quest/arcade')}
+              onFocus={() => prefetchRoute('#/quest/arcade')}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
             >
               {t.arcade.spotlightCta}
@@ -438,6 +471,8 @@ export function HomePage() {
             <div className="mt-4">
               <a
                 href="#/hadiah"
+                onPointerEnter={() => prefetchRoute('#/hadiah')}
+                onFocus={() => prefetchRoute('#/hadiah')}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-5 py-3 text-sm font-black italic text-slate-950 transition-transform hover:bg-yellow-300 active:scale-95 sm:w-auto"
               >
                 {rewardGate.unlocked ? (
@@ -497,6 +532,8 @@ export function HomePage() {
             <div className="mt-4">
               <a
                 href="#/hadiah-kafe"
+                onPointerEnter={() => prefetchRoute('#/hadiah-kafe')}
+                onFocus={() => prefetchRoute('#/hadiah-kafe')}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F6E58] px-5 py-3 text-sm font-black text-white transition-transform hover:bg-[#175544] active:scale-95 sm:w-auto"
               >
                 {rewardGate.unlocked ? (
@@ -554,6 +591,8 @@ export function HomePage() {
                 type="button"
                 role="tab"
                 aria-selected={active}
+                onPointerEnter={() => prefetchYearChapters(yr)}
+                onFocus={() => prefetchYearChapters(yr)}
                 onClick={() => setSelectedYear(yr)}
                 className={`min-h-[44px] rounded-xl border px-4 py-2 text-sm font-bold transition-colors tabular-nums ${
                   active
@@ -585,6 +624,8 @@ export function HomePage() {
                 <button
                   key={yr}
                   type="button"
+                  onPointerEnter={() => prefetchYearChapters(yr)}
+                  onFocus={() => prefetchYearChapters(yr)}
                   onClick={() => setSelectedYear(yr)}
                   className="flex min-h-[48px] min-w-0 flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
                 >
@@ -609,6 +650,8 @@ export function HomePage() {
                 <a
                   key={ch.id}
                   href={`#/chapter/${ch.id}`}
+                  onPointerEnter={() => prefetchRoute(`#/chapter/${ch.id}`)}
+                  onFocus={() => prefetchRoute(`#/chapter/${ch.id}`)}
                   className="group flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-[border-color,box-shadow] hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
                 >
                   <div className="space-y-2.5">
@@ -673,6 +716,14 @@ export function HomePage() {
             <a
               key={lab.id}
               href={`#/labs/${lab.id}`}
+              onPointerEnter={() => {
+                prefetchRoute(`#/labs/${lab.id}`);
+                prefetchLab(lab.id);
+              }}
+              onFocus={() => {
+                prefetchRoute(`#/labs/${lab.id}`);
+                prefetchLab(lab.id);
+              }}
               className="group flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-[border-color,box-shadow] hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
             >
               <div>
@@ -717,10 +768,12 @@ export function HomePage() {
       </section>
 
       {diagnosticOpen && (
-        <PlacementModal
-          onClose={() => setDiagnosticOpen(false)}
-          onStartWorld={handleStartWorld}
-        />
+        <Suspense fallback={null}>
+          <PlacementModal
+            onClose={() => setDiagnosticOpen(false)}
+            onStartWorld={handleStartWorld}
+          />
+        </Suspense>
       )}
     </div>
   );

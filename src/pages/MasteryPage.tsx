@@ -23,7 +23,12 @@ import {
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES } from '../data/arcadeCatalog';
-import { ALL_CHAPTERS, CHAPTERS_BY_YEAR, KSSR_STRANDS } from '../data/curriculum';
+import {
+  CHAPTER_SUMMARIES,
+  CHAPTER_SUMMARIES_BY_YEAR,
+  KSSR_STRANDS,
+  TOTAL_FLASHCARDS,
+} from '../data/curriculumMeta';
 import { ALL_QUEST_STAGES, QUEST_WORLDS } from '../data/questWorlds';
 import { getSkillsForYear, SKILL_GRAPH } from '../data/skillGraph';
 import { pickText } from '../i18n/ui';
@@ -104,8 +109,8 @@ export function MasteryPage() {
     'M-C': isBm ? 'Aplikasi' : 'Application',
   };
 
-  const totalChapters = ALL_CHAPTERS.length;
-  const totalFlashcards = ALL_CHAPTERS.reduce((sum, ch) => sum + ch.flashcards.length, 0);
+  const totalChapters = CHAPTER_SUMMARIES.length;
+  const totalFlashcards = TOTAL_FLASHCARDS;
   const currentTpInfo = t.pbd[pbdSummary.tp];
   const questStars = Object.values(progress.quest.stageStars).reduce((sum, s) => sum + s, 0);
   const questCleared = Object.keys(progress.quest.stageStars).length;
@@ -979,7 +984,7 @@ export function MasteryPage() {
           </h2>
           <div className="space-y-3.5">
             {YEARS.map((yr) => {
-              const chs = CHAPTERS_BY_YEAR[yr] ?? [];
+              const chs = CHAPTER_SUMMARIES_BY_YEAR[yr] ?? [];
               const ids = chs.map((c) => c.id);
               const done = chs.filter((c) => progress.completedNotes.includes(c.id)).length;
               const pct = Math.round((done / Math.max(1, chs.length)) * 100);
@@ -1013,7 +1018,7 @@ export function MasteryPage() {
           </h2>
           <div className="space-y-3.5">
             {KSSR_STRANDS.map((st) => {
-              const chs = ALL_CHAPTERS.filter((c) => c.strandId === st.id);
+              const chs = CHAPTER_SUMMARIES.filter((c) => c.strandId === st.id);
               const ids = chs.map((c) => c.id);
               const done = chs.filter((c) => progress.completedNotes.includes(c.id)).length;
               const pct = Math.round((done / Math.max(1, chs.length)) * 100);

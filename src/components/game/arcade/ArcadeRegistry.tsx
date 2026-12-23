@@ -1,8 +1,11 @@
-import { Loader2 } from 'lucide-react';
+import { Loader2, RotateCcw } from 'lucide-react';
 import {
+  Component,
   type ComponentType,
+  type ErrorInfo,
   lazy,
   type LazyExoticComponent,
+  type ReactNode,
   Suspense,
   useCallback,
   useEffect,
@@ -37,50 +40,120 @@ export interface ArcadeGameComponentProps {
   }) => void;
 }
 
+type ArcadeGameModule = { default: ComponentType<ArcadeGameComponentProps> };
+
+const ARCADE_GAME_LOADERS: Record<ArcadeGameId, () => Promise<ArcadeGameModule>> = {
+  'kira-epal': () =>
+    import('./KiraEpalGame').then((m) => ({ default: m.KiraEpalGame })),
+  'bayangan-corak': () =>
+    import('./BayanganCorakGame').then((m) => ({ default: m.BayanganCorakGame })),
+  'memori-math': () =>
+    import('./MemoriMathGame').then((m) => ({ default: m.MemoriMathGame })),
+  'labirin-nombor': () =>
+    import('./LabirinNomborGame').then((m) => ({ default: m.LabirinNomborGame })),
+  congkak: () =>
+    import('./CongkakGame').then((m) => ({ default: m.CongkakGame })),
+  'batu-seremban': () =>
+    import('./BatuSerembanGame').then((m) => ({ default: m.BatuSerembanGame })),
+  'sudoku-mini': () =>
+    import('./SudokuMiniGame').then((m) => ({ default: m.SudokuMiniGame })),
+  'kilat-sifir': () =>
+    import('./KilatSifirGame').then((m) => ({ default: m.KilatSifirGame })),
+  'arena-ox': () =>
+    import('./ArenaOxGame').then((m) => ({ default: m.ArenaOxGame })),
+  'kira-cerdas-phaser': () =>
+    import('./KiraCerdasPhaserGame').then((m) => ({ default: m.KiraCerdasPhaserGame })),
+  'super-kira-bros': () =>
+    import('./SuperKiraBrosGame').then((m) => ({ default: m.SuperKiraBrosGame })),
+  'initial-k-genting': () =>
+    import('./InitialKGentingGame').then((m) => ({ default: m.InitialKGentingGame })),
+  'kafe-kucing-kira': () =>
+    import('./KafeKucingKiraGame').then((m) => ({ default: m.KafeKucingKiraGame })),
+};
+
+const arcadePromiseCache = new Map<ArcadeGameId, Promise<ArcadeGameModule>>();
+
+function loadArcadeGame(gameId: ArcadeGameId): Promise<ArcadeGameModule> {
+  const cached = arcadePromiseCache.get(gameId);
+  if (cached) return cached;
+  const promise = ARCADE_GAME_LOADERS[gameId]().catch((err) => {
+    arcadePromiseCache.delete(gameId);
+    throw err;
+  });
+  arcadePromiseCache.set(gameId, promise);
+  return promise;
+}
+
 const LAZY_ARCADE_GAMES: Record<
   ArcadeGameId,
   LazyExoticComponent<ComponentType<ArcadeGameComponentProps>>
 > = {
-  'kira-epal': lazy(() =>
-    import('./KiraEpalGame').then((m) => ({ default: m.KiraEpalGame }))
-  ),
-  'bayangan-corak': lazy(() =>
-    import('./BayanganCorakGame').then((m) => ({ default: m.BayanganCorakGame }))
-  ),
-  'memori-math': lazy(() =>
-    import('./MemoriMathGame').then((m) => ({ default: m.MemoriMathGame }))
-  ),
-  'labirin-nombor': lazy(() =>
-    import('./LabirinNomborGame').then((m) => ({ default: m.LabirinNomborGame }))
-  ),
-  congkak: lazy(() =>
-    import('./CongkakGame').then((m) => ({ default: m.CongkakGame }))
-  ),
-  'batu-seremban': lazy(() =>
-    import('./BatuSerembanGame').then((m) => ({ default: m.BatuSerembanGame }))
-  ),
-  'sudoku-mini': lazy(() =>
-    import('./SudokuMiniGame').then((m) => ({ default: m.SudokuMiniGame }))
-  ),
-  'kilat-sifir': lazy(() =>
-    import('./KilatSifirGame').then((m) => ({ default: m.KilatSifirGame }))
-  ),
-  'arena-ox': lazy(() =>
-    import('./ArenaOxGame').then((m) => ({ default: m.ArenaOxGame }))
-  ),
-  'kira-cerdas-phaser': lazy(() =>
-    import('./KiraCerdasPhaserGame').then((m) => ({ default: m.KiraCerdasPhaserGame }))
-  ),
-  'super-kira-bros': lazy(() =>
-    import('./SuperKiraBrosGame').then((m) => ({ default: m.SuperKiraBrosGame }))
-  ),
-  'initial-k-genting': lazy(() =>
-    import('./InitialKGentingGame').then((m) => ({ default: m.InitialKGentingGame }))
-  ),
-  'kafe-kucing-kira': lazy(() =>
-    import('./KafeKucingKiraGame').then((m) => ({ default: m.KafeKucingKiraGame }))
-  ),
+  'kira-epal': lazy(() => loadArcadeGame('kira-epal')),
+  'bayangan-corak': lazy(() => loadArcadeGame('bayangan-corak')),
+  'memori-math': lazy(() => loadArcadeGame('memori-math')),
+  'labirin-nombor': lazy(() => loadArcadeGame('labirin-nombor')),
+  congkak: lazy(() => loadArcadeGame('congkak')),
+  'batu-seremban': lazy(() => loadArcadeGame('batu-seremban')),
+  'sudoku-mini': lazy(() => loadArcadeGame('sudoku-mini')),
+  'kilat-sifir': lazy(() => loadArcadeGame('kilat-sifir')),
+  'arena-ox': lazy(() => loadArcadeGame('arena-ox')),
+  'kira-cerdas-phaser': lazy(() => loadArcadeGame('kira-cerdas-phaser')),
+  'super-kira-bros': lazy(() => loadArcadeGame('super-kira-bros')),
+  'initial-k-genting': lazy(() => loadArcadeGame('initial-k-genting')),
+  'kafe-kucing-kira': lazy(() => loadArcadeGame('kafe-kucing-kira')),
 };
+
+function shouldSkipPrefetch(): boolean {
+  if (typeof navigator === 'undefined') return true;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return Boolean(conn?.saveData);
+}
+
+export function prefetchArcadeGame(gameId: ArcadeGameId): void {
+  if (shouldSkipPrefetch()) return;
+  if (!Object.prototype.hasOwnProperty.call(ARCADE_GAME_LOADERS, gameId)) return;
+  void loadArcadeGame(gameId).catch(() => {});
+}
+
+class ArcadeChunkErrorBoundary extends Component<
+  { children: ReactNode; lang: Lang },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo): void {
+    // Error UI handled in render.
+  }
+
+  render() {
+    if (this.state.hasError) {
+      const isBm = this.props.lang === 'bm';
+      return (
+        <div
+          role="alert"
+          className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 text-center"
+        >
+          <p className="text-sm font-bold text-[var(--text-primary)]">
+            {isBm ? 'Gagal memuatkan permainan.' : 'Failed to load game.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+          >
+            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+            <span>{isBm ? 'Muat semula / Reload' : 'Reload / Muat semula'}</span>
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
   const { lang, t, progress, recordArcadeResult, recordSkillAttempt, clearActiveSession } = useApp();
@@ -183,34 +256,36 @@ export function ArcadeGameRunner({ gameId }: { gameId: ArcadeGameId }) {
       onReplay={handleReplay}
       immersive={game.id === 'initial-k-genting' || game.id === 'kafe-kucing-kira'}
     >
-      <Suspense
-        fallback={
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 text-center"
-          >
-            <Loader2
-              aria-hidden="true"
-              className="h-7 w-7 animate-spin text-[var(--brand-primary)]"
-            />
-            <span className="text-sm font-bold text-[var(--text-secondary)]">
-              {t.arcade.loadingGame}
-            </span>
-          </div>
-        }
-      >
-        <LazyGame
-          key={runKey}
-          difficulty={difficulty}
-          seed={seed}
-          soundEnabled={progress.quest.soundEnabled}
-          avatarId={progress.quest.avatarId}
-          lang={lang}
-          onScoreChange={handleScoreChange}
-          onComplete={handleComplete}
-        />
-      </Suspense>
+      <ArcadeChunkErrorBoundary key={game.id} lang={lang}>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 text-center"
+            >
+              <Loader2
+                aria-hidden="true"
+                className="h-7 w-7 animate-spin text-[var(--brand-primary)]"
+              />
+              <span className="text-sm font-bold text-[var(--text-secondary)]">
+                {t.arcade.loadingGame}
+              </span>
+            </div>
+          }
+        >
+          <LazyGame
+            key={runKey}
+            difficulty={difficulty}
+            seed={seed}
+            soundEnabled={progress.quest.soundEnabled}
+            avatarId={progress.quest.avatarId}
+            lang={lang}
+            onScoreChange={handleScoreChange}
+            onComplete={handleComplete}
+          />
+        </Suspense>
+      </ArcadeChunkErrorBoundary>
     </ArcadeGameShell>
   );
 }

@@ -1,21 +1,101 @@
-import { useEffect, useState } from 'react';
+import { Loader2, RotateCcw } from 'lucide-react';
+import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { Footer } from './components/layout/Footer';
 import { Navbar } from './components/layout/Navbar';
 import { AppProvider, useApp } from './context/AppContext';
-import { AboutPage } from './pages/AboutPage';
-import { ChapterPage } from './pages/ChapterPage';
-import { CurriculumPage } from './pages/CurriculumPage';
 import { HomePage } from './pages/HomePage';
-import { LabsPage } from './pages/LabsPage';
-import { MasteryPage } from './pages/MasteryPage';
-import { QuestPage } from './pages/QuestPage';
-import { UasaPage } from './pages/UasaPage';
-import { VaultPage } from './pages/VaultPage';
+import {
+  loadAboutPage,
+  loadChapterPage,
+  loadCurriculumPage,
+  loadLabsPage,
+  loadMasteryPage,
+  loadQuestPage,
+  loadUasaPage,
+  loadVaultPage,
+  scheduleIdlePrefetch,
+} from './utils/routePrefetch';
+
+const AboutPage = lazy(loadAboutPage);
+const ChapterPage = lazy(loadChapterPage);
+const CurriculumPage = lazy(loadCurriculumPage);
+const LabsPage = lazy(loadLabsPage);
+const MasteryPage = lazy(loadMasteryPage);
+const QuestPage = lazy(loadQuestPage);
+const UasaPage = lazy(loadUasaPage);
+const VaultPage = lazy(loadVaultPage);
 
 function getNormalizedHash(): string {
   if (typeof window === 'undefined') return '#/';
   const raw = window.location.hash || '#/';
   return raw.startsWith('#') ? raw : `#${raw}`;
+}
+
+interface ChunkErrorBoundaryState {
+  hasError: boolean;
+}
+
+class ChunkErrorBoundary extends Component<
+  { children: ReactNode; lang: 'bm' | 'en' },
+  ChunkErrorBoundaryState
+> {
+  state: ChunkErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ChunkErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo): void {
+    // Error UI handled in render.
+  }
+
+  render() {
+    if (this.state.hasError) {
+      const isBm = this.props.lang === 'bm';
+      return (
+        <div
+          role="alert"
+          className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center gap-4 px-4 py-12 text-center"
+        >
+          <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+            {isBm ? 'Gagal memuatkan halaman' : 'Failed to load page'}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {isBm
+              ? 'Sambungan mungkin terputus atau versi baharu tersedia. Sila muat semula halaman.'
+              : 'The connection may have dropped or a new version is available. Please reload.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+          >
+            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+            <span>{isBm ? 'Muat semula / Reload' : 'Reload / Muat semula'}</span>
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function RouteLoadingFallback({ lang }: { lang: 'bm' | 'en' }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 py-12 text-center"
+    >
+      <Loader2
+        aria-hidden="true"
+        className="h-8 w-8 animate-spin text-[var(--brand-primary)]"
+      />
+      <span className="text-sm font-bold text-[var(--text-secondary)]">
+        {lang === 'bm' ? 'Memuatkan halaman…' : 'Loading page…'}
+      </span>
+    </div>
+  );
 }
 
 function AppShell() {
@@ -29,6 +109,10 @@ function AppShell() {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    scheduleIdlePrefetch();
   }, []);
 
   useEffect(() => {
@@ -113,7 +197,11 @@ function AppShell() {
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Navbar currentHash={hash} />
       <main id="main-content" className="flex-1 min-w-0">
-        {renderPage()}
+        <ChunkErrorBoundary key={routePath} lang={lang}>
+          <Suspense fallback={<RouteLoadingFallback lang={lang} />}>
+            {renderPage()}
+          </Suspense>
+        </ChunkErrorBoundary>
       </main>
       <Footer />
     </div>
