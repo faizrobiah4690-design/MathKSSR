@@ -22,6 +22,7 @@ import { BrollPlayer } from '../components/BrollPlayer';
 import { ChapterVisualGuide, TipVisualBadge } from '../components/ChapterVisualGuide';
 import { GameVisualBoard } from '../components/game/GameVisualBoard';
 import { LazimTable, MathExpr } from '../components/MathExpr';
+import { NoteInfographic } from '../components/NoteInfographic';
 import { SpeakButton } from '../components/SpeakButton';
 import { YouTubeLessonPlayer } from '../components/YouTubeLessonPlayer';
 import { InteractiveLabHost } from '../components/labs/LabRegistry';
@@ -32,6 +33,7 @@ import {
   loadChapterById,
 } from '../data/curriculumMeta';
 import { STRAND_MEDIA } from '../data/mediaAssets';
+import { getCachedYearNoteVisuals, loadChapterNoteVisuals } from '../data/noteVisuals';
 import { getSkillForChapterId, getSkillForStrand } from '../data/skillGraph';
 import { getCachedChapterVideos, loadChapterVideos } from '../data/videos';
 import { pickText } from '../i18n/ui';
@@ -39,6 +41,7 @@ import type {
   ChapterData,
   ChapterVideoBundle,
   Flashcard,
+  NoteInfographicEntry,
   TpLevel,
   WorkedExample,
 } from '../types/math';
@@ -352,6 +355,47 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
     () => !getCachedChapterVideos(chapterId)
   );
   const [openNoteVideos, setOpenNoteVideos] = useState<Record<string, boolean>>({});
+  const [chapterNoteVisuals, setChapterNoteVisuals] = useState<Record<string, NoteInfographicEntry>>(
+    () => {
+      const cachedMap = getCachedYearNoteVisuals(chapterId);
+      if (!cachedMap) return {};
+      const prefix = `${chapterId}-`;
+      const slice: Record<string, NoteInfographicEntry> = {};
+      for (const [k, v] of Object.entries(cachedMap)) {
+        if (k.startsWith(prefix)) slice[k] = v;
+      }
+      return slice;
+    }
+  );
+
+  useEffect(() => {
+    const cachedMap = getCachedYearNoteVisuals(chapterId);
+    if (cachedMap) {
+      const prefix = `${chapterId}-`;
+      const slice: Record<string, NoteInfographicEntry> = {};
+      for (const [k, v] of Object.entries(cachedMap)) {
+        if (k.startsWith(prefix)) slice[k] = v;
+      }
+      setChapterNoteVisuals(slice);
+      return;
+    }
+
+    let cancelled = false;
+    setChapterNoteVisuals({});
+    void loadChapterNoteVisuals(chapterId)
+      .then((slice) => {
+        if (cancelled) return;
+        setChapterNoteVisuals(slice);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setChapterNoteVisuals({});
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [chapterId]);
 
   useEffect(() => {
     setOpenNoteVideos({});
@@ -915,12 +959,23 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
                 key={note.id}
                 className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4"
               >
-                <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                  <MathExpr expr={pickText(note.heading, lang)} />
-                </h3>
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                    <MathExpr expr={pickText(note.heading, lang)} />
+                  </h3>
+                  <SpeakButton
+                    text={`${pickText(note.heading, lang)}. ${pickText(note.body, lang)}`}
+                    lang={lang}
+                    compact
+                  />
+                </div>
                 <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                   <MathExpr expr={pickText(note.body, lang)} />
                 </p>
+
+                {chapterNoteVisuals[note.id] && (
+                  <NoteInfographic entry={chapterNoteVisuals[note.id]!} lang={lang} />
+                )}
 
                 {note.formula && (
                   <div className="space-y-1">

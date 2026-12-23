@@ -4,80 +4,80 @@ export const YEAR5_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y5-c1": {
     "chapterId": "y5-c1",
     "overview": {
-      "id": "3EJrSweWQ-Q",
-      "title": "5.NBT.1 Understanding the Place Value System (Part 1) | 5th Grade Math",
-      "channel": "Math with Mr. J",
-      "duration": "6:24",
-      "durationSeconds": 384,
-      "language": "en",
+      "id": "g0ucJFwI5HU",
+      "title": "Matematik Tahun 5 : Nombor Bulat Hingga 1 000 000",
+      "channel": "Cikgu Sheda",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/3EJrSweWQ-Q/maxresdefault.jpg",
+      "thumbnailUrl": "https://i.ytimg.com/vi/g0ucJFwI5HU/maxresdefault.jpg",
       "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Memahami sistem nilai tempat dan pola nombor bulat besar sehingga jutaan melalui penerangan visual langkah demi langkah.",
-        "en": "Builds understanding of the whole-number place value system up to millions through clear step-by-step visual explanations."
+        "bm": "Bimbingan santai Cikgu Sheda membantu murid menyebut dan memahami nombor bulat besar hingga 1 000 000 tanpa rasa keliru.",
+        "en": "Friendly guidance in BM helps students read and understand whole numbers up to 1 000 000 with confidence."
       }
     },
     "subtopics": {
       "y5-c1-n1": {
-        "id": "T5Qf0qSSJFI",
-        "title": "Math Antics - Place Value",
-        "channel": "mathantics",
-        "duration": "9:26",
-        "durationSeconds": 566,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "q4xhcHXu05A",
+        "title": "MATEMATIK TAHUN 5 l NILAI TEMPAT, NILAI DIGIT & CERAKIN I CW105",
+        "channel": "JBM Cikgu Wan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/T5Qf0qSSJFI/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/q4xhcHXu05A/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menguasai nilai tempat dan nilai digit hingga 1 000 000 dengan grafik bergerak serta contoh cerakinan nombor.",
-          "en": "Masters place value and digit value up to 1 000 000 using motion graphics and expanded-number examples."
+          "bm": "JBM Cikgu Wan menunjukkan cara mudah membezakan nilai tempat, nilai digit dan cerakin nombor satu per satu.",
+          "en": "Clear BM walkthrough separating place value, digit value, and expanded form step by step."
         }
       },
       "y5-c1-n2": {
-        "id": "1qAc22WxsWA",
-        "title": "Prime Numbers Song: Prime, Composite and Square",
-        "channel": "Numberock",
-        "duration": "2:03",
-        "durationSeconds": 123,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "yu2CB7Ug8iI",
+        "title": "Nombor Perdana | Matematik Tahun 5 | KSSR Semakan",
+        "channel": "Cikgu Pija Tajudin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/1qAc22WxsWA/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/yu2CB7Ug8iI/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengenal pasti nombor perdana dalam lingkungan 100 dengan lagu animasi yang mudah diingati dan membezakannya daripada nombor gubahan.",
-          "en": "Identifies prime numbers within 100 using a catchy animated song that distinguishes prime, composite, and square numbers."
+          "bm": "Penerangan ringkas dan mesra murid untuk mengenal pasti nombor perdana dalam lingkungan 100 dengan yakin.",
+          "en": "Student-friendly BM lesson on spotting prime numbers within 100 easily."
         }
       },
       "y5-c1-n3": {
-        "id": "dAgfnK528RA",
-        "title": "Math Antics - Order Of Operations",
-        "channel": "mathantics",
-        "duration": "9:40",
-        "durationSeconds": 580,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "iMMnrYfhIzY",
+        "title": "Matematik Tahun 5 | Operasi Bergabung | Memahami Konsep KuDaBaTaTo",
+        "channel": "Cikgu Pija Tajudin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/dAgfnK528RA/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/iMMnrYfhIzY/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Memahami tertib operasi bergabung dan sebab kurungan, darab, serta bahagi didahulukan sebelum tambah dan tolak.",
-          "en": "Explains the order of combined operations so students apply parentheses, multiplication, and division before addition and subtraction."
+          "bm": "Teknik ingat mudah KuDaBaTaTo membantu murid ikut urutan operasi bergabung yang betul dari mula hingga akhir.",
+          "en": "Easy KuDaBaTaTo memory rule guides students through the exact order of combined operations."
         }
       }
     }
@@ -85,80 +85,80 @@ export const YEAR5_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y5-c2": {
     "chapterId": "y5-c2",
     "overview": {
-      "id": "JeVSmq1Nrpw",
-      "title": "Math Antics - What Are Percentages?",
-      "channel": "mathantics",
-      "duration": "8:53",
-      "durationSeconds": 533,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "ewrTN6C9ZYQ",
+      "title": "Matematik Tahun 5 | Penyelesaian Masalah | Pecahan, Perpuluhan dan Peratus | Buku Teks m/s 84-87",
+      "channel": "Cikgu Pija Tajudin",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/JeVSmq1Nrpw/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/ewrTN6C9ZYQ/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menghubungkan konsep pecahan, perpuluhan dan peratus secara visual supaya murid memahami maksud peratus dengan kukuh.",
-        "en": "Connects fractions, decimals, and percentages visually so learners build strong intuition for what percent means."
+        "bm": "Cikgu Pija membimbing soalan buku teks langkah demi langkah supaya murid seronok menguasai pecahan, perpuluhan dan peratus.",
+        "en": "Step-by-step BM textbook walkthrough helping learners master fractions, decimals, and percentages."
       }
     },
     "subtopics": {
       "y5-c2-n1": {
-        "id": "SZ5RUeXWw2M",
-        "title": "Multiplying Mixed Numbers - Math Antics Extras",
-        "channel": "mathantics",
-        "duration": "4:30",
-        "durationSeconds": 270,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "rBxVfrbPaBM",
+        "title": "Matematik Tahun 5 - Tips mudah Darab Pecahan Wajar , Nombor Bulat & Nombor Bercampur | m/s 69",
+        "channel": "MrCikgu",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/SZ5RUeXWw2M/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/rBxVfrbPaBM/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara menukar nombor bercampur kepada pecahan tak wajar sebelum mendarab pengangka dan penyebut.",
-          "en": "Demonstrates converting mixed numbers to improper fractions before multiplying numerators and denominators accurately."
+          "bm": "Tip mudah MrCikgu menunjukkan cara mendarab pecahan wajar, nombor bulat dan nombor bercampur tanpa tersilap penyebut.",
+          "en": "Simple BM tips for multiplying proper fractions, whole numbers, and mixed numbers accurately."
         }
       },
       "y5-c2-n2": {
-        "id": "fd-E18EqSVk",
-        "title": "Math Antics - Rounding",
-        "channel": "mathantics",
-        "duration": "10:41",
-        "durationSeconds": 641,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "0zu0kgBM3qY",
+        "title": "MATEMATIK TAHUN 5 l PERPULUHAN I TAMBAH DAN TOLAK PERPULUHAN I CW134",
+        "channel": "JBM Cikgu Wan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/fd-E18EqSVk/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/0zu0kgBM3qY/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membantu murid menguasai teknik pembundaran nombor bulat dan perpuluhan dengan yakin menggunakan garis nombor visual.",
-          "en": "Helps students master rounding whole numbers and decimals confidently with visual number-line reasoning."
+          "bm": "Cara teratur menyusun titik perpuluhan lurus ketika menambah dan menolak perpuluhan supaya jawapan sentiasa tepat.",
+          "en": "Clear BM demonstration aligning decimal points neatly when adding and subtracting decimals."
         }
       },
       "y5-c2-n3": {
-        "id": "MokI3Fi8jpc",
-        "title": "The meaning of percent over 100 | Decimals | Pre-Algebra | Khan Academy",
-        "channel": "Khan Academy",
-        "duration": "2:22",
-        "durationSeconds": 142,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "E209lZ_Jyng",
+        "title": "Tahun 5 | Matematik | Peratus | R081",
+        "channel": "EduwebTV KPM",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/MokI3Fi8jpc/maxresdefault.jpg",
-        "style": "visual-walkthrough",
+        "thumbnailUrl": "https://i.ytimg.com/vi/E209lZ_Jyng/maxresdefault.jpg",
+        "style": "studio-lesson",
         "learningFocus": {
-          "bm": "Menerangkan maksud peratus melebihi 100% dan kaitannya dengan nilai keseluruhan lebih daripada satu.",
-          "en": "Clarifies what percentages greater than 100% represent and how they relate to values greater than one whole."
+          "bm": "Video rasmi EduwebTV KPM menerangkan konsep peratus dengan visual menarik agar murid lebih mudah faham peratus melebihi 100%.",
+          "en": "Official EduwebTV KPM lesson explaining percentages visually to prepare learners for percents above 100%."
         }
       }
     }
@@ -166,80 +166,80 @@ export const YEAR5_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y5-c3": {
     "chapterId": "y5-c3",
     "overview": {
-      "id": "0iRbD5rM5qc",
-      "title": "Financial Literacy for Kids | Learn the basics of finance and budgeting",
-      "channel": "Learn Bright",
-      "duration": "6:14",
-      "durationSeconds": 374,
-      "language": "en",
+      "id": "mQ08anlCKE8",
+      "title": "MATEMATIK TAHUN 5 l WANG I SIMPANAN, PELABURAN, KREDIT DAN PENGURUSAN HUTANG I CW144",
+      "channel": "JBM Cikgu Wan",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/0iRbD5rM5qc/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/mQ08anlCKE8/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Memperkenalkan asas literasi kewangan termasuk bajet, simpanan dan pengurusan wang harian untuk murid sekolah rendah.",
-        "en": "Introduces core financial literacy concepts including budgeting, saving, and smart everyday money habits for kids."
+        "bm": "Mengenalkan simpanan, pelaburan, kredit dan hutang dalam situasi kehidupan harian Malaysia dengan bahasa mudah.",
+        "en": "Introduces savings, investments, credit, and debt using relatable Malaysian everyday examples."
       }
     },
     "subtopics": {
       "y5-c3-n1": {
-        "id": "05iG8iqFFTQ",
-        "title": "Earning, Spending, Saving and Investing: A Simple Explanation for Kids and Beginners",
-        "channel": "Easy Peasy Finance",
-        "duration": "2:33",
-        "durationSeconds": 153,
-        "language": "en",
+        "id": "pndQitwbgx4",
+        "title": "Matematik Tahun 5 | Unit 3 : Wang | Celik Kewangan | Simpan dan Labur",
+        "channel": "Mari Belajar",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/05iG8iqFFTQ/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/pndQitwbgx4/maxresdefault.jpg",
         "style": "animation",
         "learningFocus": {
-          "bm": "Membezakan simpanan dan pelaburan melalui animasi ringkas yang mengaitkan matlamat kewangan jangka pendek dan panjang.",
-          "en": "Contrasts saving and investing through a clear animation linking short-term and long-term financial goals."
+          "bm": "Animasi ringkas membantu murid membezakan simpanan selamat dan pelaburan untuk masa depan dengan mudah.",
+          "en": "Short BM animation clearly contrasting safe saving with investing for future goals."
         }
       },
       "y5-c3-n2": {
-        "id": "gyiiqUQgEeA",
-        "title": "Simple vs. Compound Interest",
-        "channel": "Takota Asset Management",
-        "duration": "4:21",
-        "durationSeconds": 261,
-        "language": "en",
+        "id": "71C_PRlfU2c",
+        "title": "FAEDAH MUDAH DAN FAEDAH KOMPAUN  \n(MATEMATIK TAHUN 5)  \nBuku teks muka surat 106",
+        "channel": "Cikgu Rodzi",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/gyiiqUQgEeA/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/71C_PRlfU2c/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membandingkan pertumbuhan wang bagi faedah mudah dan faedah kompaun secara visual mengikut tempoh tahun.",
-          "en": "Compares how money grows under simple interest versus compound interest visually over time."
+          "bm": "Cikgu Rodzi membandingkan faedah mudah dan faedah kompaun berdasarkan contoh buku teks secara perlahan dan jelas.",
+          "en": "Calm BM walkthrough comparing simple interest and compound interest directly from textbook examples."
         }
       },
       "y5-c3-n3": {
-        "id": "QxpNJo42URA",
-        "title": "What is Dividend? A Simple Explanation for Teens and Beginners",
-        "channel": "Easy Peasy Finance",
-        "duration": "2:06",
-        "durationSeconds": 126,
-        "language": "en",
+        "id": "HxZN29wQORs",
+        "title": "Tahap II (2022) | Matematik (Tahun 5): Faedah dan Dividen",
+        "channel": "ntv7malaysia",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/QxpNJo42URA/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/HxZN29wQORs/maxresdefault.jpg",
+        "style": "studio-lesson",
         "learningFocus": {
-          "bm": "Menerangkan maksud dividen sebagai pulangan pelaburan saham dengan contoh mesra murid.",
-          "en": "Explains dividends as a share of company profit returned to investors using beginner-friendly examples."
+          "bm": "DidikTV KPM menjadikan konsep faedah dan dividen terasa seronok serta dekat dengan kehidupan murid.",
+          "en": "Engaging DidikTV KPM broadcast making interest and dividend concepts relatable for young learners."
         }
       }
     }
@@ -247,80 +247,80 @@ export const YEAR5_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y5-c4": {
     "chapterId": "y5-c4",
     "overview": {
-      "id": "6hB1SgEdm2s",
-      "title": "An Intro to Elapsed Time Using a Clock | Math with Mr. J",
-      "channel": "Math with Mr. J",
-      "duration": "12:07",
-      "durationSeconds": 727,
-      "language": "en",
+      "id": "l7xLdpgRM78",
+      "title": "Matematik Tahun 5 | Tukar Unit Masa | Part 1",
+      "channel": "Cikgu Pija Tajudin",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/6hB1SgEdm2s/maxresdefault.jpg",
+      "thumbnailUrl": "https://i.ytimg.com/vi/l7xLdpgRM78/maxresdefault.jpg",
       "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Mengukuhkan kefahaman tentang tempoh masa menggunakan muka jam analog bagi menyelesaikan situasi masa harian.",
-        "en": "Strengthens understanding of elapsed time on an analog clock to solve everyday duration problems."
+        "bm": "Permulaan mudah menukar unit masa seperti jam, minit, hari dan bulan sebelum mencuba soalan pecahan atau perpuluhan.",
+        "en": "Gentle BM introduction to converting hours, minutes, days, and months before fraction or decimal tasks."
       }
     },
     "subtopics": {
       "y5-c4-n1": {
-        "id": "ILCRuXriKMU",
-        "title": "Using a Calendar",
-        "channel": "Progress Learning",
-        "duration": "4:54",
-        "durationSeconds": 294,
-        "language": "en",
+        "id": "1rO-syhWuUg",
+        "title": "MATEMATIK | TAHUN 5 | MASA DAN WAKTU | CARI TEMPOH MASA TAHUN, HARI & JAM #matematiktahun5",
+        "channel": "CIKGU RUTH",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/ILCRuXriKMU/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/1rO-syhWuUg/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara membaca kalendar untuk mengira tempoh dalam hari, minggu, bulan dan tahun dengan tepat.",
-          "en": "Shows how to read a calendar accurately to calculate durations across days, weeks, months, and years."
+          "bm": "Cikgu Ruth menunjukkan cara mengira tempoh masa antara tahun, hari dan jam dengan langkah yang teratur.",
+          "en": "Step-by-step BM guide to calculating durations across years, days, and hours."
         }
       },
       "y5-c4-n2": {
-        "id": "-r7JwuSdj5M",
-        "title": "How to convert hours to minutes and minutes to seconds | Khan Academy",
-        "channel": "Khan Academy",
-        "duration": "3:22",
-        "durationSeconds": 202,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "iDr8WSBUFrs",
+        "title": "MATEMATIK | TAHUN 5 | MASA DAN WAKTU | TUKAR UNIT PECAHAN  HARI, JAM, MINIT #matematiktahun5",
+        "channel": "CIKGU RUTH",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/-r7JwuSdj5M/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/iDr8WSBUFrs/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menjelaskan penukaran unit masa antara jam, minit dan saat supaya murid mahir melakukan pengiraan melibatkan pecahan dan perpuluhan.",
-          "en": "Explains converting between hours, minutes, and seconds to support fraction and decimal time conversions."
+          "bm": "Membantu murid menukar unit masa melibatkan pecahan hari, jam dan minit tanpa takut dengan operasi darab.",
+          "en": "Helps students convert time units involving fractions of days, hours, and minutes calmly."
         }
       },
       "y5-c4-n3": {
-        "id": "3wRCO1B5rjM",
-        "title": "How to Add & Subtract Time (Hours & Minutes) | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "12:42",
-        "durationSeconds": 762,
-        "language": "en",
+        "id": "KcFi5Vy2AbY",
+        "title": "MATEMATIK | TAHUN 5 | MASA DAN WAKTU | TAMBAH UNIT MASA MELIBATKAN PECAHAN #matematiktahun5",
+        "channel": "CIKGU RUTH",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/3wRCO1B5rjM/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/KcFi5Vy2AbY/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid menambah dan menolak tempoh masa dengan pengumpulan semula jam dan minit secara teratur.",
-          "en": "Guides learners through adding and subtracting time durations with careful regrouping of hours and minutes."
+          "bm": "Contoh mudah menambah unit masa berbentuk pecahan langkah demi langkah sehingga mendapat jawapan tepat.",
+          "en": "Clear BM examples adding fractional time units step by step to reach accurate answers."
         }
       }
     }
@@ -328,80 +328,80 @@ export const YEAR5_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y5-c5": {
     "chapterId": "y5-c5",
     "overview": {
-      "id": "ZNX-a-5jGeM",
-      "title": "Math Antics - Intro to the Metric System",
-      "channel": "mathantics",
-      "duration": "10:51",
-      "durationSeconds": 651,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "bVpgyUUoVDs",
+      "title": "TAHUN 5 | MATEMATIK | PENYELESAIAN MASALAH MELIBATKAN UNIT PANJANG, JISIM DAN ISIPADU CECAIR",
+      "channel": "Kelas Cikgu Jai",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/ZNX-a-5jGeM/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/bVpgyUUoVDs/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Memperkenalkan keseluruhan sistem metrik bagi panjang, jisim dan isi padu cecair menggunakan asas gandaan sepuluh.",
-        "en": "Introduces the full metric system for length, mass, and liquid volume built on powers of ten."
+        "bm": "Menggabungkan kefahaman panjang, jisim dan isi padu cecair melalui contoh harian yang mudah diikuti murid.",
+        "en": "Unites length, mass, and liquid volume concepts through approachable everyday BM examples."
       }
     },
     "subtopics": {
       "y5-c5-n1": {
-        "id": "kOJFSH_Bn9U",
-        "title": "Metric Units of Length | Convert mm, cm, m and km",
-        "channel": "Math with Mr. J",
-        "duration": "5:35",
-        "durationSeconds": 335,
-        "language": "en",
+        "id": "9flbO8duHgg",
+        "title": "MATEMATIK TAHUN 5 | UNIT 5 | PERTUKARAN UNIT PANJANG YANG MELIBATKAN PECAHAN & PERPULUHAN",
+        "channel": "Cikgu Jumrah",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/kOJFSH_Bn9U/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/9flbO8duHgg/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan penukaran unit panjang mm, cm, m dan km yang turut digunakan dalam nilai pecahan dan perpuluhan.",
-          "en": "Demonstrates converting between mm, cm, m, and km, supporting fractional and decimal length values."
+          "bm": "Membimbing murid menukar unit panjang melibatkan pecahan dan perpuluhan dengan susunan langkah yang kemas.",
+          "en": "Guides learners through converting length units involving fractions and decimals neatly."
         }
       },
       "y5-c5-n2": {
-        "id": "ptrKThVQwh4",
-        "title": "Metric Units of Mass | Convert mg, g, and kg",
-        "channel": "Math with Mr. J",
-        "duration": "5:07",
-        "durationSeconds": 307,
-        "language": "en",
+        "id": "kMb4pKh-bFc",
+        "title": "MATEMATIK | TAHUN 5 | ISI PADU CECAIR | TAMBAH & TOLAK UNIT  #matematiktahun5 #cikguruth",
+        "channel": "CIKGU RUTH",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/ptrKThVQwh4/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/kMb4pKh-bFc/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Melatih penukaran unit jisim mg, g dan kg sebelum menjalankan operasi tambah, tolak, darab atau bahagi.",
-          "en": "Builds fluency converting mg, g, and kg before performing multi-unit mass operations."
+          "bm": "Latihan tambah dan tolak isi padu cecair dengan penukaran unit yang jelas supaya murid tidak mudah keliru.",
+          "en": "Clear BM practice adding and subtracting liquid volumes with clean unit conversions."
         }
       },
       "y5-c5-n3": {
-        "id": "dcSYoFFSXQk",
-        "title": "Solving Unit Rate Word Problems | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "5:59",
-        "durationSeconds": 359,
-        "language": "en",
+        "id": "pdSMdZEqL2k",
+        "title": "Matematik (Tahun 5) - Panjang, Jisim & Isipadu Cecair : Penyelesaian Masalah (Part 1)",
+        "channel": "Cikgu Aina Channel",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/dcSYoFFSXQk/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/pdSMdZEqL2k/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengajar strategi menyelesaikan masalah berayat berkait kadar unit dan sukatan langkah demi langkah.",
-          "en": "Teaches a structured strategy for solving unit-rate and measurement word problems step by step."
+          "bm": "Menunjukkan cara membaca kata kunci dan menyusun langkah penyelesaian masalah sukatan dengan tenang.",
+          "en": "Shows how to spot keywords and organize multi-step measurement problem solutions calmly."
         }
       }
     }
@@ -409,80 +409,80 @@ export const YEAR5_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y5-c6": {
     "chapterId": "y5-c6",
     "overview": {
-      "id": "IaoZhhx_I9s",
-      "title": "Math Antics - Polygons",
-      "channel": "mathantics",
-      "duration": "7:27",
-      "durationSeconds": 447,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "SqKgMU5oJ3Q",
+      "title": "Tahap II (2022) | Matematik (Tahun 5): Poligon Sekata [R]",
+      "channel": "ntv7malaysia",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/IaoZhhx_I9s/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/SqKgMU5oJ3Q/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Mengenal ciri poligon, sisi, bucu dan sudut pedalaman dengan animasi geometri yang jelas dan teratur.",
-        "en": "Explores polygon properties, sides, vertices, and angles using clear, well-paced geometry animations."
+        "bm": "Sesi menarik DidikTV KPM memperkenalkan poligon sekata dan ciri geometri dengan visual yang jelas.",
+        "en": "Engaging DidikTV KPM lesson introducing regular polygons and geometry features visually."
       }
     },
     "subtopics": {
       "y5-c6-n1": {
-        "id": "qetSusATv2w",
-        "title": "GCSE Maths - Regular Polygons (2026/27 exams)",
-        "channel": "Cognito",
-        "duration": "4:26",
-        "durationSeconds": 266,
-        "language": "en",
+        "id": "pzwLTyXCyB0",
+        "title": "Ukur Sudut Pedalaman | Ruang | Matematik Tahun 5",
+        "channel": "Cikgu Rodzi",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/qetSusATv2w/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/pzwLTyXCyB0/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menerangkan ciri poligon sekata dan cara mengira sudut pedalaman menggunakan formula geometri yang ringkas.",
-          "en": "Explains regular polygon properties and how to calculate interior angles with clean visual diagrams."
+          "bm": "Cikgu Rodzi menunjuk cara meletakkan jangka sudut dengan betul untuk mengukur sudut pedalaman poligon sekata.",
+          "en": "Demonstrates placing a protractor properly to measure interior angles of regular polygons."
         }
       },
       "y5-c6-n2": {
-        "id": "rBpsauKXPfs",
-        "title": "Finding the Perimeter and Area of a Composite Shape | L-Shaped Example | Geometry | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "8:21",
-        "durationSeconds": 501,
-        "language": "en",
+        "id": "RdBngFYsE5w",
+        "title": "TAHUN 5 : LUAS BENTUK GABUNGAN",
+        "channel": "CIKGU OZUA",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/rBpsauKXPfs/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/RdBngFYsE5w/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara mencari panjang sisi yang hilang serta mengira perimeter dan luas bentuk gabungan berbentuk L.",
-          "en": "Walks through finding missing side lengths, perimeter, and area of composite L-shaped figures."
+          "bm": "Cara mudah memecahkan bentuk gabungan kepada bentuk asas supaya luas boleh dikira dengan pantas dan tepat.",
+          "en": "Simple BM strategy splitting composite shapes into basic parts for accurate area calculation."
         }
       },
       "y5-c6-n3": {
-        "id": "dAKAfcqi3x4",
-        "title": "Volume of Composite Rectangular Prisms",
-        "channel": "Math with Mr. J",
-        "duration": "9:26",
-        "durationSeconds": 566,
-        "language": "en",
+        "id": "RdJHOlhU72A",
+        "title": "MATEMATIK | TAHUN 5 | RUANG | ISIPADU BENTUK GABUNGAN #matematiktahun5 #cikguruth",
+        "channel": "CIKGU RUTH",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/dAKAfcqi3x4/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/RdJHOlhU72A/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid memecahkan pepejal gabungan kepada kuboid berasingan sebelum menjumlahkan isi padunya.",
-          "en": "Shows how to decompose composite solids into rectangular prisms and sum their individual volumes."
+          "bm": "Cikgu Ruth membimbing pengiraan isi padu bentuk gabungan kubus dan kuboid langkah demi langkah.",
+          "en": "Step-by-step BM guide calculating volumes of composite cube and cuboid solids."
         }
       }
     }
@@ -490,80 +490,80 @@ export const YEAR5_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y5-c7": {
     "chapterId": "y5-c7",
     "overview": {
-      "id": "RQ2nYUBVvqI",
-      "title": "Math Antics - Ratios And Rates",
-      "channel": "mathantics",
-      "duration": "8:49",
-      "durationSeconds": 529,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "zNnDNyOV8pI",
+      "title": "TAHUN 5 : NISBAH DAN KADARAN",
+      "channel": "CIKGU OZUA",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/RQ2nYUBVvqI/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/zNnDNyOV8pI/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menerangkan konsep nisbah dan kadar sebagai perbandingan dua kuantiti dengan grafik visual yang jelas.",
-        "en": "Introduces ratios and rates as comparisons between two quantities using clean visual graphics."
+        "bm": "Gambaran menyeluruh tentang nisbah dan kadaran dengan contoh ringkas untuk membina keyakinan murid.",
+        "en": "Clear BM overview connecting ratio and proportion with simple confidence-building examples."
       }
     },
     "subtopics": {
       "y5-c7-n1": {
-        "id": "qcb-mcREIi0",
-        "title": "Introduction to Coordinate Planes + Vocabulary | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "6:25",
-        "durationSeconds": 385,
-        "language": "en",
+        "id": "VxMCjQKLufU",
+        "title": "Matematik Tahun 5 | Koordinat | Jarak antara dua koordinat",
+        "channel": "Cikgu Pija Tajudin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/qcb-mcREIi0/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/VxMCjQKLufU/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengukuhkan kefahaman paksi-x, paksi-y, asalan dan bacaan koordinat untuk menentukan jarak mengufuk serta mencancang.",
-          "en": "Reinforces x-axis, y-axis, origin, and ordered pairs to determine horizontal and vertical distances."
+          "bm": "Membantu murid mengira jarak mengufuk dan jarak mencancang antara dua titik koordinat tanpa salah kira.",
+          "en": "Helps learners count horizontal and vertical distances between two coordinate points accurately."
         }
       },
       "y5-c7-n2": {
-        "id": "GBifZt91ZKQ",
-        "title": "Equivalent Ratios | How to Find Equivalent Ratios",
-        "channel": "Math with Mr. J",
-        "duration": "8:15",
-        "durationSeconds": 495,
-        "language": "en",
+        "id": "i5EYL5XQcHE",
+        "title": "Tahap II (2022) | Matematik (Tahun 5): Nisbah Antara Dua Kuantiti",
+        "channel": "ntv7malaysia",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/GBifZt91ZKQ/maxresdefault.jpg",
-        "style": "visual-walkthrough",
+        "thumbnailUrl": "https://i.ytimg.com/vi/i5EYL5XQcHE/maxresdefault.jpg",
+        "style": "studio-lesson",
         "learningFocus": {
-          "bm": "Menunjukkan cara membentuk dan mengesahkan nisbah setara melalui pendaraban atau pembahagian yang sama.",
-          "en": "Demonstrates creating and verifying equivalent ratios by multiplying or dividing both terms equally."
+          "bm": "DidikTV KPM menerangkan konsep nisbah antara dua kuantiti menggunakan objek harian yang mudah difahami.",
+          "en": "DidikTV KPM broadcast explaining ratio between two quantities with familiar everyday objects."
         }
       },
       "y5-c7-n3": {
-        "id": "AXkCfkVrjK8",
-        "title": "Unitary Method - Corbettmaths",
-        "channel": "corbettmaths",
-        "duration": "3:32",
-        "durationSeconds": 212,
-        "language": "en",
+        "id": "JOSqO9kJvcc",
+        "title": "Matematik Tahun 5 | Kadaran | Contoh Buku Teks",
+        "channel": "Cikgu Pija Tajudin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/AXkCfkVrjK8/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/JOSqO9kJvcc/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengajar kaedah unitari iaitu mencari nilai bagi satu unit terlebih dahulu sebelum menyelesaikan masalah kadaran.",
-          "en": "Teaches the unitary method: finding the value of one unit first to solve proportion questions accurately."
+          "bm": "Cikgu Pija menunjukkan kaedah unitari mencari nilai satu unit dahulu berdasarkan contoh buku teks.",
+          "en": "Demonstrates finding one unit first using the unitary method from textbook examples."
         }
       }
     }
@@ -571,80 +571,80 @@ export const YEAR5_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y5-c8": {
     "chapterId": "y5-c8",
     "overview": {
-      "id": "hcgThf5mv38",
-      "title": "Math Antics - Data And Graphs",
-      "channel": "mathantics",
-      "duration": "12:39",
-      "durationSeconds": 759,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "FGvsaVh4XVw",
+      "title": "Matematik Tahun 5 Bab 18 : Mod, Median, Min & Julat (Part 1)",
+      "channel": "Amirul Shazuan (En. Amer)",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/hcgThf5mv38/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/FGvsaVh4XVw/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Memperkenalkan cara membaca dan membandingkan pelbagai perwakilan data termasuk graf palang, graf garis dan carta pai.",
-        "en": "Introduces reading and comparing multiple data displays including bar graphs, line graphs, and pie charts."
+        "bm": "Pengenalan ringkas kepada pengurusan data termasuk mod, median, min dan julat supaya murid faham konsep asas.",
+        "en": "Friendly BM introduction to mode, median, mean, and range to build solid data intuition."
       }
     },
     "subtopics": {
       "y5-c8-n1": {
-        "id": "4JqH55rLGKY",
-        "title": "Reading pie graphs (circle graphs) | Applying mathematical reasoning | Pre-Algebra | Khan Academy",
-        "channel": "Khan Academy",
-        "duration": "3:09",
-        "durationSeconds": 189,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "o2fRVigJ9V4",
+        "title": "MATEMATIK | TAHUN 5 | TAFSIR CARTA PAI | JAWAPAN M/S:253",
+        "channel": "Cikgu Riefa",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/4JqH55rLGKY/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/o2fRVigJ9V4/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Melatih murid mentafsir bahagian dan peratus dalam carta pai untuk menjawab soalan perbandingan data.",
-          "en": "Practices interpreting sectors and percentages in pie charts to answer data comparison questions."
+          "bm": "Bimbingan terus menjawab soalan tafsir carta pai buku teks muka surat 253 dengan jelas.",
+          "en": "Direct BM walkthrough interpreting pie charts from textbook page 253 clearly."
         }
       },
       "y5-c8-n2": {
-        "id": "B1HEzNTGeZ4",
-        "title": "Math Antics - Mean, Median and Mode",
-        "channel": "mathantics",
-        "duration": "11:04",
-        "durationSeconds": 664,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "hy5BwHShmbs",
+        "title": "PENGURUSAN DATA   \nMoMeMi (Mod Median Min) dan Julat",
+        "channel": "Cikgu Rodzi",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/B1HEzNTGeZ4/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/hy5BwHShmbs/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membezakan konsep mod, median, min dan julat dengan contoh set data yang mudah difahami.",
-          "en": "Clearly distinguishes mode, median, mean, and range using approachable data-set examples."
+          "bm": "Teknik MoMeMi terkenal Cikgu Rodzi membantu pelajar lemah mengingati mod, median, min dan julat menggunakan jari.",
+          "en": "Memorable MoMeMi finger technique helping struggling learners recall mode, median, mean, and range."
         }
       },
       "y5-c8-n3": {
-        "id": "Y7M_KNwIZvw",
-        "title": "Finding the Median | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "5:29",
-        "durationSeconds": 329,
-        "language": "en",
+        "id": "tzaYV2XdA4A",
+        "title": "Tahun 5 - Pengurusan Data Median (Part 2)",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/Y7M_KNwIZvw/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/tzaYV2XdA4A/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara mengira median apabila bilangan data genap dengan mencari purata dua nilai tengah.",
-          "en": "Shows how to find the median for an even number of ordered values by averaging the two middle numbers."
+          "bm": "Cikgu Saffuan menerangkan cara menyusun data dan mencari median termasuk bagi bilangan data genap.",
+          "en": "Clear BM explanation ordering data and finding the median including even-sized data sets."
         }
       }
     }

@@ -77,9 +77,10 @@ export function YouTubeLessonPlayer({
   const captionLabel = getCaptionLabel(video);
   const isCompact = variant === 'compact';
 
-  const metaParts = [video.channel, video.duration];
+  const metaParts = [video.channel];
+  if (video.duration) metaParts.push(video.duration);
   if (video.isHd) metaParts.push('HD');
-  metaParts.push(captionLabel);
+  metaParts.push(video.language === 'bm' ? 'Bahasa Melayu' : captionLabel);
 
   return (
     <div className="min-w-0 space-y-3">

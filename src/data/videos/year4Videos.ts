@@ -4,80 +4,80 @@ export const YEAR4_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y4-c1": {
     "chapterId": "y4-c1",
     "overview": {
-      "id": "G1BLq9HWbPo",
-      "title": "Place Value and Expanded Form to the Millions Song",
-      "channel": "Numberock",
-      "duration": "4:18",
-      "durationSeconds": 258,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "7vDNSE2wb2E",
+      "title": "MATEMATIK TAHUN 4 | NOMBOR DAN OPERASI | CERAKIN, BANDING DAN SUSUN NOMBOR",
+      "channel": "Cikgu Jumrah",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/G1BLq9HWbPo/maxresdefault.jpg",
-      "style": "song-animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/7vDNSE2wb2E/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Mengukuhkan nilai tempat dan cerakinan nombor bulat besar hingga ratus ribu dan juta.",
-        "en": "Reinforces place value and expanded form for large whole numbers into the hundred thousands."
+        "bm": "Belajar mencerakin, membanding dan menyusun nombor besar hingga 100 000 dengan langkah yang tenang dan tersusun.",
+        "en": "Learn to expand, compare, and order numbers up to 100,000 with calm, structured steps."
       }
     },
     "subtopics": {
       "y4-c1-n1": {
-        "id": "a5dY0IrVfU0",
-        "title": "Master Place Value from Ten Thousands to Ones (No Confusion!)",
-        "channel": "Maths with Mrs B.",
-        "duration": "2:41",
-        "durationSeconds": 161,
-        "language": "en",
+        "id": "BjvjEe4YM5Q",
+        "title": "MATEMATIK TAHUN 4 I NOMBOR GENAP DAN NOMBOR GANJIL (SIRI 1)",
+        "channel": "Cikgu Masliza",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/a5dY0IrVfU0/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/BjvjEe4YM5Q/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menyusun nilai tempat dari sa hingga puluh ribu dengan jelas bagi mengelakkan kekeliruan digit.",
-          "en": "Clarifies place value columns from ones to ten thousands so students avoid digit mix-ups."
+          "bm": "Ingat petua digit terakhir supaya kamu boleh membezakan nombor genap dan ganjil dengan pantas tanpa ragu.",
+          "en": "Remember the last-digit clue so you can spot even and odd numbers quickly with confidence."
         }
       },
       "y4-c1-n2": {
-        "id": "186wdnoAYJc",
-        "title": "How to Add & Subtract Large Numbers | Addition & Subtraction Without a Calculator | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "13:39",
-        "durationSeconds": 819,
-        "language": "en",
+        "id": "QIS5g5hZiT0",
+        "title": "MATEMATIK TAHUN 4 | Tambah dan Tolak (1)",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/186wdnoAYJc/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/QIS5g5hZiT0/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing langkah menambah dan menolak nombor besar 5 hingga 6 digit secara tepat.",
-          "en": "Demonstrates adding and subtracting multi-digit whole numbers accurately without a calculator."
+          "bm": "Kukuhkan asas menambah dan menolak nombor besar sehingga ratus ribu menggunakan susunan bentuk lazim yang kemas.",
+          "en": "Strengthen adding and subtracting large numbers in neat vertical column form."
         }
       },
       "y4-c1-n3": {
-        "id": "dAgfnK528RA",
-        "title": "Math Antics - Order Of Operations",
-        "channel": "mathantics",
-        "duration": "9:39",
-        "durationSeconds": 579,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "0wMspCj03nY",
+        "title": "MATEMATIK TAHUN 4 - 3.2.1 Operasi bergabung tambah dan tolak dalam lingkungan RM100 000.",
+        "channel": "CGU CT",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/dAgfnK528RA/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/0wMspCj03nY/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menerangkan tertib operasi bergabung secara visual supaya murid mengikut urutan pengiraan yang betul.",
-          "en": "Explains order of operations visually so students evaluate mixed expressions accurately."
+          "bm": "Ikuti urutan pengiraan dari kiri ke kanan bagi menyelesaikan soalan operasi bergabung tambah dan tolak dengan yakin.",
+          "en": "Follow the left-to-right rule to solve mixed addition and subtraction problems confidently."
         }
       }
     }
@@ -85,80 +85,80 @@ export const YEAR4_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y4-c2": {
     "chapterId": "y4-c2",
     "overview": {
-      "id": "WV5VY76Pf5U",
-      "title": "Converting Fractions to Decimals Song",
-      "channel": "Numberock",
-      "duration": "3:21",
-      "durationSeconds": 201,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "p8X5pIvimbM",
+      "title": "MATEMATIK TAHUN 4 | Tambah Tolak Pecahan (1)",
+      "channel": "Cikgu Saffuan",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/WV5VY76Pf5U/maxresdefault.jpg",
-      "style": "song-animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/p8X5pIvimbM/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menghubungkan penukaran pecahan kepada perpuluhan dengan animasi lagu yang mudah difahami.",
-        "en": "Links fractions and decimals through a catchy animated conversion song."
+        "bm": "Fahami konsep menambah dan menolak pecahan dengan penyampaian bersahaja supaya murid tidak mudah putus asa.",
+        "en": "Grasp adding and subtracting fractions with a relaxed walkthrough that keeps learners encouraged."
       }
     },
     "subtopics": {
       "y4-c2-n1": {
-        "id": "Nsxb1ll_pBs",
-        "title": "Adding Mixed Numbers with Regrouping | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "5:56",
-        "durationSeconds": 356,
-        "language": "en",
+        "id": "MZhYcl_uGQY",
+        "title": "MATEMATIK TAHUN 4 - TOLAK PECAHAN",
+        "channel": "Cikgu Jumrah",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/Nsxb1ll_pBs/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/MZhYcl_uGQY/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara menambah nombor bercampur dengan mengumpul semula bahagian pecahan.",
-          "en": "Shows how to add mixed numbers and regroup improper fractional parts correctly."
+          "bm": "Pelajari langkah menyamakan penyebut semasa menolak pecahan dan nombor bercampur dengan cara paling ringkas.",
+          "en": "Learn to match denominators when subtracting fractions and mixed numbers the simplest way."
         }
       },
       "y4-c2-n2": {
-        "id": "KG6ILNOiMgM",
-        "title": "Math Antics - Decimal Place Value",
-        "channel": "mathantics",
-        "duration": "11:51",
-        "durationSeconds": 711,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "r2e5skxsnRM",
+        "title": "TAHUN 4 : MENGENAL PERPULUHAN HINGGA TIGA TEMPAT PERPULUHAN",
+        "channel": "aziz mamat",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/KG6ILNOiMgM/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/r2e5skxsnRM/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menghuraikan nilai tempat perpuluhan sehingga perseribu (tiga tempat perpuluhan) secara terperinci.",
-          "en": "Breaks down decimal place value through tenths, hundredths, and thousandths with crisp visuals."
+          "bm": "Kenali nilai tempat perpuluhan hingga tiga tempat perpuluhan menggunakan contoh nombor yang terang dan kemas.",
+          "en": "Explore decimal place value up to three decimal places with clear, tidy examples."
         }
       },
       "y4-c2-n3": {
-        "id": "5CAncQ4TZD4",
-        "title": "How to Find a Percent of a Number | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "5:38",
-        "durationSeconds": 338,
-        "language": "en",
+        "id": "5Ab4tTFr2IA",
+        "title": "MATEMATIK TAHUN 4 : PERATUSAN DARIPADA SUATU KUANTITI",
+        "channel": "CikSu @ CikguSuChannel",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/5CAncQ4TZD4/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/5Ab4tTFr2IA/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengajar kaedah mengira peratus daripada sesuatu kuantiti dengan langkah yang jelas.",
-          "en": "Teaches finding a percentage of a given quantity using clear step-by-step calculations."
+          "bm": "Lihat jalan kerja mudah untuk mengira peratusan daripada sesuatu kuantiti dalam situasi harian.",
+          "en": "See an easy worked method for finding a percentage of a quantity in everyday situations."
         }
       }
     }
@@ -166,80 +166,80 @@ export const YEAR4_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y4-c3": {
     "chapterId": "y4-c3",
     "overview": {
-      "id": "0iRbD5rM5qc",
-      "title": "Financial Literacy for Kids | Learn the basics of finance and budgeting",
-      "channel": "Learn Bright",
-      "duration": "6:14",
-      "durationSeconds": 374,
-      "language": "en",
+      "id": "MJMWgcTyALs",
+      "title": "MATEMATIK TAHUN 4 : WANG : Menyelesaikan Masalah Melibatkan Wang",
+      "channel": "Cikgu Jumrah",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/0iRbD5rM5qc/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/MJMWgcTyALs/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Memperkenalkan asas celik kewangan dan penyediaan bajet harian yang sesuai untuk murid sekolah rendah.",
-        "en": "Introduces core financial literacy and everyday budgeting skills for upper-elementary learners."
+        "bm": "Latih menyelesaikan masalah kewangan harian langkah demi langkah supaya kamu lebih yakin mengurus wang.",
+        "en": "Practice solving everyday money problems step by step to build financial confidence."
       }
     },
     "subtopics": {
       "y4-c3-n1": {
-        "id": "IuUpcCKTJBk",
-        "title": "Multiplying and Dividing Decimals: A Step-By-Step Review | How to Multiply and Divide Decimals",
-        "channel": "Math with Mr. J",
-        "duration": "13:07",
-        "durationSeconds": 787,
-        "language": "en",
+        "id": "870FAyPETTc",
+        "title": "MATEMATIK TAHUN 4 - 3.1.1 TAMBAH WANG HINGGA RM100 000",
+        "channel": "CGU CT",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/IuUpcCKTJBk/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/870FAyPETTc/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Melatih kemahiran mendarab dan membahagi nombor perpuluhan untuk menyelesaikan operasi wang.",
-          "en": "Builds accuracy multiplying and dividing decimals for solving multi-step money problems."
+          "bm": "Kuasai operasi tambah nilai wang hingga RM100 000 dengan cara menyusun titik perpuluhan secara kemas.",
+          "en": "Master adding money values up to RM100,000 by keeping decimal points neatly aligned."
         }
       },
       "y4-c3-n2": {
-        "id": "FpNyTKgi1Io",
-        "title": "Economics for Kids: Needs and Wants",
-        "channel": "Teaching Without Frills",
-        "duration": "2:59",
-        "durationSeconds": 179,
-        "language": "en",
+        "id": "ncz3RkpB1yY",
+        "title": "MATEMATIK TAHUN 4 - 3.3 PENGURUSAN WANG",
+        "channel": "CGU CT",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/FpNyTKgi1Io/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/ncz3RkpB1yY/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membezakan antara keperluan dan kehendak bagi merancang perbelanjaan dan bajet yang berhemat.",
-          "en": "Distinguishes needs from wants to help students plan thoughtful budgets."
+          "bm": "Pelajari asas pengurusan wang, keperluan, kehendak dan perancangan bajet yang mudah diamalkan oleh murid.",
+          "en": "Learn simple money management, needs vs wants, and budgeting habits students can practice."
         }
       },
       "y4-c3-n3": {
-        "id": "4UWoT_AIzzM",
-        "title": "Currency From Different Countries | Currency of all countries | World Currencies and their Countries",
-        "channel": "Pebbles Kids Learning",
-        "duration": "8:46",
-        "durationSeconds": 526,
-        "language": "en",
+        "id": "84E9OdHuJlc",
+        "title": "Kenali Mata Wang Utama Dunia | Matematik Tahun 4",
+        "channel": "Cikgu Pija Tajudin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/4UWoT_AIzzM/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/84E9OdHuJlc/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Memperkenalkan pelbagai mata wang dunia dari pelbagai negara untuk meluaskan pengetahuan kewangan.",
-          "en": "Introduces currencies from countries around the world to broaden global money awareness."
+          "bm": "Kenali mata wang utama dunia dan simbolnya dengan gaya penerangan ringkas yang seronok ditonton.",
+          "en": "Discover major world currencies and their symbols in a concise, enjoyable explanation."
         }
       }
     }
@@ -247,80 +247,80 @@ export const YEAR4_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y4-c4": {
     "chapterId": "y4-c4",
     "overview": {
-      "id": "iK1CUKzKB3c",
-      "title": "12 Hr and 24 Hr clock | Measuring Time | MH Grade 5 | Math | Khan Academy",
-      "channel": "Khan Academy India - English",
-      "duration": "5:08",
-      "durationSeconds": 308,
-      "language": "en",
+      "id": "RxENcUukOkE",
+      "title": "Masa dan Waktu | Sistem 12 Jam dan 24 Jam | Tahun 4",
+      "channel": "Cikgu Saffuan",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/iK1CUKzKB3c/maxresdefault.jpg",
+      "thumbnailUrl": "https://i.ytimg.com/vi/RxENcUukOkE/maxresdefault.jpg",
       "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menerangkan perbezaan dan penukaran antara sistem 12 jam dan sistem 24 jam secara sistematik.",
-        "en": "Explains how to read and convert between 12-hour and 24-hour clock systems."
+        "bm": "Bezakan sistem 12 jam dan sistem 24 jam dengan cara yang sangat jelas supaya mudah dibaca pada jadual harian.",
+        "en": "Compare 12-hour and 24-hour clock systems clearly so reading timetables feels effortless."
       }
     },
     "subtopics": {
       "y4-c4-n1": {
-        "id": "2U454ZDzaSI",
-        "title": "12 hours vs 24 hours time",
-        "channel": "Cam Answers",
-        "duration": "4:26",
-        "durationSeconds": 266,
-        "language": "en",
+        "id": "2HUa53ASq7I",
+        "title": "Cara Mengira Tempoh | Masa dan Waktu | Matematik Tahun 4 (1)",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/2U454ZDzaSI/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/2HUa53ASq7I/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membandingkan penulisan waktu a.m./p.m. dalam sistem 12 jam dengan format empat digit sistem 24 jam.",
-          "en": "Compares 12-hour a.m./p.m. notation directly with four-digit 24-hour clock times."
+          "bm": "Gunakan panduan waktu mula dan waktu tamat sebagai latihan membaca format masa dengan lebih tepat.",
+          "en": "Use start and end time guides to practice reading clock formats accurately."
         }
       },
       "y4-c4-n2": {
-        "id": "6hB1SgEdm2s",
-        "title": "An Intro to Elapsed Time Using a Clock | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "12:07",
-        "durationSeconds": 727,
-        "language": "en",
+        "id": "GAu7sZYi5Bk",
+        "title": "Cara Mengira Tempoh | Buku Teks Matematik Tahun 4(2)",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/6hB1SgEdm2s/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/GAu7sZYi5Bk/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing pengiraan tempoh masa menggunakan muka jam dari waktu mula hingga waktu tamat.",
-          "en": "Guides calculating elapsed duration on an analog clock from start time to end time."
+          "bm": "Ikuti contoh buku teks untuk mengira tempoh masa jam dan minit tanpa tersilap pinjam 60 minit.",
+          "en": "Follow textbook examples to compute elapsed hours and minutes without regrouping errors."
         }
       },
       "y4-c4-n3": {
-        "id": "XxZveE8nHcI",
-        "title": "Time Measurement Units: Decades, Centuries, Millennia Explained",
-        "channel": "Decroly Education Centre",
-        "duration": "5:34",
-        "durationSeconds": 334,
-        "language": "en",
+        "id": "340bF4bCtp4",
+        "title": "Mudah Tukar Unit Masa | Tahun Dekad dan Abad | Matematik Tahun 4(4)",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/XxZveE8nHcI/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/340bF4bCtp4/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menjelaskan perkaitan unit masa yang panjang seperti dekad, abad dan alaf dengan contoh garis masa.",
-          "en": "Explains larger time units—decades, centuries, and millennia—with clear timeline examples."
+          "bm": "Ingat pertukaran antara tahun, dekad dan abad dengan petua ringkas darab atau bahagi 10 dan 100.",
+          "en": "Recall conversions among years, decades, and centuries using quick ×/÷ 10 and 100 rules."
         }
       }
     }
@@ -328,80 +328,80 @@ export const YEAR4_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y4-c5": {
     "chapterId": "y4-c5",
     "overview": {
-      "id": "kOJFSH_Bn9U",
-      "title": "Metric Units of Length | Convert mm, cm, m and km",
-      "channel": "Math with Mr. J",
-      "duration": "5:14",
-      "durationSeconds": 314,
-      "language": "en",
+      "id": "JWhIMvaSEF0",
+      "title": "TUKAR UNIT PANJANG (PANJANG, JISIM DAN ISIPADU CECAIR) MATEMATIK TAHUN 4, 5 DAN 6",
+      "channel": "Cikgu Rodzi",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/kOJFSH_Bn9U/maxresdefault.jpg",
+      "thumbnailUrl": "https://i.ytimg.com/vi/JWhIMvaSEF0/maxresdefault.jpg",
       "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menunjukkan cara menukar unit panjang metrik (mm, cm, m dan km) secara tersusun.",
-        "en": "Walks through converting metric length units across mm, cm, m, and km."
+        "bm": "Gunakan kaedah tangga ringkas untuk menukar unit panjang mm, cm, m dan km dengan lebih yakin.",
+        "en": "Use a handy conversion ladder to switch between mm, cm, m, and km with confidence."
       }
     },
     "subtopics": {
       "y4-c5-n1": {
-        "id": "ptrKThVQwh4",
-        "title": "Metric Units of Mass | Convert mg, g, and kg",
-        "channel": "Math with Mr. J",
-        "duration": "5:46",
-        "durationSeconds": 346,
-        "language": "en",
+        "id": "sOcajfsMg4o",
+        "title": "Matematik Tahun 4 | Panjang, Jisim dan Isi Padu Cecair | Darab dan Bahagi Isi Padu Cecair",
+        "channel": "Cikgu Mix",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/ptrKThVQwh4/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/sOcajfsMg4o/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menerangkan tangga penukaran unit jisim metrik antara mg, g dan kg dengan faktor 1 000.",
-          "en": "Explains the metric mass conversion scale among mg, g, and kg using powers of 1,000."
+          "bm": "Fahami langkah mengira ukuran panjang, jisim dan isi padu cecair merentas unit metrik dengan jelas.",
+          "en": "Understand calculating length, mass, and liquid volume across metric units clearly."
         }
       },
       "y4-c5-n2": {
-        "id": "1oFv56vSvvA",
-        "title": "How to convert kilograms to milligrams and tons to ounces | Khan Academy",
-        "channel": "Khan Academy",
-        "duration": "5:52",
-        "durationSeconds": 352,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "ADSSUE8smO4",
+        "title": "MATEMATIK TAHUN 4 I PANJANG, JISIM & ISI PADU CECAIR : BAHAGI UKURAN PANJANG",
+        "channel": "Cikgu Jumrah",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/1oFv56vSvvA/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/ADSSUE8smO4/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan contoh pengiraan penukaran unit berat untuk membantu operasi sukatan harian.",
-          "en": "Models converting weight units step by step for everyday measurement calculations."
+          "bm": "Ikuti contoh membahagi ukuran unit metrik satu persatu supaya soalan bermajmuk terasa ringan.",
+          "en": "Follow worked examples dividing metric measures so compound questions feel light and clear."
         }
       },
       "y4-c5-n3": {
-        "id": "VaK2AJx79PE",
-        "title": "Kilometers and Meters | Converting km to m and Converting m to km | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "5:04",
-        "durationSeconds": 304,
-        "language": "en",
+        "id": "g3vSULr8rBo",
+        "title": "MATEMATIK TAHUN 4,5,6 | MENUKAR UNIT JISIM DALAM  BENTUK PECAHAN DAN PERPULUHAN OLEH CIKGU PAK MALAU",
+        "channel": "Pak Malau",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/VaK2AJx79PE/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/g3vSULr8rBo/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Melatih penukaran km kepada m dan sebaliknya termasuk nilai yang melibatkan perpuluhan.",
-          "en": "Practices converting between kilometers and meters, including decimal values."
+          "bm": "Kuasai cara menukar unit jisim dalam bentuk pecahan dan perpuluhan menggunakan contoh harian yang mudah.",
+          "en": "Master converting mass units expressed as fractions and decimals with simple daily examples."
         }
       }
     }
@@ -409,80 +409,80 @@ export const YEAR4_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y4-c6": {
     "chapterId": "y4-c6",
     "overview": {
-      "id": "qJwecTgce6c",
-      "title": "Math Antics - Volume",
-      "channel": "mathantics",
-      "duration": "12:36",
-      "durationSeconds": 756,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "_7t8i8AWK0w",
+      "title": "MATEMATIK TAHUN 4 : RUANG:  PERIMETER, LUAS DAN ISI PADU : Bahagian 2",
+      "channel": "Cikgu Jumrah",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/qJwecTgce6c/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/_7t8i8AWK0w/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Memperkenalkan konsep ruang tiga dimensi dan isi padu kubus serta kuboid secara visual.",
-        "en": "Introduces 3D space and the volume formula for cubes and rectangular prisms visually."
+        "bm": "Bezakan maksud perimeter, luas dan isi padu dengan penerangan visual supaya kamu tidak tertukar rumus.",
+        "en": "Tell perimeter, area, and volume apart visually so you never mix up their formulas."
       }
     },
     "subtopics": {
       "y4-c6-n1": {
-        "id": "P3AOoLbA3us",
-        "title": "Parallel, Perpendicular & Intersecting Lines Song | Types of Lines",
-        "channel": "Numberock",
-        "duration": "2:19",
-        "durationSeconds": 139,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "22eDn6mHKKg",
+        "title": "MATEMATIK TAHUN 4 : RUANG : SUDUT, GARIS SELARI DAN GARIS SERENJANG",
+        "channel": "Cikgu Jumrah",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/P3AOoLbA3us/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/22eDn6mHKKg/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membezakan garis selari, garis serenjang dan garis bersilang melalui animasi muzik yang ceria.",
-          "en": "Distinguishes parallel, perpendicular, and intersecting lines through an upbeat animated song."
+          "bm": "Kenali sudut tirus, tegak dan cakah serta perbezaan garis selari dengan garis serenjang secara santai.",
+          "en": "Identify acute, right, and obtuse angles plus parallel vs perpendicular lines with ease."
         }
       },
       "y4-c6-n2": {
-        "id": "xCdxURXMdFY",
-        "title": "Math Antics - Area",
-        "channel": "mathantics",
-        "duration": "10:26",
-        "durationSeconds": 626,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "jwyX3KqZWuM",
+        "title": "Matematik Tahun 4 | Ruang | Perimeter",
+        "channel": "Cikgu Mix",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/xCdxURXMdFY/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/jwyX3KqZWuM/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menerangkan asal usul dan penggunaan rumus luas bagi segi empat serta segi tiga secara jelas.",
-          "en": "Derives and applies area formulas for rectangles, squares, and triangles clearly."
+          "bm": "Gunakan kaedah keliling pagar untuk mengira perimeter bentuk 2D tanpa tertinggal mana-mana sisi.",
+          "en": "Use the fence-walk trick to find the perimeter of 2D shapes without missing any side."
         }
       },
       "y4-c6-n3": {
-        "id": "LZxXUb9iAZc",
-        "title": "Volume Song | Measuring Volume For Kids | 4th Grade - 5th Grade",
-        "channel": "Numberock",
-        "duration": "2:12",
-        "durationSeconds": 132,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "juaF1FviwbQ",
+        "title": "MATEMATIK TAHUN 4  -  ISIPADU KUBUS DAN KUBOID",
+        "channel": "cikguhidayah",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/LZxXUb9iAZc/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/juaF1FviwbQ/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengukuhkan rumus panjang × lebar × tinggi untuk mengira isi padu kubus dan kuboid.",
-          "en": "Reinforces length × width × height for calculating the volume of cubes and cuboids."
+          "bm": "Lihat cara mengira isi padu kubus dan kuboid menggunakan petak kubus unit serta rumus mudah.",
+          "en": "See how to find the volume of cubes and cuboids with unit cubes and a simple formula."
         }
       }
     }
@@ -490,80 +490,80 @@ export const YEAR4_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y4-c7": {
     "chapterId": "y4-c7",
     "overview": {
-      "id": "HpdMJaKaXXc",
-      "title": "Introduction to ratios | Ratios, proportions, units, and rates | Pre-Algebra | Khan Academy",
-      "channel": "Khan Academy",
-      "duration": "14:13",
-      "durationSeconds": 853,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "QKVscdND6IM",
+      "title": "MATEMATIK | TAHUN 4 | KOORDINAT, NISBAH DAN KADARAN | PENYELESAIAN MASALAH",
+      "channel": "Cikgu Suzana Anwar",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/HpdMJaKaXXc/maxresdefault.jpg",
+      "thumbnailUrl": "https://i.ytimg.com/vi/QKVscdND6IM/maxresdefault.jpg",
       "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Memperkenalkan konsep nisbah sebagai perbandingan dua kuantiti dengan contoh visual yang mudah.",
-        "en": "Introduces ratios as comparisons between two quantities with clear visual examples."
+        "bm": "Tonton cara menyelesaikan soalan gabungan koordinat, nisbah dan kadaran dengan langkah yang tersusun.",
+        "en": "Watch a clear walkthrough solving coordinates, ratio, and proportion problems step by step."
       }
     },
     "subtopics": {
       "y4-c7-n1": {
-        "id": "v4vXkDHYDyk",
-        "title": "Plotting Points on a Coordinate Plane | Quadrant 1",
-        "channel": "Math with Mr. J",
-        "duration": "5:38",
-        "durationSeconds": 338,
-        "language": "en",
+        "id": "8bgrvm4tht4",
+        "title": "Matematik Tahun 4 | Koordinat | Kenal dan Tentukan Koordinat (Bahagian 1)",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/v4vXkDHYDyk/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/8bgrvm4tht4/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan langkah menanda titik koordinat pada satah Cartes sukuan pertama secara tepat.",
-          "en": "Demonstrates plotting ordered pairs accurately on the first-quadrant Cartesian plane."
+          "bm": "Belajar membaca paksi-x dahulu kemudian paksi-y pada satah Cartes sukuan pertama supaya tidak terbalik.",
+          "en": "Learn to read the x-axis before the y-axis on the first-quadrant plane so coordinates stay right."
         }
       },
       "y4-c7-n2": {
-        "id": "GnIJQkzYWWs",
-        "title": "An Intro to Ratios | What is a Ratio? | Understanding Ratios | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "6:13",
-        "durationSeconds": 373,
-        "language": "en",
+        "id": "LbaCEUpJXFo",
+        "title": "Matematik Tahun 4 : Nisbah",
+        "channel": "CikSu @ CikguSuChannel",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/GnIJQkzYWWs/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/LbaCEUpJXFo/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid memahami dan menulis nisbah 1 : n daripada situasi perbandingan harian.",
-          "en": "Helps students interpret and write ratios, including unit ratios, from real comparisons."
+          "bm": "Fahami maksud nisbah 1 : n menggunakan contoh perbandingan objek yang mudah dan dekat dengan murid.",
+          "en": "Understand ratios written as 1 : n using friendly everyday object comparisons."
         }
       },
       "y4-c7-n3": {
-        "id": "g92xsLTyPdc",
-        "title": "How to Solve Proportions | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "8:36",
-        "durationSeconds": 516,
-        "language": "en",
+        "id": "Q4zGQ0tW4Dg",
+        "title": "Matematik Tahun 4 | Kadaran",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/g92xsLTyPdc/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/Q4zGQ0tW4Dg/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menerangkan kaedah menyelesaikan masalah kadaran dan mencari nilai yang tidak diketahui.",
-          "en": "Explains solving proportion problems to find unknown quantities systematically."
+          "bm": "Kuasai kaedah unitari dengan mencari nilai 1 unit dahulu supaya soalan kadaran jadi sangat mudah.",
+          "en": "Master the unitary method by finding the value of 1 unit first to solve proportion easily."
         }
       }
     }
@@ -571,80 +571,80 @@ export const YEAR4_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y4-c8": {
     "chapterId": "y4-c8",
     "overview": {
-      "id": "wFy1YIcZ9iU",
-      "title": "Bar Graphs | Statistics & Probability | Maths | FuseSchool",
-      "channel": "FuseSchool - Global Education",
-      "duration": "3:58",
-      "durationSeconds": 238,
-      "language": "en",
+      "id": "hxPaL9ygkvU",
+      "title": "Matematik Tahun 4 & Tahun 5 | Pengurusan Data | Bina Piktograf dan Carta Palang",
+      "channel": "Cikgu Saffuan",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/wFy1YIcZ9iU/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/hxPaL9ygkvU/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menunjukkan ciri utama carta palang dan cara mentafsir data dengan ringkas dan berkesan.",
-        "en": "Explains the key parts of bar graphs and how to interpret data clearly."
+        "bm": "Pelajari langkah membina piktograf dan carta palang yang kemas, lengkap bertajuk dan mudah dibaca.",
+        "en": "Learn to build neat pictographs and bar charts with clear titles and easy-to-read scales."
       }
     },
     "subtopics": {
       "y4-c8-n1": {
-        "id": "oYXmY5axC2I",
-        "title": "Bar Graphs for 2nd Grade Kids - Create your own Bar Graph",
-        "channel": "Math & Learning Videos 4 Kids",
-        "duration": "4:00",
-        "durationSeconds": 240,
-        "language": "en",
+        "id": "3qXOPzNySdw",
+        "title": "MATEMATIK | TAHUN 4 | PENGURUSAN DATA | BINA PIKTOGRAF",
+        "channel": "Cikgu Suzana Anwar",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/oYXmY5axC2I/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/3qXOPzNySdw/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid membina carta palang dengan tajuk, paksi berlabel dan skala yang seragam.",
-          "en": "Guides students through building a bar graph with clear titles, labeled axes, and even scales."
+          "bm": "Ikuti panduan langkah demi langkah melukis piktograf lengkap bersama petunjuk simbol yang tepat.",
+          "en": "Follow step-by-step guidance to draw a complete pictograph with an accurate symbol key."
         }
       },
       "y4-c8-n2": {
-        "id": "OmLl6pkvV-I",
-        "title": "Reading bar graph examples | Measurement and data | Early Math | Khan Academy",
-        "channel": "Khan Academy",
-        "duration": "2:56",
-        "durationSeconds": 176,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "Ofa71bP_ljE",
+        "title": "MATEMATIK | TAHUN 4 | PENGURUSAN DATA | BINA CARTA PALANG",
+        "channel": "Cikgu Suzana Anwar",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/OmLl6pkvV-I/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/Ofa71bP_ljE/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Melatih bacaan skala dan nilai tengah antara senggatan pada carta palang menggunakan contoh.",
-          "en": "Practices reading scales and values between grid lines on bar graphs with worked examples."
+          "bm": "Tentukan skala seragam yang sesuai semasa melukis dan membaca nilai pada carta palang.",
+          "en": "Choose even scales and read values accurately when constructing and interpreting bar charts."
         }
       },
       "y4-c8-n3": {
-        "id": "uftnBXB98l8",
-        "title": "Interpreting bar graphs (colors) | Math | 3rd grade | Khan Academy",
-        "channel": "Khan Academy",
-        "duration": "5:26",
-        "durationSeconds": 326,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "yK5z5TbTCxQ",
+        "title": "Carta palang  I  Pengurusan data  I  Matematik Tahun 4",
+        "channel": "CEKGU PIJAH",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/uftnBXB98l8/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/yK5z5TbTCxQ/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membantu murid membandingkan kategori dan membuat kesimpulan tepat berdasarkan carta palang.",
-          "en": "Helps students compare categories and draw accurate conclusions from bar graphs."
+          "bm": "Latih membandingkan ketinggian palang dan membuat kesimpulan mudah berdasarkan data carta.",
+          "en": "Practice comparing bar heights and drawing simple conclusions straight from chart data."
         }
       }
     }

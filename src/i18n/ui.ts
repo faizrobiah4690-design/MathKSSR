@@ -111,6 +111,8 @@ export interface UiStrings {
     formulaLabel: string;
     keyPointsLabel: string;
     lazimLabel: string;
+    infographicBadge: string;
+    memoryCueLabel: string;
   };
   examples: {
     stepLabel: string;
@@ -518,6 +520,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       formulaLabel: 'Rumus / Hubungan Utama',
       keyPointsLabel: 'Isi Penting',
       lazimLabel: 'Bentuk Lazim',
+      infographicBadge: 'Infografik Visual',
+      memoryCueLabel: 'Tip Ingat Mudah:',
     },
     examples: {
       stepLabel: 'Langkah',
@@ -999,6 +1003,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       formulaLabel: 'Key Formula / Rule',
       keyPointsLabel: 'Key Takeaways',
       lazimLabel: 'Vertical Algorithm',
+      infographicBadge: 'Visual Infographic',
+      memoryCueLabel: 'Easy Memory Tip:',
     },
     examples: {
       stepLabel: 'Step',

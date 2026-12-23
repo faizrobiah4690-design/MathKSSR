@@ -12,7 +12,12 @@ const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
 
 export const BANNED_TITLE_RE =
-  /notebooklm|slideshow|rakaman kelas|google meet|zoom meeting|pdpr live|live stream|#shorts|\bshorts\b/i;
+  /notebooklm|slideshow|rakaman kelas|google meet|zoom meeting|pdpr live|live stream|siaran langsung|kelas live|tuisyen live|\[live\]|🔴|#shorts|\bshorts\b/i;
+
+export const CJK_RE = /[\u4e00-\u9fff]/;
+export const TAMIL_RE = /[\u0b80-\u0bff]/;
+export const ID_NON_KSSR_RE =
+  /\b(matematika|kelas\s+[1-6]\s+sd|kurikulum\s+merdeka|sd\/mi|smp|sma|tema\s+\d)\b/i;
 
 export const MIN_DURATION_SECONDS = 90;
 export const MAX_DURATION_SECONDS = 1200;
@@ -335,6 +340,18 @@ export function evaluateEntry(entry, languageHint = null) {
   if (BANNED_TITLE_RE.test(entry.channel)) {
     reasons.push(`banned keyword in channel: "${entry.channel}"`);
   }
+  if (languageHint === 'bm') {
+    const combined = `${entry.title || ''} ${entry.channel || ''}`;
+    if (CJK_RE.test(combined)) {
+      reasons.push(`CJK characters rejected for BM slot: "${entry.title}"`);
+    }
+    if (TAMIL_RE.test(combined)) {
+      reasons.push(`Tamil characters rejected for BM slot: "${entry.title}"`);
+    }
+    if (ID_NON_KSSR_RE.test(combined)) {
+      reasons.push(`Indonesian non-KSSR marker rejected for BM slot: "${entry.title}"`);
+    }
+  }
   return {
     id: entry.id,
     title: entry.title,
@@ -370,6 +387,130 @@ export async function inspectMany(ids, { refresh = false, languageHint = null } 
   }
   await mergeAndSaveCache(newEntries);
   return results;
+}
+
+export function extractVideoIdFromUrl(raw) {
+  const input = String(raw || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(input)) {
+    return { id: input, url: `https://www.youtube.com/watch?v=${input}` };
+  }
+  let parsed;
+  try {
+    parsed = new URL(input);
+  } catch {
+    return { error: `Invalid URL or video ID: "${input}"` };
+  }
+  const host = parsed.hostname.toLowerCase();
+  const pathname = parsed.pathname;
+  if (/\/shorts(\/|$)/i.test(pathname)) {
+    return { error: 'YouTube Shorts rejected', resolvedUrl: input };
+  }
+  if (host === 'youtu.be') {
+    const seg = pathname.replace(/^\/+/, '').split('/')[0];
+    if (/^[A-Za-z0-9_-]{11}$/.test(seg)) {
+      return { id: seg, url: input };
+    }
+    return { error: `Could not extract 11-char ID from youtu.be URL: "${input}"`, resolvedUrl: input };
+  }
+  if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+    const vParam = parsed.searchParams.get('v');
+    if (vParam && /^[A-Za-z0-9_-]{11}$/.test(vParam)) {
+      return { id: vParam, url: input };
+    }
+    const embedMatch = pathname.match(/^\/embed\/([A-Za-z0-9_-]{11})(?:\/|$)/);
+    if (embedMatch) {
+      return { id: embedMatch[1], url: input };
+    }
+    return { error: `Could not extract 11-char video ID from YouTube URL: "${input}"`, resolvedUrl: input };
+  }
+  return { error: `Unsupported URL host: "${host}"`, resolvedUrl: input };
+}
+
+export async function resolveUrls(rawArgs, { refresh = false, languageHint = null } = {}) {
+  const resolvedItems = [];
+  const validIds = [];
+
+  for (const raw of rawArgs) {
+    const input = String(raw || '').trim();
+    if (!input) continue;
+
+    if (input.startsWith('https://vertexaisearch.cloud.google.com/grounding-api-redirect/')) {
+      try {
+        const res = await fetch(input, {
+          method: 'HEAD',
+          redirect: 'manual',
+          headers: { 'User-Agent': USER_AGENT },
+        });
+        const location = res.headers.get('location') || '';
+        if (!location) {
+          resolvedItems.push({
+            url: input,
+            pass: false,
+            reasons: [`Redirect did not return Location header (HTTP ${res.status})`],
+          });
+          continue;
+        }
+        const extracted = extractVideoIdFromUrl(location);
+        if (extracted.error) {
+          resolvedItems.push({
+            url: input,
+            resolvedUrl: location,
+            pass: false,
+            reasons: [extracted.error],
+          });
+          continue;
+        }
+        resolvedItems.push({ url: input, resolvedUrl: location, id: extracted.id });
+        validIds.push(extracted.id);
+      } catch (err) {
+        resolvedItems.push({
+          url: input,
+          pass: false,
+          reasons: [`Redirect HEAD failed: ${err.message}`],
+        });
+      }
+      continue;
+    }
+
+    const extracted = extractVideoIdFromUrl(input);
+    if (extracted.error) {
+      resolvedItems.push({
+        url: input,
+        resolvedUrl: extracted.resolvedUrl || input,
+        pass: false,
+        reasons: [extracted.error],
+      });
+      continue;
+    }
+    resolvedItems.push({ url: input, resolvedUrl: extracted.url, id: extracted.id });
+    validIds.push(extracted.id);
+  }
+
+  const uniqueValidIds = [...new Set(validIds)];
+  const inspectedList =
+    uniqueValidIds.length > 0
+      ? await inspectMany(uniqueValidIds, { refresh, languageHint })
+      : [];
+  const inspectedById = new Map(inspectedList.map((r) => [r.id, r]));
+
+  return resolvedItems.map((item) => {
+    if (item.pass === false) return item;
+    const inspected = inspectedById.get(item.id);
+    if (!inspected) {
+      return {
+        url: item.url,
+        resolvedUrl: item.resolvedUrl,
+        id: item.id,
+        pass: false,
+        reasons: ['Inspection returned no result'],
+      };
+    }
+    return {
+      url: item.url,
+      resolvedUrl: item.resolvedUrl,
+      ...inspected,
+    };
+  });
 }
 
 async function main() {
@@ -413,7 +554,23 @@ async function main() {
     return;
   }
 
-  console.error('Commands: search, inspect (sanctioned RustXNG + oEmbed + HD thumbnail HEAD only)');
+  if (cmd === 'resolve') {
+    const refresh = args.includes('--refresh');
+    const bm = args.includes('--bm');
+    const urls = args.slice(1).filter((a) => !a.startsWith('--'));
+    if (urls.length === 0) {
+      console.error('Usage: node scripts/yt-curate-helper.mjs resolve <url1> <url2> ... [--bm] [--refresh]');
+      process.exit(1);
+    }
+    const results = await resolveUrls(urls, {
+      refresh,
+      languageHint: bm ? 'bm' : 'en',
+    });
+    console.log(JSON.stringify(results, null, 2));
+    return;
+  }
+
+  console.error('Commands: search, inspect, resolve (sanctioned RustXNG + oEmbed + HD thumbnail HEAD only)');
   process.exit(1);
 }
 

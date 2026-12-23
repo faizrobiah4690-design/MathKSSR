@@ -676,3 +676,131 @@ export interface ChapterVideoBundle {
   overview: CuratedYouTubeVideo;
   subtopics: Record<string, CuratedYouTubeVideo>;
 }
+
+export type NoteVisualSpec =
+  | {
+      kind: 'place-value-blocks';
+      numberLabel: string;
+      columns: { place: BilingualText; digit: string; value: string; highlight?: boolean }[];
+      expandedText?: string;
+      showBlocks?: { tens: number; ones: number };
+    }
+  | {
+      kind: 'number-line-jump';
+      min: number;
+      max: number;
+      step: number;
+      highlights: { value: number; label?: string; tone?: 'brand' | 'amber' | 'danger' }[];
+      jumps?: { from: number; to: number; label: string }[];
+      caption?: BilingualText;
+    }
+  | {
+      kind: 'fraction-model';
+      mode: 'bar' | 'pie' | 'grid100' | 'equiv-bridge';
+      parts: { label: string; numerator: number; denominator: number; secondaryLabel?: string }[];
+      bridge?: { fraction: string; decimal: string; percent: string };
+    }
+  | {
+      kind: 'operation-steps';
+      steps: { badge: string; title: BilingualText; math: string; note?: BilingualText }[];
+      caution?: BilingualText;
+    }
+  | {
+      kind: 'array-groups';
+      groups: number;
+      perGroup: number;
+      remainder?: number;
+      itemShape?: 'dot' | 'star' | 'box';
+      expression: string;
+      caption?: BilingualText;
+    }
+  | {
+      kind: 'money-visual';
+      mode: 'notes-coins' | 'flow';
+      notes?: number[];
+      coins?: number[];
+      totalLabel?: string;
+      flowNodes?: { label: BilingualText; value: string; tone?: 'brand' | 'amber' | 'danger' }[];
+      flowOperator?: string;
+    }
+  | {
+      kind: 'clock-timeline';
+      mode: 'clock' | 'timeline' | 'timezone';
+      hour?: number;
+      minute?: number;
+      shadeSector?: 'quarter' | 'half' | 'three-quarter';
+      clockLabel?: BilingualText;
+      stops?: { label: BilingualText; time: string; highlight?: boolean }[];
+      durationLabel?: BilingualText;
+    }
+  | {
+      kind: 'unit-staircase';
+      steps: { unit: string; example?: string }[];
+      downFactors: string[];
+      upFactors: string[];
+      summaryRule?: BilingualText;
+    }
+  | {
+      kind: 'geometry-diagram';
+      shape:
+        | 'rect'
+        | 'square'
+        | 'triangle'
+        | 'circle'
+        | 'cuboid'
+        | 'angle'
+        | 'lines'
+        | 'polygon'
+        | 'net-cube'
+        | 'composite-L';
+      labels: {
+        top?: string;
+        right?: string;
+        bottom?: string;
+        left?: string;
+        center?: string;
+        extra?: string;
+      };
+      highlight?: 'perimeter' | 'area' | 'volume' | 'radius' | 'diameter' | 'angle';
+      sides?: number;
+      angleDeg?: number;
+    }
+  | {
+      kind: 'coordinate-ratio';
+      mode: 'cartesian' | 'ratio-tape' | 'scale';
+      points?: { label: string; x: number; y: number }[];
+      gridMax?: number;
+      showDistance?: boolean;
+      ratioLeft?: { label: BilingualText; count: number };
+      ratioRight?: { label: BilingualText; count: number };
+      ratioSummary?: string;
+      scaleMap?: string;
+      scaleReal?: string;
+    }
+  | {
+      kind: 'data-chart';
+      mode: 'tally' | 'pictograph' | 'bar' | 'pie' | 'stats-tiles' | 'likelihood';
+      items?: { label: string; value: number; highlight?: boolean }[];
+      keyText?: BilingualText;
+      stats?: { values: number[]; highlightLabel: BilingualText; formula: string };
+      likelihoodIndex?: 0 | 1 | 2 | 3 | 4;
+    }
+  | {
+      kind: 'comparison-cards';
+      columns: {
+        heading: BilingualText;
+        badge?: string;
+        points: BilingualText[];
+        example?: string;
+        tone?: 'brand' | 'amber' | 'danger';
+      }[];
+    };
+
+export interface NoteInfographicEntry {
+  noteId: string;
+  title: BilingualText;
+  memoryCue: BilingualText;
+  spec: NoteVisualSpec;
+}
+
+export type YearNoteVisualMap = Record<string, NoteInfographicEntry>;

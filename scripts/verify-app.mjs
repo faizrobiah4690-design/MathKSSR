@@ -211,6 +211,57 @@ async function scrollAndCheckMediaAndOverflow(page, route, label) {
   assert(rawLeak === null, `Raw math token leak on ${route} (${label}): "${rawLeak}"`);
 }
 
+async function assertChapterNoteInfographics(page, route, label) {
+  await page.waitForTimeout(250);
+  const res = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('[data-testid="note-infographic"]'));
+    const bad = cards.filter((card) => {
+      const svg = card.querySelector('svg');
+      if (!svg) return true;
+      const r = svg.getBoundingClientRect();
+      return !(r.width > 0 && r.height > 0);
+    });
+    return {
+      count: cards.length,
+      badCount: bad.length,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    };
+  });
+  assert(
+    res.count >= 3,
+    `Expected >=3 [data-testid="note-infographic"] cards on ${route} (${label}), got ${res.count}`
+  );
+  assert(
+    res.badCount === 0,
+    `${res.badCount}/${res.count} note infographics missing visible SVG on ${route} (${label})`
+  );
+  assert(
+    res.scrollWidth <= res.innerWidth,
+    `Horizontal overflow on ${route} (${label}): scrollWidth=${res.scrollWidth} > innerWidth=${res.innerWidth}`
+  );
+}
+
+async function assertChapterVideosBm(page, route, label) {
+  await page.locator('[role="tab"]', { hasText: /Video Pelajaran|Video Lessons/i }).click();
+  await page.waitForTimeout(300);
+  const vidTabSpinner = page.locator('main [role="status"] svg.animate-spin');
+  if ((await vidTabSpinner.count()) > 0) {
+    await vidTabSpinner.first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(200);
+  }
+  const check = await page.evaluate(() => {
+    const panel = document.querySelector('main [role="tabpanel"]') || document.querySelector('main');
+    const txt = panel?.innerText || '';
+    const hasBmBadge = /Bahasa Melayu/i.test(txt);
+    const hasDoubleDot = /·\s*·/.test(txt);
+    return { hasBmBadge, hasDoubleDot };
+  });
+  assert(check.hasBmBadge, `Missing "Bahasa Melayu" badge on ${route}#videos (${label})`);
+  assert(!check.hasDoubleDot, `Double-dot metadata artifact found on ${route}#videos (${label})`);
+  await scrollAndCheckMediaAndOverflow(page, `${route}#videos`, label);
+}
+
 async function testVideoPlayPause(page, route) {
   const playBtn = page.locator('button', { hasText: /Mainkan Klip|Play Clip/i }).first();
   const count = await playBtn.count();
@@ -414,26 +465,32 @@ async function main() {
       'Arena OX feedback did not render after clicking O zone'
     );
 
-    // 2. Screenshot 3: chapter-y6-desktop-light.png + Chapter E2E (y6-c2)
+    // 2. Screenshot 3: chapter-y1-notes-desktop.png, chapter-y6-notes-desktop.png, chapter-y6-videos-desktop.png
+    await navigateAndWait(page, '#/chapter/y1-c1');
+    await assertChapterNoteInfographics(page, '#/chapter/y1-c1', 'desktop-light-bm');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const shotY1NotesDesktop = path.join(ARTIFACT_DIR, 'chapter-y1-notes-desktop.png');
+    await page.screenshot({ path: shotY1NotesDesktop, fullPage: false });
+    console.log(`Saved ${shotY1NotesDesktop}`);
+    await assertChapterVideosBm(page, '#/chapter/y1-c1', 'desktop-light-bm');
+
     await navigateAndWait(page, '#/chapter/y6-c2');
+    await assertChapterNoteInfographics(page, '#/chapter/y6-c2', 'desktop-light-bm');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(200);
     const shot3 = path.join(ARTIFACT_DIR, 'chapter-y6-desktop-light.png');
     await page.screenshot({ path: shot3, fullPage: false });
     console.log(`Saved ${shot3}`);
+    const shotY6NotesDesktop = path.join(ARTIFACT_DIR, 'chapter-y6-notes-desktop.png');
+    await page.screenshot({ path: shotY6NotesDesktop, fullPage: false });
+    console.log(`Saved ${shotY6NotesDesktop}`);
 
     // Test video play/pause inside BrollPlayer on chapter page
     await testVideoPlayPause(page, '#/chapter/y6-c2');
 
-    // Switch to Video Pelajaran tab, check overflow/media/axe, and capture screenshot
-    await page.locator('[role="tab"]', { hasText: /Video Pelajaran|Video Lessons/i }).click();
-    await page.waitForTimeout(300);
-    const vidTabSpinner = page.locator('main [role="status"] svg.animate-spin');
-    if ((await vidTabSpinner.count()) > 0) {
-      await vidTabSpinner.first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
-      await page.waitForTimeout(200);
-    }
-    await scrollAndCheckMediaAndOverflow(page, '#/chapter/y6-c2#videos', 'desktop-light-bm');
+    // Switch to Video Pelajaran tab, check BM badge/no double-dots/overflow/media/axe, and capture screenshot
+    await assertChapterVideosBm(page, '#/chapter/y6-c2', 'desktop-light-bm');
     const vidDesktopAxe = await collectAxeViolations(page, '#/chapter/y6-c2#videos', 'light');
     assert(
       vidDesktopAxe.bad.length === 0,
@@ -626,6 +683,19 @@ async function main() {
     await page.screenshot({ path: shot2, fullPage: false });
     console.log(`Saved ${shot2}`);
 
+    // Verify y1-c1 and y6-c2 infographics + BM video badges in Desktop Dark
+    await navigateAndWait(page, '#/chapter/y1-c1');
+    await assertChapterNoteInfographics(page, '#/chapter/y1-c1', 'desktop-dark-en');
+    await assertChapterVideosBm(page, '#/chapter/y1-c1', 'desktop-dark-en');
+    await navigateAndWait(page, '#/chapter/y6-c2');
+    await assertChapterNoteInfographics(page, '#/chapter/y6-c2', 'desktop-dark-en');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shotY6NotesDark = path.join(ARTIFACT_DIR, 'chapter-y6-notes-dark.png');
+    await page.screenshot({ path: shotY6NotesDark, fullPage: false });
+    console.log(`Saved ${shotY6NotesDark}`);
+    await assertChapterVideosBm(page, '#/chapter/y6-c2', 'desktop-dark-en');
+
     // 4. Labs E2E + Screenshot 4 (labs-fractions-desktop-dark.png)
     await navigateAndWait(page, '#/labs');
     const labBtns = page.locator('section[aria-label="Select Lab"] button, section[aria-label="Pilih Makmal"] button');
@@ -813,15 +883,18 @@ async function main() {
     await page.screenshot({ path: shotArcadeMobile, fullPage: false });
     console.log(`Saved ${shotArcadeMobile}`);
 
+    await navigateAndWait(page, '#/chapter/y1-c1');
+    await assertChapterNoteInfographics(page, '#/chapter/y1-c1', 'mobile-390-light-bm');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shotY1NotesMobile = path.join(ARTIFACT_DIR, 'chapter-y1-notes-mobile.png');
+    await page.screenshot({ path: shotY1NotesMobile, fullPage: false });
+    console.log(`Saved ${shotY1NotesMobile}`);
+    await assertChapterVideosBm(page, '#/chapter/y1-c1', 'mobile-390-light-bm');
+
     await navigateAndWait(page, '#/chapter/y6-c2');
-    await page.locator('[role="tab"]', { hasText: /Video Pelajaran|Video Lessons/i }).click();
-    await page.waitForTimeout(300);
-    const vidMobileSpinner = page.locator('main [role="status"] svg.animate-spin');
-    if ((await vidMobileSpinner.count()) > 0) {
-      await vidMobileSpinner.first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
-      await page.waitForTimeout(200);
-    }
-    await scrollAndCheckMediaAndOverflow(page, '#/chapter/y6-c2#videos', 'mobile-390-light-bm');
+    await assertChapterNoteInfographics(page, '#/chapter/y6-c2', 'mobile-390-light-bm');
+    await assertChapterVideosBm(page, '#/chapter/y6-c2', 'mobile-390-light-bm');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(150);
     const shotVideosMobile = path.join(ARTIFACT_DIR, 'chapter-y6-videos-mobile.png');

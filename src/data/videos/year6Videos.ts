@@ -4,80 +4,80 @@ export const YEAR6_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y6-c1": {
     "chapterId": "y6-c1",
     "overview": {
-      "id": "NOx6jlVSSpU",
-      "title": "Whole Number Expanded Form, Word Form, and Standard Form | Math with Mr. J",
-      "channel": "Math with Mr. J",
-      "duration": "17:32",
-      "durationSeconds": 1052,
-      "language": "en",
+      "id": "m5hDJ6HJaM0",
+      "title": "Kelas@CikguSarrie | 2022 | Tahun 6 | 1.1 Nombor bulat sehingga 10 000 000",
+      "channel": "Cikgu Sarrie",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/NOx6jlVSSpU/maxresdefault.jpg",
-      "style": "visual-walkthrough",
+      "thumbnailUrl": "https://i.ytimg.com/vi/m5hDJ6HJaM0/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Mengukuhkan pembacaan dan penulisan nombor bulat besar sehingga jutaan dalam bentuk angka, perkataan dan cerakinan.",
-        "en": "Strengthens reading and writing large whole numbers in standard, word, and expanded forms."
+        "bm": "Sesi ulang kaji Cikgu Sarrie membantu murid mengenali nombor bulat besar sehingga 10 000 000 dengan lebih yakin.",
+        "en": "Supportive BM lesson helping learners read and understand whole numbers up to 10 000 000."
       }
     },
     "subtopics": {
       "y6-c1-n1": {
-        "id": "SiQbegnH1NA",
-        "title": "Converting Between Fractions and Decimals | Fractions to Decimals | Decimals to Fractions",
-        "channel": "Math with Mr. J",
-        "duration": "9:11",
-        "durationSeconds": 551,
-        "language": "en",
+        "id": "pNVPHbt0ku8",
+        "title": "Matematik Tahun 6 - ms 9 (Pecahan Juta & Perpuluhan Juta) Contoh 1&2",
+        "channel": "MrCikgu",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/SiQbegnH1NA/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/pNVPHbt0ku8/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Melatih kemahiran menukar antara pecahan dan perpuluhan sebagai asas penting untuk pecahan juta dan perpuluhan juta.",
-          "en": "Builds fluency converting between fractions and decimals to support fractions and decimals of a million."
+          "bm": "MrCikgu menerangkan contoh buku teks pecahan juta dan perpuluhan juta secara perlahan supaya senang diikuti.",
+          "en": "Calm BM walkthrough covering textbook examples of fractions and decimals of a million."
         }
       },
       "y6-c1-n2": {
-        "id": "ydm2cxacPIM",
-        "title": "Prime and Composite Numbers | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "7:03",
-        "durationSeconds": 423,
-        "language": "en",
+        "id": "YGn3t4x1Bv0",
+        "title": "Tahap II (2022) | Matematik (Tahun 6): Nombor Perdana dan Nombor Gubahan",
+        "channel": "ntv7malaysia",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/ydm2cxacPIM/maxresdefault.jpg",
-        "style": "visual-walkthrough",
+        "thumbnailUrl": "https://i.ytimg.com/vi/YGn3t4x1Bv0/maxresdefault.jpg",
+        "style": "studio-lesson",
         "learningFocus": {
-          "bm": "Membezakan nombor perdana dan nombor gubahan dengan menyemak faktor bagi setiap nombor secara sistematik.",
-          "en": "Distinguishes prime and composite numbers by checking factor pairs systematically."
+          "bm": "DidikTV KPM menjadikan perbezaan antara nombor perdana dan nombor gubahan mudah difahami dengan carta seratus.",
+          "en": "DidikTV KPM makes distinguishing prime and composite numbers easy using visual charts."
         }
       },
       "y6-c1-n3": {
-        "id": "x41BCrYh8Kc",
-        "title": "Order of Operations: A Step-By-Step Guide | PEMDAS | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "8:07",
-        "durationSeconds": 487,
-        "language": "en",
+        "id": "GqRO4Y8hy3w",
+        "title": "OPERASI BERGABUNG (Prinsip Ku DaBa TaTo/BODMAS)",
+        "channel": "Cikgu Rodzi",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/x41BCrYh8Kc/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/GqRO4Y8hy3w/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid menyelesaikan operasi bergabung mengikut tertib operasi dengan tepat tanpa kesilapan langkah.",
-          "en": "Guides learners through combined operations in the correct order with clear step-by-step checks."
+          "bm": "Panduan mudah prinsip KuDaBaTaTo memastikan murid menyelesaikan operasi bergabung mengikut tertib yang betul.",
+          "en": "Simple KuDaBaTaTo guide keeping combined-operation steps in the correct order."
         }
       }
     }
@@ -85,80 +85,80 @@ export const YEAR6_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y6-c2": {
     "chapterId": "y6-c2",
     "overview": {
-      "id": "-Xt4UDk7Kzw",
-      "title": "Converting Between Fractions, Decimals, and Percentages",
-      "channel": "Professor Dave Explains",
-      "duration": "5:21",
-      "durationSeconds": 321,
-      "language": "en",
+      "id": "eou7AO3cgH0",
+      "title": "MATEMATIK | TAHUN 6 | BAHAGI PECAHAN  #matematiktahun6 #cikguruth",
+      "channel": "CIKGU RUTH",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/-Xt4UDk7Kzw/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/eou7AO3cgH0/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menghubungkan penukaran antara pecahan, perpuluhan dan peratus dengan cekap untuk menyelesaikan masalah lanjutan.",
-        "en": "Connects converting smoothly among fractions, decimals, and percentages for advanced problem solving."
+        "bm": "Cikgu Ruth menerangkan langkah asas bahagi pecahan dengan contoh visual mudah untuk persediaan topik lanjutan.",
+        "en": "Clear BM introduction to dividing fractions using simple steps for advanced fraction work."
       }
     },
     "subtopics": {
       "y6-c2-n1": {
-        "id": "4lkq3DgvmJo",
-        "title": "Math Antics - Dividing Fractions",
-        "channel": "mathantics",
-        "duration": "5:13",
-        "durationSeconds": 313,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "cv32PK7OeAo",
+        "title": "MATEMATIK TAHUN 6 - KAEDAH MUDAH Bahagi Pecahan (1)",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/4lkq3DgvmJo/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/cv32PK7OeAo/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menerangkan mengapa pembahagian pecahan dilakukan dengan mendarab salingan penyebut dan pengangka pecahan kedua.",
-          "en": "Explains why dividing fractions works by multiplying by the reciprocal of the second fraction."
+          "bm": "Kaedah mudah Cikgu Saffuan membantu murid mengingat langkah tukar bahagi kepada darab dan salingan penyebut dengan pengangka.",
+          "en": "Easy BM method reinforcing multiplying by the reciprocal when dividing fractions."
         }
       },
       "y6-c2-n2": {
-        "id": "Val4TmjHXRY",
-        "title": "How to Divide a Decimal by a Decimal | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "9:09",
-        "durationSeconds": 549,
-        "language": "en",
+        "id": "B5ZM41R3_bc",
+        "title": "Matematik Tahun 6 : Unit 2 : Bahagi Perpuluhan",
+        "channel": "Cikgu Dell - Matematik",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/Val4TmjHXRY/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/B5ZM41R3_bc/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara menganjak titik perpuluhan pada pembahagi dan yang dibahagi sebelum melakukan bahagi panjang.",
-          "en": "Demonstrates shifting decimal points in divisor and dividend before carrying out long division accurately."
+          "bm": "Cikgu Dell menunjukkan cara menggerakkan titik perpuluhan secara kemas ketika membahagi perpuluhan.",
+          "en": "Neat BM demonstration shifting decimal points properly when dividing decimals."
         }
       },
       "y6-c2-n3": {
-        "id": "5nZEUpZX_P0",
-        "title": "Math Antics - Calculating Percent Change",
-        "channel": "mathantics",
-        "duration": "12:51",
-        "durationSeconds": 771,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "zpbbO8G-JI8",
+        "title": "Tahap II (2022) - Klip | Matematik(Tahun 6):Peratus Melebihi 100% Daripada Kuantiti Dalam Perpuluhan",
+        "channel": "ntv7malaysia",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/5nZEUpZX_P0/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/zpbbO8G-JI8/maxresdefault.jpg",
+        "style": "studio-lesson",
         "learningFocus": {
-          "bm": "Mengajar pengiraan peningkatan dan penurunan peratus berbanding nilai asal secara jelas dan visual.",
-          "en": "Teaches calculating percentage increase and decrease relative to the original value visually."
+          "bm": "Klip DidikTV KPM menjelaskan peratus melebihi 100% daripada kuantiti perpuluhan dengan contoh harian.",
+          "en": "DidikTV KPM clip clarifying percentages above 100% from decimal quantities."
         }
       }
     }
@@ -166,80 +166,80 @@ export const YEAR6_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y6-c3": {
     "chapterId": "y6-c3",
     "overview": {
-      "id": "5qxX222sLtE",
-      "title": "How to Calculate a Discount and Sale Price | Math with Mr. J",
-      "channel": "Math with Mr. J",
-      "duration": "6:32",
-      "durationSeconds": 392,
-      "language": "en",
+      "id": "enSZmETtixs",
+      "title": "Matematik Tahun 6 - Wang - Harga kos, Untung, Diskaun, Rebat , Aset, Liabiliti, Cukai-By Cikgu Zue",
+      "channel": "sk pintas raya",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/5qxX222sLtE/maxresdefault.jpg",
+      "thumbnailUrl": "https://i.ytimg.com/vi/enSZmETtixs/maxresdefault.jpg",
       "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menunjukkan cara mengira diskaun dan harga jual selepas potongan dalam situasi pembelian harian.",
-        "en": "Shows how to calculate discounts and final sale prices in realistic everyday shopping scenarios."
+        "bm": "Ringkasan padat harga kos, untung, diskaun, rebat, aset, liabiliti dan cukai sebagai persediaan mudah Tahun 6.",
+        "en": "Concise BM overview of cost price, profit, discount, rebate, assets, liabilities, and tax."
       }
     },
     "subtopics": {
       "y6-c3-n1": {
-        "id": "uMsxFVh0qtY",
-        "title": "PERCENTAGES % 1️⃣| Profit | Loss | Discount | Commission| Grade 9 Maths| Selling price, Buying price",
-        "channel": "Maths Basics Galaxy",
-        "duration": "6:27",
-        "durationSeconds": 387,
-        "language": "en",
+        "id": "1bxncVkxXEE",
+        "title": "Matematik Tahun 6 : Unit 3 : Wang Rebat",
+        "channel": "Cikgu Dell - Matematik",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/uMsxFVh0qtY/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/1bxncVkxXEE/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membezakan harga kos, harga jual, untung, rugi dan diskaun melalui contoh pengiraan peratus yang teratur.",
-          "en": "Distinguishes cost price, selling price, profit, loss, and discount through structured percentage examples."
+          "bm": "Cikgu Dell menerangkan potongan harga dan rebat dengan contoh kiraan Ringgit Malaysia yang mudah difahami.",
+          "en": "Clear BM examples explaining discounts and rebates in Ringgit Malaysia."
         }
       },
       "y6-c3-n2": {
-        "id": "zmX7agR-gHA",
-        "title": "How to Calculate Sales Tax without a Calculator | Calculating Sales Tax by Hand | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "7:04",
-        "durationSeconds": 424,
-        "language": "en",
+        "id": "mk71-R4msXU",
+        "title": "CUKAI PERKHIDMATAN   |    MATEMATIK TAHUN 6",
+        "channel": "Cikgu Mohd Afiq Yusof",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/zmX7agR-gHA/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/mk71-R4msXU/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid mengira cukai perkhidmatan tanpa kalkulator dan memahami jumlah pada bil atau invois.",
-          "en": "Walks through calculating sales/service tax by hand to understand final totals on bills and invoices."
+          "bm": "Penerangan ringkas tentang cukai perkhidmatan dalam bil dan resit harian supaya murid faham cara pengiraannya.",
+          "en": "Short BM lesson on calculating service tax on everyday Malaysian bills and receipts."
         }
       },
       "y6-c3-n3": {
-        "id": "i4FAekxeS_o",
-        "title": "How insurance works | Insurance | Financial mathematics (TX TEKS) | Khan Academy",
-        "channel": "Khan Academy",
-        "duration": "4:50",
-        "durationSeconds": 290,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "9KwaTzhSoZc",
+        "title": "Tahap II (2022) | Matematik (Tahun 6): Wang - Insurans Dan Takaful",
+        "channel": "ntv7malaysia",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/i4FAekxeS_o/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/9KwaTzhSoZc/maxresdefault.jpg",
+        "style": "studio-lesson",
         "learningFocus": {
-          "bm": "Menerangkan konsep asas perlindungan risiko dan bagaimana insurans berfungsi sebagai persediaan kewangan seperti prinsip takaful.",
-          "en": "Explains how insurance pools risk to protect against unexpected financial loss, complementing Malaysian takaful concepts."
+          "bm": "DidikTV KPM mengupas kepentingan insurans dan takaful dengan bahasa mudah yang dekat dengan keluarga Malaysia.",
+          "en": "DidikTV KPM broadcast explaining insurance and takaful in simple terms for Malaysian students."
         }
       }
     }
@@ -247,80 +247,80 @@ export const YEAR6_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y6-c4": {
     "chapterId": "y6-c4",
     "overview": {
-      "id": "iuMsrMYdMSs",
-      "title": "Time Zones, the Date Line and Daylight Saving — Explained Like Never Before",
-      "channel": "Earth Diary",
-      "duration": "9:03",
-      "durationSeconds": 543,
-      "language": "en",
+      "id": "uco3AJjLIwM",
+      "title": "Tahun 6 | Matematik | Masa Dan Waktu | R088",
+      "channel": "EduwebTV KPM",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/iuMsrMYdMSs/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/uco3AJjLIwM/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Menjelaskan pembahagian zon masa dunia, garis tarikh antarabangsa dan perbezaan waktu antara negara secara visual.",
-        "en": "Explains world time zones, the International Date Line, and global time differences visually."
+        "bm": "Video rasmi EduwebTV KPM membantu murid memahami konsep masa dan waktu Tahun 6 secara visual dan menyeronokkan.",
+        "en": "Official EduwebTV KPM lesson building visual intuition for Year 6 time concepts."
       }
     },
     "subtopics": {
       "y6-c4-n1": {
-        "id": "-Gd2HQU1MuQ",
-        "title": "24 Time Zones, One Planet: Understanding Time Zones Made Easy 🌍🧭 | TVO Learn",
-        "channel": "TVO Learn",
-        "duration": "2:25",
-        "durationSeconds": 145,
-        "language": "en",
+        "id": "V3T2CCJRoUg",
+        "title": "Tahap II (2022) - Klip | Matematik (Tahun 6): Masa Dan Waktu - Kenali Zon Masa Dunia",
+        "channel": "ntv7malaysia",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/-Gd2HQU1MuQ/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/V3T2CCJRoUg/maxresdefault.jpg",
+        "style": "studio-lesson",
         "learningFocus": {
-          "bm": "Memperkenalkan konsep 24 zon masa di Bumi dan hubungan putaran planet dengan waktu UTC/GMT.",
-          "en": "Introduces Earth’s 24 time zones and how planetary rotation establishes UTC/GMT reference times."
+          "bm": "Klip pendek DidikTV KPM memperkenalkan zon masa dunia secara jelas supaya murid mudah faham beza waktu timur dan barat.",
+          "en": "Short DidikTV KPM clip introducing world time zones and east-west time differences."
         }
       },
       "y6-c4-n2": {
-        "id": "fWqlqyIDqdc",
-        "title": "What Is GMT? Greenwich Mean Time Explained Simply | Greenwich Mean Time | Time Zones Explained",
-        "channel": "PastPort Studios",
-        "duration": "6:33",
-        "durationSeconds": 393,
-        "language": "en",
+        "id": "yTvpTg0GQkU",
+        "title": "Matematik Tahun 6 : Unit 4 : Masa dan Waktu Zon Masa Dunia",
+        "channel": "Cikgu Dell - Matematik",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/fWqlqyIDqdc/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/yTvpTg0GQkU/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menerangkan maksud Greenwich Mean Time (GMT) sebagai rujukan waktu bagi membandingkan bandar utama dunia.",
-          "en": "Clarifies Greenwich Mean Time (GMT) as the baseline reference for comparing major world cities."
+          "bm": "Cikgu Dell membimbing cara membaca jadual zon masa bandar utama dunia langkah demi langkah.",
+          "en": "Step-by-step BM guide to reading time zone differences for major world cities."
         }
       },
       "y6-c4-n3": {
-        "id": "2r1naFxn46w",
-        "title": "Time Differences in Different Time Zones",
-        "channel": "Khan Academy",
-        "duration": "12:48",
-        "durationSeconds": 768,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "4-NEt4d7yIw",
+        "title": "Matematik Tahun 6 Unit 6 : Masa dan Waktu - Tempoh Masa (Zon Masa Dunia) #bijakmath #Mathrix",
+        "channel": "Bijakmath",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/2r1naFxn46w/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/4-NEt4d7yIw/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Melatih pengiraan beza waktu dan masa ketibaan penerbangan merentas zon masa dengan teratur.",
-          "en": "Practices calculating time differences and arrival times accurately across different time zones."
+          "bm": "Tips pantas Bijakmath menyelesaikan soalan tempoh masa dan perbezaan waktu merentas zon masa tanpa tersilap.",
+          "en": "Handy BM tips solving flight durations and arrival times across time zones accurately."
         }
       }
     }
@@ -328,80 +328,80 @@ export const YEAR6_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y6-c5": {
     "chapterId": "y6-c5",
     "overview": {
-      "id": "yqXKHkm8bZw",
-      "title": "Multiplying and Dividing Fractions Word Problems | Solving Fraction Word Problems | Math with Mr. J",
-      "channel": "Math with Mr. J",
-      "duration": "12:31",
-      "durationSeconds": 751,
-      "language": "en",
+      "id": "dYO-j9fhWtQ",
+      "title": "Matematik tahun 6 : Unit 5 Ukuran dan sukatan",
+      "channel": "Cikgu Dell - Matematik",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/yqXKHkm8bZw/maxresdefault.jpg",
+      "thumbnailUrl": "https://i.ytimg.com/vi/dYO-j9fhWtQ/maxresdefault.jpg",
       "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menunjukkan strategi menganalisis soalan berayat pelbagai langkah yang melibatkan pecahan dan unit sukatan.",
-        "en": "Demonstrates strategies for breaking down multi-step word problems involving fractions and measurements."
+        "bm": "Cikgu Dell mengulang kaji ukuran dan sukatan Tahun 6 dengan contoh langkah teratur untuk soalan penyelesaian masalah.",
+        "en": "Structured BM review of Year 6 measurement concepts for multi-step problem solving."
       }
     },
     "subtopics": {
       "y6-c5-n1": {
-        "id": "zhL3EMFSm6o",
-        "title": "Polya's Problem Solving Process",
-        "channel": "Math Videos that Motivate",
-        "duration": "18:42",
-        "durationSeconds": 1122,
-        "language": "en",
+        "id": "uWI8QEhVOHw",
+        "title": "Matematik Tahun 6 KSSR : Unit 7 Panjang, Jisim dan Isi Padu Cecair",
+        "channel": "UMi Camelia💗",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/zhL3EMFSm6o/maxresdefault.jpg",
-        "style": "studio-lesson",
+        "thumbnailUrl": "https://i.ytimg.com/vi/uWI8QEhVOHw/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Memperkenalkan empat langkah strategi Polya: memahami masalah, merancang, melaksanakan dan menyemak semula jawapan.",
-          "en": "Introduces Polya’s four-step problem-solving process: understand, plan, carry out, and check back."
+          "bm": "Membimbing murid memahami masalah panjang, jisim dan isi padu cecair dengan langkah yang kemas dan teratur.",
+          "en": "Helps students plan and solve length, mass, and liquid volume word problems systematically."
         }
       },
       "y6-c5-n2": {
-        "id": "djTNUp4XIRo",
-        "title": "Metric System Conversions Song | Measurement Song for Kids",
-        "channel": "Numberock",
-        "duration": "2:23",
-        "durationSeconds": 143,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "K5JWI18LXwg",
+        "title": "MATEMATIK TAHUN 6 UKURAN PANJANG, JISIM DAN ISIPADU CECAIR",
+        "channel": "Zolhairi Abdullah",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/djTNUp4XIRo/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/K5JWI18LXwg/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengukuhkan ingatan jambatan penukaran unit metrik panjang, jisim dan isi padu melalui lagu animasi.",
-          "en": "Reinforces metric unit conversion bridges across length, mass, and volume with a memorable animated song."
+          "bm": "Nota padat penukaran unit panjang, jisim dan isi padu cecair sebagai jambatan asas sebelum mengira jawapan.",
+          "en": "Handy BM summary of length, mass, and liquid volume unit conversion bridges."
         }
       },
       "y6-c5-n3": {
-        "id": "YXpZhN6iwXI",
-        "title": "Percent Word Problems | Solving Percent Problems Using the Percent Equation",
-        "channel": "Math with Mr. J",
-        "duration": "17:00",
-        "durationSeconds": 1020,
-        "language": "en",
+        "id": "S-zHlLUD9EM",
+        "title": "Matematik Tahun 6 -  Unit 7 - Panjang, Jisim dan Isi padu cecair",
+        "channel": "~Cikgu HB~",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/YXpZhN6iwXI/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/S-zHlLUD9EM/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Melatih murid menyelesaikan masalah berayat yang menggabungkan peratus dan hubungan kuantiti dalam konteks harian.",
-          "en": "Builds confidence solving word problems that combine percentages and quantitative relationships."
+          "bm": "Contoh mudah menyelesaikan masalah sukatan pelbagai langkah supaya murid lebih yakin dengan soalan KBAT.",
+          "en": "Approachable BM examples tackling multi-step measurement questions with confidence."
         }
       }
     }
@@ -409,80 +409,80 @@ export const YEAR6_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y6-c6": {
     "chapterId": "y6-c6",
     "overview": {
-      "id": "O-cawByg2aA",
-      "title": "Math Antics - Circles, Circumference And Area",
-      "channel": "mathantics",
-      "duration": "7:56",
-      "durationSeconds": 476,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "EvG1WZH7RXk",
+      "title": "MATEMATIK TAHUN 6 (SEMAKAN 2017) UNIT 6: RUANG (KENALI BULATAN & CIRI-CIRI BULATAN)",
+      "channel": "Cikgu Siti Amiza",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/O-cawByg2aA/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/EvG1WZH7RXk/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Menerangkan lilitan, luas bulatan dan hubungan nilai pi dengan diameter menggunakan grafik bergerak.",
-        "en": "Explains circumference, area of circles, and the relationship between pi and diameter with motion graphics."
+        "bm": "Cikgu Siti Amiza memperkenalkan bentuk bulatan dan ciri asasnya dengan penerangan yang perlahan dan jelas.",
+        "en": "Gentle BM introduction to circles and their key geometric features."
       }
     },
     "subtopics": {
       "y6-c6-n1": {
-        "id": "jWgFVgLnWAY",
-        "title": "Parts of a Circle | Center, Radius, Chord, and Diameter | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "5:28",
-        "durationSeconds": 328,
-        "language": "en",
+        "id": "Gi7qjdEV0LY",
+        "title": "BULATAN TAHUN 6",
+        "channel": "cg KAI",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/jWgFVgLnWAY/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/Gi7qjdEV0LY/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengenal pasti pusat, jejari, perentas dan diameter bulatan dengan contoh rajah berlabel.",
-          "en": "Identifies centre, radius, chord, and diameter clearly using labeled circle diagrams."
+          "bm": "Nota visual ringkas membantu murid mengingati pusat, jejari dan diameter bulatan dengan cepat.",
+          "en": "Quick visual BM lesson recalling circle centre, radius, and diameter easily."
         }
       },
       "y6-c6-n2": {
-        "id": "n3evN4NOjGw",
-        "title": "Area of a Composite Figure - Combination Rectangle and Semicircle",
-        "channel": "MooMooMath and Science",
-        "duration": "2:25",
-        "durationSeconds": 145,
-        "language": "en",
+        "id": "wuZGRJ2R88I",
+        "title": "2015 07 Mencari jejari atau diameter diberi lilitan Bulatan",
+        "channel": "Cikgu Romie",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/n3evN4NOjGw/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/wuZGRJ2R88I/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara mengira luas bentuk gabungan segi empat dan separuh bulatan secara ringkas.",
-          "en": "Demonstrates finding the area of a composite shape combining a rectangle and a semicircle."
+          "bm": "Cikgu Romie menerangkan hubungan lilitan, jejari dan diameter bulatan menggunakan contoh pengiraan mudah.",
+          "en": "Clear BM walkthrough linking circumference, radius, and diameter through simple calculations."
         }
       },
       "y6-c6-n3": {
-        "id": "YE8XHCcTuo0",
-        "title": "Interior Angles | Geometry & Measures | Maths | FuseSchool",
-        "channel": "FuseSchool - Global Education",
-        "duration": "3:26",
-        "durationSeconds": 206,
-        "language": "en",
+        "id": "nobPvSn_1IE",
+        "title": "LUKIS DAN UKUR SUDUT PEDALAMAN SEGI TIGA SAMA SISI | TAHUN 6",
+        "channel": "cg KAI",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/YE8XHCcTuo0/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/nobPvSn_1IE/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menerangkan sifat sudut pedalaman poligon dengan membahagikan poligon kepada beberapa segi tiga.",
-          "en": "Explains interior angles of polygons visually by splitting shapes into triangles."
+          "bm": "Langkah praktikal melukis dan mengukur sudut pedalaman poligon menggunakan pembaris serta jangka sudut.",
+          "en": "Practical BM demonstration drawing and measuring interior angles of polygons accurately."
         }
       }
     }
@@ -490,80 +490,80 @@ export const YEAR6_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y6-c7": {
     "chapterId": "y6-c7",
     "overview": {
-      "id": "g92xsLTyPdc",
-      "title": "How to Solve Proportions | Math with Mr. J",
-      "channel": "Math with Mr. J",
-      "duration": "8:28",
-      "durationSeconds": 508,
-      "language": "en",
+      "id": "9GC5OrwnYss",
+      "title": "Kelas@CikguSarrie | 2025 | Tahun 6 | Koordinat, Nisbah dan Kadaran",
+      "channel": "Cikgu Sarrie",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/g92xsLTyPdc/maxresdefault.jpg",
-      "style": "visual-walkthrough",
+      "thumbnailUrl": "https://i.ytimg.com/vi/9GC5OrwnYss/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Mengukuhkan penyelesaian kadaran dengan menggunakan hubungan pendaraban silang dan nisbah setara.",
-        "en": "Strengthens proportion problem solving using equivalent ratios and structured steps."
+        "bm": "Sesi ulang kaji Cikgu Sarrie merangkumi koordinat, nisbah dan kadaran Tahun 6 dengan penerangan santai.",
+        "en": "Relaxed BM review covering Year 6 coordinates, ratios, and proportions clearly."
       }
     },
     "subtopics": {
       "y6-c7-n1": {
-        "id": "6XpBX-7cDPE",
-        "title": "GCSE Maths - Using Scales on Maps and Scale Diagrams (2026/27 exams)",
-        "channel": "Cognito",
-        "duration": "14:35",
-        "durationSeconds": 875,
-        "language": "en",
+        "id": "oZugHpNlATg",
+        "title": "MATEMATIK TAHUN 6 I NISBAH DAN KADARAN I CW002",
+        "channel": "JBM Cikgu Wan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/6XpBX-7cDPE/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/oZugHpNlATg/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Mengajar cara mentafsir skala peta dan pelan lantai untuk menukar jarak lukisan kepada jarak sebenar.",
-          "en": "Teaches reading map and floor-plan scales to convert drawing lengths into real-world distances."
+          "bm": "JBM Cikgu Wan membantu murid menguasai konsep nisbah dan kadaran sebagai asas membaca skala peta dan pelan.",
+          "en": "Clear BM walkthrough building ratio and proportion skills used in map and floor-plan scales."
         }
       },
       "y6-c7-n2": {
-        "id": "2jCAlyNj0Mk",
-        "title": "Translating Shapes On The coordinate Plane - Transformations",
-        "channel": "mrmaisonet",
-        "duration": "5:31",
-        "durationSeconds": 331,
-        "language": "en",
+        "id": "w5r0aW2kujU",
+        "title": "Latihan Buku Teks Matematik Tahun 6 | ms 190 | Soalan 1,2,3 | Koordinat | KSSR Semakan 2017",
+        "channel": "kokobest",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/2jCAlyNj0Mk/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/w5r0aW2kujU/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara menggerakkan titik dan bentuk mengikut arah mengufuk serta mencancang pada satah Cartes.",
-          "en": "Demonstrates translating points and shapes horizontally and vertically on the Cartesian plane."
+          "bm": "Bimbingan terus soalan buku teks koordinat muka surat 190 supaya murid mahir membaca pergerakan pada satah Cartes.",
+          "en": "Direct BM walkthrough of textbook page 190 coordinates and movement on the Cartesian plane."
         }
       },
       "y6-c7-n3": {
-        "id": "mgiw2YgGnG0",
-        "title": "Combining Two Ratios. How To Write Down 2 Ratios As 1 Triple Ratio.",
-        "channel": "Maths Mark",
-        "duration": "3:51",
-        "durationSeconds": 231,
-        "language": "en",
+        "id": "d1o72tQkLbE",
+        "title": "MATEMATIK | TAHUN 6 | NISBAH MEWAKILI DUA KUANTITI",
+        "channel": "Sigu Lulu",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/mgiw2YgGnG0/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/d1o72tQkLbE/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid menggabungkan dua nisbah menjadi satu nisbah tiga sebutan menggunakan sebutan sepunya.",
-          "en": "Guides learners through combining two ratios into one three-part ratio using a common term."
+          "bm": "Penerangan ringkas nisbah mewakili dua kuantiti untuk memudahkan murid menyelesaikan masalah nisbah lanjutan.",
+          "en": "Simple BM guide representing ratios of two quantities to support combined-ratio questions."
         }
       }
     }
@@ -571,80 +571,80 @@ export const YEAR6_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y6-c8": {
     "chapterId": "y6-c8",
     "overview": {
-      "id": "KzfWUEJjG18",
-      "title": "Math Antics - Basic Probability",
-      "channel": "mathantics",
-      "duration": "11:28",
-      "durationSeconds": 688,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "tLy0CzJuC6o",
+      "title": "Latihan Buku Teks Matematik Tahun 6 | ms 212 | Soalan 1,2,3 | Carta Pai | KSSR Semakan 2017",
+      "channel": "kokobest",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/KzfWUEJjG18/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/tLy0CzJuC6o/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Memperkenalkan asas kebarangkalian dan kebolehjadian peristiwa dari mustahil hingga pasti dengan contoh visual.",
-        "en": "Introduces probability and event likelihood from impossible to certain with vivid visual examples."
+        "bm": "Perbincangan soalan carta pai buku teks muka surat 212 membantu murid memahami cara membaca data dengan yakin.",
+        "en": "Direct BM walkthrough of textbook page 212 pie chart questions for confident data reading."
       }
     },
     "subtopics": {
       "y6-c8-n1": {
-        "id": "t4aAOzSNabI",
-        "title": "Drawing Pie Charts - GCSE Maths",
-        "channel": "1st Class Maths",
-        "duration": "7:11",
-        "durationSeconds": 431,
-        "language": "en",
+        "id": "P-ZRXcZgV4A",
+        "title": "MATEMATIK TAHUN 6 | TAFSIR DATA : CARTA PAI",
+        "channel": "cikgu aslinda saeman",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/t4aAOzSNabI/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/P-ZRXcZgV4A/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara mengira sudut sektor dalam bulatan 360 darjah bagi mewakili setiap kategori data carta pai.",
-          "en": "Shows how to calculate sector angles out of 360 degrees to draw accurate pie chart categories."
+          "bm": "Cikgu Aslinda membimbing murid mentafsir peratusan dan nilai setiap sektor carta pai dengan mudah.",
+          "en": "Clear BM lesson interpreting sector percentages and values inside a pie chart."
         }
       },
       "y6-c8-n2": {
-        "id": "hiSOjY1bA7Q",
-        "title": "The Probability Line | Understanding Probability | Math with Mr. J",
-        "channel": "Math with Mr. J",
-        "duration": "10:32",
-        "durationSeconds": 632,
-        "language": "en",
+        "id": "1EleQn0VRPk",
+        "title": "Matematik Tahun 6 Unit 12 : Kebolehjadian -Pasti, Mustahil, Kemungkinan (Sama, Kecil, Besar)#mathrix",
+        "channel": "Bijakmath",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/hiSOjY1bA7Q/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/1EleQn0VRPk/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menjelaskan skala kebolehjadian daripada mustahil, kecil kemungkinan, sama kemungkinan, besar kemungkinan hingga pasti.",
-          "en": "Explains the likelihood scale from impossible, unlikely, equally likely, likely, to certain."
+          "bm": "Bijakmath menjelaskan lima tahap kebolehjadian: mustahil, kecil kemungkinan, sama kemungkinan, besar kemungkinan dan pasti.",
+          "en": "Engaging BM walkthrough of all five likelihood levels from impossible to certain."
         }
       },
       "y6-c8-n3": {
-        "id": "x3AxE_Mu7S4",
-        "title": "Percentage Calculation with Pie Charts",
-        "channel": "mrmaisonet",
-        "duration": "2:40",
-        "durationSeconds": 160,
-        "language": "en",
+        "id": "0ILz0-xxiFA",
+        "title": "MATEMATIK TAHUN 6 - KEBOLEHJADIAN - Lima Kebolehjadian Peristiwa #kebolehjadian",
+        "channel": "Ikin Noorashikin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/x3AxE_Mu7S4/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/0ILz0-xxiFA/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menghubungkan peratusan sektor carta pai dengan anggaran kekerapan dan tahap kebolehjadian sesuatu peristiwa.",
-          "en": "Connects pie chart percentages to expected counts and the likelihood of an event occurring."
+          "bm": "Contoh peristiwa harian membantu murid menghubungkan saiz data dan carta pai dengan tahap kebolehjadian.",
+          "en": "Everyday BM examples connecting data proportions and pie charts to event likelihood."
         }
       }
     }

@@ -4,80 +4,80 @@ export const YEAR1_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y1-c1": {
     "chapterId": "y1-c1",
     "overview": {
-      "id": "bGetqbqDVaA",
-      "title": "Big Numbers Song | Count to 100 Song | The Singing Walrus",
-      "channel": "The Singing Walrus - English Songs For Kids",
-      "duration": "3:59",
-      "durationSeconds": 239,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "oTUKk5jCuEY",
+      "title": "Tahap I (2022) | Matematik: (Tahun 1): Nilai Nombor - Nyanyian dan Sebut Nombor",
+      "channel": "ntv7malaysia",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/bGetqbqDVaA/maxresdefault.jpg",
-      "style": "song-animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/oTUKk5jCuEY/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Lagu animasi membilang nombor hingga 100 dengan rentak ceria supaya murid mudah mengingati turutan nombor bulat.",
-        "en": "Animated counting song up to 100 that helps students remember number order and build confidence with whole numbers."
+        "bm": "Nyanyian ceria bersama DidikTV KPM ini membantu murid menyebut dan mengingati nombor hingga 100 tanpa rasa bosan.",
+        "en": "This cheerful DidikTV KPM sing-along lesson helps students say and remember numbers up to 100 with confidence."
       }
     },
     "subtopics": {
       "y1-c1-n1": {
-        "id": "pjdfEsqbPi0",
-        "title": "Ten's Place 🏋️ | Full Episode - S4 E3 | Learn to Count - Numberblocks",
-        "channel": "Numberblocks",
-        "duration": "4:35",
-        "durationSeconds": 275,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "YdzExZQ_XJE",
+        "title": "NILAI TEMPAT DAN NILAI DIGIT (TAHUN 1)",
+        "channel": "cg KAI",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/pjdfEsqbPi0/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/YdzExZQ_XJE/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Animasi Numberblocks membantu murid membezakan nilai tempat puluh dan sa serta membina nombor dua digit.",
-          "en": "Numberblocks animation illustrates tens and ones place value clearly to help students build two-digit numbers."
+          "bm": "Penerangan bergambar yang mudah membantu murid membezakan nilai tempat puluh dan sa serta nilai digitnya langkah demi langkah.",
+          "en": "Clear visual explanations help students tell apart tens and ones place value and digit value step by step."
         }
       },
       "y1-c1-n2": {
-        "id": "YhOf0H_gLP8",
-        "title": "Comparing Numbers to 100 Song | 1st Grade | Less Than Greater Than",
-        "channel": "Numberock",
-        "duration": "3:38",
-        "durationSeconds": 218,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "Xloa6_bLzuw",
+        "title": "MEMBANDING DAN MENYUSUN NOMBOR (TAHUN 1)",
+        "channel": "cg KAI",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/YhOf0H_gLP8/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/Xloa6_bLzuw/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Lagu animasi membandingkan nombor hingga 100 menggunakan konsep lebih besar dan lebih kecil.",
-          "en": "Animated song demonstrating how to compare and order numbers up to 100 using greater than and less than."
+          "bm": "Contoh santai membimbing murid membanding nombor lebih besar atau kecil serta menyusun mengikut tertib menaik dan menurun.",
+          "en": "Friendly examples guide students to compare bigger and smaller numbers and arrange them in ascending or descending order."
         }
       },
       "y1-c1-n3": {
-        "id": "dJiU6QrfXHc",
-        "title": "@Numberblocks- Rounding to the Nearest Number! | Learn to Count",
-        "channel": "Numberblocks",
-        "duration": "10:54",
-        "durationSeconds": 654,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "_z6NgCwx76g",
+        "title": "KENALI BUNDAR | Tahun 1",
+        "channel": "Cikgu Nik SK",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/dJiU6QrfXHc/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/_z6NgCwx76g/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Episod animasi ini menunjukkan cara membundarkan nombor kepada puluh terdekat secara visual menggunakan garis nombor.",
-          "en": "Animated episode showing visually how to round numbers to the nearest ten along a number line."
+          "bm": "Tip ringkas memudahkan murid memahami cara membundarkan nombor kepada puluh terdekat dan melihat pola nombor dengan yakin.",
+          "en": "Simple tips make rounding numbers to the nearest ten and spotting number patterns easy and reassuring."
         }
       }
     }
@@ -85,80 +85,80 @@ export const YEAR1_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y1-c2": {
     "chapterId": "y1-c2",
     "overview": {
-      "id": "d_lo5aZ4nZM",
-      "title": "Adding and Subtracting | Learn the basics of Addition and Subtraction and Keywords to look for",
-      "channel": "Learn Bright",
-      "duration": "13:08",
-      "durationSeconds": 788,
-      "language": "en",
+      "id": "IadQrNPVAJU",
+      "title": "Tahap I (2022) | Matematik (Tahun 1): Tambah Dalam Lingkungan 100 [R]",
+      "channel": "ntv7malaysia",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/d_lo5aZ4nZM/maxresdefault.jpg",
-      "style": "motion-graphics",
+      "thumbnailUrl": "https://i.ytimg.com/vi/IadQrNPVAJU/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Menerangkan asas operasi tambah dan tolak serta kata kunci penting dalam penyelesaian masalah harian.",
-        "en": "Explains core addition and subtraction concepts alongside helpful keywords for everyday word problems."
+        "bm": "Sesi menarik DidikTV KPM ini memperkenalkan asas tambah dalam lingkungan 100 dengan contoh harian yang dekat dengan murid.",
+        "en": "This engaging DidikTV KPM lesson introduces basic addition within 100 using everyday examples students relate to."
       }
     },
     "subtopics": {
       "y1-c2-n1": {
-        "id": "8hz0fAQV0ac",
-        "title": "Addition with Regrouping Song | 2-Digit Addition For Kids",
-        "channel": "Numberock",
-        "duration": "3:20",
-        "durationSeconds": 200,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "iom-ovVDv0c",
+        "title": "Matematik Tahun 1 | Tambah Dengan Mengumpul Semula",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/8hz0fAQV0ac/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/iom-ovVDv0c/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Lagu animasi langkah demi langkah bagi menambah nombor dua digit dengan mengumpul semula di tempat puluh.",
-          "en": "Step-by-step animated song covering two-digit addition with regrouping into the tens place."
+          "bm": "Bimbingan perlahan dan jelas membantu murid menguasai langkah tambah dengan mengumpul semula tanpa mudah keliru.",
+          "en": "Slow, clear guidance helps students master two-digit addition with regrouping without feeling overwhelmed."
         }
       },
       "y1-c2-n2": {
-        "id": "nku3jVLbPBw",
-        "title": "Subtraction With Regrouping Song | Subtraction Rap for Kids",
-        "channel": "Numberock",
-        "duration": "1:54",
-        "durationSeconds": 114,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "6BOfd3hL4GE",
+        "title": "Matematik Tahun 1 | Operasi Asas | Tolak Dengan Mengumpul Semula",
+        "channel": "Cikgu Saffuan",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/nku3jVLbPBw/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/6BOfd3hL4GE/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membantu murid memahami teknik pinjam atau mengumpul semula ketika menolak nombor dua digit.",
-          "en": "Helps students grasp borrowing and regrouping steps when subtracting two-digit numbers."
+          "bm": "Pendekatan visual yang mesra menerangkan cara menolak nombor dengan mengumpul semula langkah demi langkah.",
+          "en": "A friendly visual approach explains each step of subtraction with regrouping clearly."
         }
       },
       "y1-c2-n3": {
-        "id": "gzFbUZ8VjEg",
-        "title": "Equal Groups Multiplication Song | Repeated Addition Using Arrays",
-        "channel": "Numberock",
-        "duration": "3:11",
-        "durationSeconds": 191,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "ypE4bGH0VXk",
+        "title": "Matematik Tahun 1 (Tambah Berulang & Tolak Berturut Turut)",
+        "channel": "AFNADANI Channel",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/gzFbUZ8VjEg/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/ypE4bGH0VXk/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan perkaitan antara kumpulan sama banyak dengan tambah berulang sebagai asas awal pendaraban.",
-          "en": "Connects equal groups and repeated addition as an early foundation for multiplication."
+          "bm": "Contoh mudah menunjukkan cara menyelesaikan tambah berulang dan tolak berturut-turut sebagai asas kiraan pantas.",
+          "en": "Easy examples show how to solve repeated addition and repeated subtraction as foundations for quicker counting."
         }
       }
     }
@@ -166,80 +166,80 @@ export const YEAR1_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y1-c3": {
     "chapterId": "y1-c3",
     "overview": {
-      "id": "wsnJtCloGf0",
-      "title": "Fractions Are a Piece of Cake - Full Episode | Series 8 E24 | Numberblocks",
-      "channel": "Numberblocks",
-      "duration": "4:45",
-      "durationSeconds": 285,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "cP5KZyrTkSk",
+      "title": "DidikTV Tahap I 2022 Ep 121 Matematik Tahun 1 Pecahan",
+      "channel": "EduwebTV KPM",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/wsnJtCloGf0/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/cP5KZyrTkSk/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Animasi ceria memperkenalkan konsep pecahan bahagian sama besar melalui pembahagian sebiji kek.",
-        "en": "Playful animation introducing equal-part fractions through sharing a whole cake fairly."
+        "bm": "Episod ceria DidikTV KPM ini memperkenalkan konsep pecahan dengan cara yang menyeronokkan supaya murid tidak takut dengan topik pecahan.",
+        "en": "This lively DidikTV KPM episode introduces fractions in a fun way so students feel comfortable learning them."
       }
     },
     "subtopics": {
       "y1-c3-n1": {
-        "id": "362JVVvgYPE",
-        "title": "Fractions! | Mini Math Movies | Scratch Garden",
-        "channel": "Scratch Garden",
-        "duration": "6:42",
-        "durationSeconds": 402,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "awBGSOLhpMw",
+        "title": "Matematik Tahun 1: Pecahan (satu perdua dan satu perempat)",
+        "channel": "Cikgu Khairul",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/362JVVvgYPE/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/awBGSOLhpMw/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menjelaskan mengapa setiap bahagian pecahan mesti sama besar untuk membentuk satu perdua dengan tepat.",
-          "en": "Explains why fractional parts must be equal in size to represent one half accurately."
+          "bm": "Contoh ringkas membantu murid memahami maksud bahagian sama besar bagi mengenal satu perdua dan satu perempat dengan tepat.",
+          "en": "Simple examples help students understand equal parts to recognise one half and one quarter accurately."
         }
       },
       "y1-c3-n2": {
-        "id": "lTce7f6KGE0",
-        "title": "Fractions Song For Kids | 2nd Grade - 3rd Grade",
-        "channel": "Numberock",
-        "duration": "2:41",
-        "durationSeconds": 161,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "-lM5_0378Hw",
+        "title": "PECAHAN Tahun 1",
+        "channel": "Cikgu Nik SK",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/lTce7f6KGE0/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/-lM5_0378Hw/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Lagu animasi mengenal satu perempat, dua perempat dan tiga perempat serta bacaan pengangka dan penyebut.",
-          "en": "Animated song introducing halves, quarters, and thirds along with reading numerators and denominators."
+          "bm": "Penerangan visual yang jelas memudahkan murid mengecam pengangka dan penyebut bagi satu perempat, dua perempat dan tiga perempat.",
+          "en": "Clear visual guidance makes it easy to identify numerators and denominators for one, two, and three quarters."
         }
       },
       "y1-c3-n3": {
-        "id": "vKXqzpz-G0s",
-        "title": "Equivalent Fractions Song For Kids | 3rd Grade - 4th Grade",
-        "channel": "Numberock",
-        "duration": "2:06",
-        "durationSeconds": 126,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "wLk6EUTrDd4",
+        "title": "Tahun 1 | Matematik | Pecahan | R064",
+        "channel": "EduwebTV KPM",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/vKXqzpz-G0s/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/wLk6EUTrDd4/maxresdefault.jpg",
+        "style": "studio-lesson",
         "learningFocus": {
-          "bm": "Menunjukkan secara visual bahawa satu perdua mempunyai saiz yang sama dengan dua perempat.",
-          "en": "Visually demonstrates how one half equals two quarters as equivalent fractions."
+          "bm": "Video rasmi EduwebTV KPM ini mengukuhkan kefahaman pecahan dalam kehidupan harian termasuk kesamaan setengah dan dua perempat.",
+          "en": "This official EduwebTV KPM lesson reinforces everyday fractions, including how one half equals two quarters."
         }
       }
     }
@@ -247,80 +247,80 @@ export const YEAR1_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y1-c4": {
     "chapterId": "y1-c4",
     "overview": {
-      "id": "SUYJHL2muN8",
-      "title": "Coins for Kids | U.S. Money | Elementary Math",
-      "channel": "Homeschool Pop",
-      "duration": "13:26",
-      "durationSeconds": 806,
-      "language": "en",
+      "id": "WdPUX7qT7a0",
+      "title": "Tahap I (Tahun 1 - 3) | Matematik Tahun 1 - Wang [R]",
+      "channel": "ntv7malaysia",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/SUYJHL2muN8/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/WdPUX7qT7a0/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Video animasi memperkenalkan pengenalan nilai wang syiling dan gabungan nilai asas; bandingkan dengan syiling sen dan RM Malaysia.",
-        "en": "Animated introduction to recognising coin values and basic combinations; compare with Malaysian sen and RM coins."
+        "bm": "Sesi ceria DidikTV KPM ini mengajak murid mengenali nilai wang Malaysia hingga RM10 melalui situasi membeli yang menyeronokkan.",
+        "en": "This upbeat DidikTV KPM session introduces Malaysian money up to RM10 through fun shopping scenarios."
       }
     },
     "subtopics": {
       "y1-c4-n1": {
-        "id": "pnXJGNo08v0",
-        "title": "The Money Song | Penny, Nickel, Dime, Quarter | Jack Hartmann Money Song",
-        "channel": "Jack Hartmann Kids Music Channel",
-        "duration": "3:20",
-        "durationSeconds": 200,
-        "language": "en",
+        "id": "Zomno2jPb3A",
+        "title": "Matematik Tahun 1 - Duit Syiling dan Wang Kertas",
+        "channel": "Adriana Akhir",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/pnXJGNo08v0/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/Zomno2jPb3A/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Lagu interaktif melatih murid mengenal perbezaan nilai setiap keping syiling; sesuai dikaitkan dengan 5 sen hingga 50 sen.",
-          "en": "Catchy song helping students distinguish individual coin values; connect with Malaysian 5 sen to 50 sen coins."
+          "bm": "Paparan jelas membantu murid mengenal ciri dan nilai duit syiling sen serta wang kertas RM1 hingga RM10 dengan cepat.",
+          "en": "Clear visuals help students quickly recognise the features and values of sen coins and RM1 to RM10 notes."
         }
       },
       "y1-c4-n2": {
-        "id": "7t1UY7W-bUg",
-        "title": "Adding and Subtracting Money | With Fun Activities for Kids",
-        "channel": "Learn Bright",
-        "duration": "2:50",
-        "durationSeconds": 170,
-        "language": "en",
+        "id": "c-aC1ZEr0Wk",
+        "title": "Matematik Tahun 1 : Tambah dan Tolak Wang",
+        "channel": "CIKGU AIZ",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/7t1UY7W-bUg/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/c-aC1ZEr0Wk/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Aktiviti visual menambah dan menolak wang untuk mengira jumlah harga belian serta baki.",
-          "en": "Visual activities demonstrating how to add and subtract money to calculate totals and change."
+          "bm": "Langkah tersusun memudahkan murid mengira jumlah harga dan baki semasa menambah atau menolak wang dalam situasi harian.",
+          "en": "Organised steps make adding and subtracting money easy when finding totals and change in daily purchases."
         }
       },
       "y1-c4-n3": {
-        "id": "3Ij_XsN-Pb4",
-        "title": "How to teach your kids about earning, spending and saving money",
-        "channel": "TODAY",
-        "duration": "5:30",
-        "durationSeconds": 330,
-        "language": "en",
+        "id": "EzCbT-n4cns",
+        "title": "Matematik Tahun 1 | Dapat Wang, Catat Wang",
+        "channel": "Cikgu Pija Tajudin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/3Ij_XsN-Pb4/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/EzCbT-n4cns/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid memahami konsep memperoleh, berbelanja secara bijak dan menabung wang sejak kecil.",
-          "en": "Guides young learners through earning, smart spending, and saving habits for everyday financial literacy."
+          "bm": "Cerita ringkas memupuk murid mengenal sumber wang, mencatat belanja serta mengamalkan tabiat menabung sejak kecil.",
+          "en": "Simple examples teach students where money comes from, how to record spending, and how to build saving habits."
         }
       }
     }
@@ -328,80 +328,80 @@ export const YEAR1_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y1-c5": {
     "chapterId": "y1-c5",
     "overview": {
-      "id": "bZY8WNMRcQ8",
-      "title": "Analog Clocks for Kids | How To Tell Time",
-      "channel": "Homeschool Pop",
-      "duration": "11:56",
-      "durationSeconds": 716,
-      "language": "en",
+      "id": "teV7Ua3AHAU",
+      "title": "Tahun 1 | Matematik | Masa Dan Waktu | R062",
+      "channel": "EduwebTV KPM",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/bZY8WNMRcQ8/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/teV7Ua3AHAU/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Penerangan animasi menyeluruh tentang cara membaca muka jam analog dari asas hingga tepat.",
-        "en": "Comprehensive animated guide explaining how to read an analog clock face from the ground up."
+        "bm": "Video EduwebTV KPM ini menerangkan asas masa dan waktu dengan bahasa yang mesra supaya murid mudah mengaitkannya dengan rutin harian.",
+        "en": "This EduwebTV KPM lesson explains basic time concepts warmly so students can easily link them to daily routines."
       }
     },
     "subtopics": {
       "y1-c5-n1": {
-        "id": "mXMofxtDPUQ",
-        "title": "Days of the Week Song | The Singing Walrus",
-        "channel": "The Singing Walrus - English Songs For Kids",
-        "duration": "2:29",
-        "durationSeconds": 149,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "o-5-rblqWhY",
+        "title": "MATEMATIK TAHUN 1 - KENALI HARI MINGGU DAN BULAN  #masadanwaktu #kenalihariminggudanbulan",
+        "channel": "Ikin Noorashikin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/mXMofxtDPUQ/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/o-5-rblqWhY/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Lagu animasi tujuh hari dalam seminggu yang membantu murid menghafal turutan hari dengan mudah.",
-          "en": "Cheerful animated song covering the seven days of the week in sequence for effortless recall."
+          "bm": "Susunan kemas membantu murid mengecam dan mengingati urutan hari dalam seminggu serta bulan dalam setahun dengan mudah.",
+          "en": "Neat visuals help students recognise and remember the order of days in a week and months in a year."
         }
       },
       "y1-c5-n2": {
-        "id": "tOMyzYAhe_E",
-        "title": "Telling the Time for Kids ⏰ | Learn O'Clock Times 1–12",
-        "channel": "Little Dreamers Education",
-        "duration": "5:21",
-        "durationSeconds": 321,
-        "language": "en",
+        "id": "yfiZkEacGtA",
+        "title": "MASA DAN WAKTU | Kenali Jam Dan Masa| Tahun 1 #cikguskmz #matematik",
+        "channel": "CIKGU SKMZ (SITI KHADIJAH MOHD ZAIN)",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/tOMyzYAhe_E/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/yfiZkEacGtA/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid membezakan jarum jam dan jarum minit serta membaca waktu pukul tepat 1 hingga 12.",
-          "en": "Guides students to distinguish the hour and minute hands and read o’clock times from 1 to 12."
+          "bm": "Penerangan santai membimbing murid mengenal muka jam, membezakan jarum jam dengan jarum minit tanpa rasa keliru.",
+          "en": "Friendly guidance shows students the clock face and helps them distinguish the hour and minute hands easily."
         }
       },
       "y1-c5-n3": {
-        "id": "X9wOtw8HGCI",
-        "title": "Telling the Time for Kids ⏰ | Quarter Past, Half Past & Quarter To",
-        "channel": "Little Dreamers Education",
-        "duration": "6:34",
-        "durationSeconds": 394,
-        "language": "en",
+        "id": "p2PTS4h635Y",
+        "title": "MATEMATIK TAHUN 1 - SEBUT DAN TULIS WAKTU  #masadanwaktu #sebutdantuliswaktu",
+        "channel": "Ikin Noorashikin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/X9wOtw8HGCI/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/p2PTS4h635Y/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Visual interaktif mengajar bacaan suku jam, setengah jam dan tiga suku jam pada jam analog.",
-          "en": "Interactive visuals teaching quarter past, half past, and quarter to on an analog clock."
+          "bm": "Latihan visual langkah demi langkah melatih murid menyebut dan menulis waktu pukul tepat, suku, setengah dan tiga suku jam.",
+          "en": "Step-by-step visual practice trains students to read and write o’clock, quarter past, half past, and quarter to times."
         }
       }
     }
@@ -409,80 +409,80 @@ export const YEAR1_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y1-c6": {
     "chapterId": "y1-c6",
     "overview": {
-      "id": "2wUsdsae0ro",
-      "title": "Measuring! | Mini Math Movies | Scratch Garden",
-      "channel": "Scratch Garden",
-      "duration": "7:53",
-      "durationSeconds": 473,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "sFDvYL3O7ro",
+      "title": "Tahun 1 - Ukuran dan Sukatan",
+      "channel": "Cikgu Saffuan",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/2wUsdsae0ro/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/sFDvYL3O7ro/maxresdefault.jpg",
+      "style": "visual-walkthrough",
       "learningFocus": {
-        "bm": "Animasi Scratch Garden memperkenalkan konsep membanding panjang, berat dan isi padu cecair dalam kehidupan harian.",
-        "en": "Scratch Garden animation introducing how we compare length, weight, and liquid capacity in daily life."
+        "bm": "Pengenalan ringkas dan menyeronokkan ini merangkumi perbandingan panjang, jisim dan isi padu cecair menggunakan objek di sekeliling murid.",
+        "en": "This light, approachable overview introduces comparing length, mass, and liquid volume using everyday objects."
       }
     },
     "subtopics": {
       "y1-c6-n1": {
-        "id": "q8o7n-A0SC0",
-        "title": "Introduction to Nonstandard Measurement for Kids: Using Paper Clips to Measure",
-        "channel": "Teaching Without Frills",
-        "duration": "1:51",
-        "durationSeconds": 111,
-        "language": "en",
+        "id": "vwwKLB6OLLc",
+        "title": "MATEMATIK TAHUN 1 - UKUR DAN BANDING PANJANG OBJEK #panjangjisimdanisipaducecair",
+        "channel": "Ikin Noorashikin",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/q8o7n-A0SC0/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/vwwKLB6OLLc/maxresdefault.jpg",
         "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara mengukur panjang objek menggunakan klip kertas sebagai unit bukan piawai dari titik mula yang sama.",
-          "en": "Demonstrates measuring object lengths with paper clips as non-standard units aligned at the start point."
+          "bm": "Demonstrasi mudah menunjukkan cara mengukur dan membanding panjang objek menggunakan unit bukan piawai seperti klip kertas.",
+          "en": "Easy demonstrations show how to measure and compare object lengths using non-standard units like paper clips."
         }
       },
       "y1-c6-n2": {
-        "id": "8qYQfeInnGQ",
-        "title": "Which is Heavier? Comparing Heavier and Lighter Objects Using a Balance Scale | Early Math",
-        "channel": "Creative Ventures",
-        "duration": "6:08",
-        "durationSeconds": 368,
-        "language": "en",
+        "id": "ISgbVihh5Yc",
+        "title": "MATEMATIK TAHUN 1: KENALI JISIM OBJEK DAN TIMBANG DAN BANDING JISIM OBJEK",
+        "channel": "Cikgu Zuly",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/8qYQfeInnGQ/maxresdefault.jpg",
-        "style": "visual-walkthrough",
+        "thumbnailUrl": "https://i.ytimg.com/vi/ISgbVihh5Yc/maxresdefault.jpg",
+        "style": "animation",
         "learningFocus": {
-          "bm": "Membantu murid membandingkan objek yang lebih berat dan lebih ringan menggunakan neraca imbangan.",
-          "en": "Helps students compare heavier and lighter objects visually using a balance scale."
+          "bm": "Animasi 3D yang comel memudahkan murid memahami konsep berat dan ringan apabila menimbang objek dengan neraca.",
+          "en": "Playful 3D animation makes it easy to grasp heavier and lighter objects when weighing with a balance scale."
         }
       },
       "y1-c6-n3": {
-        "id": "xSbsbz7Ovb4",
-        "title": "Capacity | Capacity for Kids | Measuring Volume | Math",
-        "channel": "TutWay",
-        "duration": "8:26",
-        "durationSeconds": 506,
-        "language": "en",
+        "id": "Gzubx-nQ-Sw",
+        "title": "MATEMATIK TAHUN 1 : TOPIK : KENALI ISI PADU CECAIR DAN SUKAT DAN BANDING ISIPADU CECAIR",
+        "channel": "Cikgu Zuly",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/xSbsbz7Ovb4/maxresdefault.jpg",
+        "thumbnailUrl": "https://i.ytimg.com/vi/Gzubx-nQ-Sw/maxresdefault.jpg",
         "style": "animation",
         "learningFocus": {
-          "bm": "Animasi ringkas menerangkan konsep isi padu dan kapasiti bekas cecair sama ada penuh, separuh atau kosong.",
-          "en": "Clear animation explaining liquid volume and container capacity concepts for young learners."
+          "bm": "Animasi 3D berwarna-warni membantu murid menyukat dan membanding isi padu cecair menggunakan cawan serta bekas harian.",
+          "en": "Colourful 3D animation helps students measure and compare liquid volume using everyday cups and containers."
         }
       }
     }
@@ -490,80 +490,80 @@ export const YEAR1_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y1-c7": {
     "chapterId": "y1-c7",
     "overview": {
-      "id": "gk_u1xr7jQg",
-      "title": "2D and 3D Shapes for Kids | Geometry for Kids | Twinkl USA",
-      "channel": "Twinkl Teaching Resources - United States",
-      "duration": "8:13",
-      "durationSeconds": 493,
-      "language": "en",
+      "id": "oe_pZqaFNQw",
+      "title": "Tahap I (2022) | Matematik (Tahun 1): Ruang - Bentuk Dua Dimensi",
+      "channel": "ntv7malaysia",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
       "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/gk_u1xr7jQg/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/oe_pZqaFNQw/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Membandingkan ciri asas bentuk 2D yang rata dan bentuk 3D yang mempunyai ruang serta contoh objek sebenar.",
-        "en": "Compares flat 2D shapes and solid 3D shapes using clear visuals and everyday object examples."
+        "bm": "Sesi interaktif DidikTV KPM ini menghidupkan topik ruang dengan contoh bentuk di sekeliling kita yang mudah diingati murid.",
+        "en": "This interactive DidikTV KPM lesson brings geometry to life using familiar shapes from the world around us."
       }
     },
     "subtopics": {
       "y1-c7-n1": {
-        "id": "74JhwbsVXQ8",
-        "title": "3D Shapes Song",
-        "channel": "Hopscotch Songs",
-        "duration": "3:52",
-        "durationSeconds": 232,
-        "language": "en",
+        "id": "goeO3YQtU7c",
+        "title": "MATEMATIK TAHUN 1 : BENTUK 3D",
+        "channel": "Cikgu Zuly",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/74JhwbsVXQ8/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/goeO3YQtU7c/maxresdefault.jpg",
+        "style": "animation",
         "learningFocus": {
-          "bm": "Lagu animasi mengenal bentuk 3D seperti kubus, sfera, kon, silinder dan piramid.",
-          "en": "Catchy animated song introducing 3D shapes including cube, sphere, cone, cylinder, and pyramid."
+          "bm": "Animasi 3D yang menarik membantu murid mengenal kubus, kuboid, silinder, kon, sfera dan piramid dengan penuh seronok.",
+          "en": "Engaging 3D animation helps students recognise cubes, cuboids, cylinders, cones, spheres, and pyramids joyfully."
         }
       },
       "y1-c7-n2": {
-        "id": "1nJ5VbyD6tY",
-        "title": "2D Shapes Song",
-        "channel": "Hopscotch Songs",
-        "duration": "3:17",
-        "durationSeconds": 197,
-        "language": "en",
+        "id": "CdMQ80d0sE0",
+        "title": "MATEMATIK TAHUN 1 : BENTUK 2D",
+        "channel": "Cikgu Zuly",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/1nJ5VbyD6tY/maxresdefault.jpg",
-        "style": "song-animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/CdMQ80d0sE0/maxresdefault.jpg",
+        "style": "animation",
         "learningFocus": {
-          "bm": "Lagu animasi memperkenalkan bentuk 2D seperti bulatan, segi tiga, segi empat sama dan segi empat tepat.",
-          "en": "Upbeat animated song exploring 2D shapes including circle, triangle, square, and rectangle."
+          "bm": "Paparan animasi 3D memudahkan murid mengecam bulatan, segi tiga, segi empat sama dan segi empat tepat serta ciri asasnya.",
+          "en": "Clear 3D animation makes it simple to identify circles, triangles, squares, and rectangles and their basic features."
         }
       },
       "y1-c7-n3": {
-        "id": "Js45cR_7wFE",
-        "title": "Patterns! | Mini Math Movies | Scratch Garden",
-        "channel": "Scratch Garden",
-        "duration": "7:58",
-        "durationSeconds": 478,
-        "language": "en",
-        "hasManualCaptions": true,
+        "id": "AOlctonAYlU",
+        "title": "POLA BENTUK 2D",
+        "channel": "cg KAI",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
+        "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/Js45cR_7wFE/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/AOlctonAYlU/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Animasi membantu murid mengecam blok ulangan dan melengkapkan pola bentuk 2D serta 3D.",
-          "en": "Engaging animation helping students spot repeating cores and extend 2D and 3D shape patterns."
+          "bm": "Contoh berwarna-warni melatih murid mengesan urutan berulang dan melengkapkan pola bentuk dengan lebih yakin.",
+          "en": "Colourful examples help students spot repeating sequences and complete shape patterns with confidence."
         }
       }
     }
@@ -571,80 +571,80 @@ export const YEAR1_VIDEOS: Record<string, ChapterVideoBundle> = {
   "y1-c8": {
     "chapterId": "y1-c8",
     "overview": {
-      "id": "zF_dBk8EPDk",
-      "title": "Data! | Mini Math Movies | Scratch Garden",
-      "channel": "Scratch Garden",
-      "duration": "8:12",
-      "durationSeconds": 492,
-      "language": "en",
-      "hasManualCaptions": true,
+      "id": "3bZSaWEAL2E",
+      "title": "Tahun 1 | Matematik | Pengurusan Data | R065",
+      "channel": "EduwebTV KPM",
+      "duration": "",
+      "durationSeconds": 0,
+      "language": "bm",
+      "hasManualCaptions": false,
       "captionLanguages": [
-        "en"
+        "ms"
       ],
       "isHd": true,
-      "thumbnailUrl": "https://i.ytimg.com/vi/zF_dBk8EPDk/maxresdefault.jpg",
-      "style": "animation",
+      "thumbnailUrl": "https://i.ytimg.com/vi/3bZSaWEAL2E/maxresdefault.jpg",
+      "style": "studio-lesson",
       "learningFocus": {
-        "bm": "Animasi Scratch Garden menerangkan cara mengumpul, menyusun dan membaca maklumat data dengan mudah.",
-        "en": "Scratch Garden animation explaining how to collect, organise, and read simple data sets."
+        "bm": "Video EduwebTV KPM ini menunjukkan cara mengumpul dan menyusun data harian secara teratur supaya mudah dibaca oleh murid.",
+        "en": "This EduwebTV KPM video shows how to collect and organise everyday data neatly so students can read it easily."
       }
     },
     "subtopics": {
       "y1-c8-n1": {
-        "id": "Va_slzMjcgg",
-        "title": "Tally Charts Explained: Counting, Comparing, & Finding the Total",
-        "channel": "IXL",
-        "duration": "3:55",
-        "durationSeconds": 235,
-        "language": "en",
+        "id": "SoufLgSYGic",
+        "title": "🔸️Kenali Kaedah Gundal [Tahun 1]",
+        "channel": "Cikgu Addreen",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/Va_slzMjcgg/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/SoufLgSYGic/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Penerangan visual cara membuat tanda gundalan dalam ikatan lima-lima untuk mengira jumlah data.",
-          "en": "Visual walkthrough of tally charts showing how bundles of five make counting data fast and accurate."
+          "bm": "Penerangan ringkas dan mesra membantu murid merekod bilangan objek menggunakan tanda gundalan dalam kumpulan lima.",
+          "en": "Warm, simple instruction helps students record object counts using tally marks grouped in fives."
         }
       },
       "y1-c8-n2": {
-        "id": "V4vijfX-3u0",
-        "title": "Pictographs for Kids | Read, Interpret, and Draw Picture Graphs | Interpret Scaled Pictographs",
-        "channel": "Tutoring Hour",
-        "duration": "7:03",
-        "durationSeconds": 423,
-        "language": "en",
+        "id": "zQP_CXXaiLc",
+        "title": "PIKTOGRAF(MATEMATIK TAHUN 1)",
+        "channel": "Hazira",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/V4vijfX-3u0/maxresdefault.jpg",
-        "style": "animation",
+        "thumbnailUrl": "https://i.ytimg.com/vi/zQP_CXXaiLc/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Menunjukkan cara membaca piktograf dan menyemak petunjuk gambar bagi setiap kategori.",
-          "en": "Shows how to read pictographs carefully by checking the picture key for every category."
+          "bm": "Panduan langkah demi langkah memudahkan murid membaca gambar dan petunjuk pada piktograf mudah dengan tepat.",
+          "en": "Step-by-step guidance makes it easy for students to read pictures and keys on simple pictographs accurately."
         }
       },
       "y1-c8-n3": {
-        "id": "bmY28wdGL9M",
-        "title": "Graphs for Kids | Learn all about basic graphs",
-        "channel": "Learn Bright",
-        "duration": "6:36",
-        "durationSeconds": 396,
-        "language": "en",
+        "id": "UG1VKut5cX8",
+        "title": "MATEMATIK TAHUN 1 : PENYELESAIAN MASALAH DATA",
+        "channel": "Aemy",
+        "duration": "",
+        "durationSeconds": 0,
+        "language": "bm",
         "hasManualCaptions": false,
         "captionLanguages": [
-          "en"
+          "ms"
         ],
         "isHd": true,
-        "thumbnailUrl": "https://i.ytimg.com/vi/bmY28wdGL9M/maxresdefault.jpg",
-        "style": "motion-graphics",
+        "thumbnailUrl": "https://i.ytimg.com/vi/UG1VKut5cX8/maxresdefault.jpg",
+        "style": "visual-walkthrough",
         "learningFocus": {
-          "bm": "Membimbing murid menjawab soalan mencari jumlah dan beza daripada carta dan graf mudah.",
-          "en": "Guides students in answering total and difference questions from simple charts and graphs."
+          "bm": "Contoh situasi dekat dengan murid membimbing cara mencari jumlah, bilangan paling banyak dan beza daripada data.",
+          "en": "Relatable scenarios guide students to find totals, the most common item, and differences from simple data."
         }
       }
     }
