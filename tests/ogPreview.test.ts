@@ -68,35 +68,44 @@ describe('WhatsApp / Social OG Preview & Security Headers', () => {
     expect(html).toContain('rel="canonical" href="https://kiracerdas.pages.dev/"');
     expect(html).toContain('property="og:url" content="https://kiracerdas.pages.dev/"');
     expect(html).toContain(
-      'property="og:image" content="https://kiracerdas.pages.dev/og-preview-v2.jpg"'
+      'property="og:image" content="https://kiracerdas.pages.dev/og-preview-v3.jpg"'
     );
     expect(html).toContain(
-      'property="og:image:secure_url" content="https://kiracerdas.pages.dev/og-preview-v2.jpg"'
+      'property="og:image:url" content="https://kiracerdas.pages.dev/og-preview-v3.jpg"'
     );
     expect(html).toContain(
-      'name="twitter:image" content="https://kiracerdas.pages.dev/og-preview-v2.jpg"'
+      'property="og:image:secure_url" content="https://kiracerdas.pages.dev/og-preview-v3.jpg"'
     );
+    expect(html).toContain(
+      'name="twitter:image" content="https://kiracerdas.pages.dev/og-preview-v3.jpg"'
+    );
+    expect(html).toContain('13+ Game Arked');
+    expect(html).toContain('Super Kira Bros');
     expect(html).toContain('href="./favicon.png"');
     expect(html).toContain('href="./apple-touch-icon.png"');
   });
 
-  it('provides valid 1200x630 JPEG previews (<300 KB) and valid PNG app icons', () => {
+  it('provides valid 1200x630 JFIF JPEG previews (<300 KB) and valid PNG app icons', () => {
+    const v3 = readFileSync(resolve(REPO_ROOT, 'public/og-preview-v3.jpg'));
     const v2 = readFileSync(resolve(REPO_ROOT, 'public/og-preview-v2.jpg'));
     const v1 = readFileSync(resolve(REPO_ROOT, 'public/og-preview.jpg'));
 
     for (const [label, buf] of [
+      ['og-preview-v3.jpg', v3],
       ['og-preview-v2.jpg', v2],
       ['og-preview.jpg', v1],
     ] as const) {
       expect(buf[0], `${label} SOI byte 0`).toBe(0xff);
       expect(buf[1], `${label} SOI byte 1`).toBe(0xd8);
       expect(buf[2], `${label} marker byte 2`).toBe(0xff);
+      expect(buf[3], `${label} JFIF APP0 byte 3`).toBe(0xe0);
       expect(buf.length, `${label} size must be < 300KB`).toBeLessThan(300_000);
       expect(parseJpegDimensions(buf), `${label} dimensions`).toEqual({
         width: 1200,
         height: 630,
       });
     }
+    expect(v3.equals(v2)).toBe(true);
     expect(v2.equals(v1)).toBe(true);
 
     const fav = readFileSync(resolve(REPO_ROOT, 'public/favicon.png'));
@@ -124,6 +133,7 @@ describe('WhatsApp / Social OG Preview & Security Headers', () => {
     }
 
     for (const assetPath of [
+      '/og-preview-v3.jpg',
       '/og-preview-v2.jpg',
       '/og-preview.jpg',
       '/favicon.png',
