@@ -7,8 +7,14 @@ import { chromium } from 'playwright-core';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
-const TMP_DIR = path.join(ROOT_DIR, '.media-tmp');
+const TMP_DIR = 'D:\\AntigravityStorage\\scratch\\og-tmp';
+
+const OUT_JPG_V2 = path.join(ROOT_DIR, 'public', 'og-preview-v2.jpg');
 const OUT_JPG = path.join(ROOT_DIR, 'public', 'og-preview.jpg');
+const OUT_FAVICON = path.join(ROOT_DIR, 'public', 'favicon.png');
+const OUT_APPLE_ICON = path.join(ROOT_DIR, 'public', 'apple-touch-icon.png');
+
+const MAX_OG_BYTES = 220 * 1024;
 
 function findBrowserExecutable() {
   const localAppData = process.env.LOCALAPPDATA || '';
@@ -16,16 +22,45 @@ function findBrowserExecutable() {
     path.join(localAppData, 'ms-playwright', 'chromium-1255', 'chrome-win64', 'chrome.exe'),
     path.join(localAppData, 'ms-playwright', 'chromium-1255', 'chrome-win', 'chrome.exe'),
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   ];
+
+  const msPlaywrightDir = path.join(localAppData, 'ms-playwright');
+  if (msPlaywrightDir && fs.existsSync(msPlaywrightDir)) {
+    for (const entry of fs.readdirSync(msPlaywrightDir)) {
+      if (entry.startsWith('chromium-')) {
+        candidates.unshift(
+          path.join(msPlaywrightDir, entry, 'chrome-win64', 'chrome.exe'),
+          path.join(msPlaywrightDir, entry, 'chrome-win', 'chrome.exe')
+        );
+      }
+    }
+  }
+
   for (const p of candidates) {
     if (p && fs.existsSync(p)) return p;
   }
-  throw new Error('Could not find Chromium/Edge executable');
+  throw new Error('Could not find Chromium, Edge, or Chrome executable on host.');
 }
 
-const HTML = `<!doctype html>
-<html>
+const BRAND_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#054A2E"/>
+      <stop offset="100%" stop-color="#0A7A4C"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <path d="M34 44H58M46 32V56" stroke="#FAF8F3" stroke-width="10" stroke-linecap="round"/>
+  <path d="M72 44H94" stroke="#FCD34D" stroke-width="10" stroke-linecap="round"/>
+  <path d="M36 74L56 94M56 74L36 94" stroke="#FAF8F3" stroke-width="10" stroke-linecap="round"/>
+  <path d="M72 78H94M72 92H94" stroke="#FAF8F3" stroke-width="10" stroke-linecap="round"/>
+</svg>`;
+
+const OG_HTML = `<!doctype html>
+<html lang="ms">
 <head>
 <meta charset="utf-8" />
 <style>
@@ -35,426 +70,496 @@ const HTML = `<!doctype html>
     height: 630px;
     overflow: hidden;
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: linear-gradient(135deg, #063823 0%, #095C3A 52%, #0B7A4B 100%);
+    background: linear-gradient(135deg, #053320 0%, #075334 52%, #0A6F45 100%);
     color: #FFFFFF;
     position: relative;
   }
   .dots {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(255,255,255,0.12) 1.5px, transparent 1.5px);
-    background-size: 24px 24px;
+    background-image: radial-gradient(rgba(255,255,255,0.11) 1.5px, transparent 1.5px);
+    background-size: 26px 26px;
     pointer-events: none;
   }
-  .glow-amber {
+  .glow-gold {
     position: absolute;
-    top: -120px;
-    right: -80px;
-    width: 560px;
-    height: 560px;
+    top: -150px;
+    right: -100px;
+    width: 580px;
+    height: 580px;
     border-radius: 50%;
     background: radial-gradient(circle, rgba(245,166,35,0.28) 0%, rgba(245,166,35,0) 70%);
+    pointer-events: none;
   }
-  .glow-mint {
+  .glow-emerald {
     position: absolute;
-    bottom: -140px;
-    left: -80px;
+    bottom: -160px;
+    left: -90px;
     width: 480px;
     height: 480px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(45,212,143,0.25) 0%, rgba(45,212,143,0) 70%);
+    background: radial-gradient(circle, rgba(45,212,143,0.22) 0%, rgba(45,212,143,0) 70%);
+    pointer-events: none;
   }
-  .wrap {
+  .canvas {
     position: relative;
     z-index: 2;
     width: 100%;
     height: 100%;
-    padding: 34px 52px;
+    padding: 34px 44px;
     display: grid;
-    grid-template-columns: 1.08fr 0.92fr;
-    gap: 36px;
+    grid-template-columns: 1.24fr 0.86fr;
+    gap: 32px;
     align-items: center;
   }
+
+  /* Left Column */
   .left {
     display: flex;
     flex-direction: column;
     gap: 15px;
   }
   .brand-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .logo-box {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    background: #2DD48F;
     display: flex;
     align-items: center;
-    justify-content: center;
-    box-shadow: 0 10px 24px rgba(0,0,0,0.28);
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+  .logo-wrap {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.3);
   }
   .brand-name {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 800;
     letter-spacing: -0.02em;
-    color: #EEF7F2;
+    color: #F4FBF7;
+    white-space: nowrap;
   }
-  .kssr-tag {
+  .trust-badge {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    align-self: flex-start;
-    background: rgba(255,255,255,0.13);
-    border: 1px solid rgba(255,255,255,0.24);
+    background: #F5A623;
+    color: #06281A;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    padding: 6px 12px;
     border-radius: 999px;
-    padding: 6px 14px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #FDE68A;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.22);
   }
   h1 {
-    font-size: 44px;
-    line-height: 1.1;
+    font-size: 46px;
+    line-height: 1.08;
     font-weight: 900;
     letter-spacing: -0.03em;
     color: #FFFFFF;
   }
-  h1 .accent {
+  h1 .gold {
     color: #FCD34D;
+    display: block;
   }
   .sub {
     font-size: 18px;
-    line-height: 1.45;
-    color: #D9EFE4;
+    line-height: 1.42;
+    color: #E3F4EB;
     font-weight: 500;
-    max-width: 530px;
+    max-width: 600px;
   }
-  .pills {
+  .feat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+    margin-top: 2px;
+  }
+  .feat-card {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    gap: 11px;
+    background: rgba(5, 42, 26, 0.72);
+    border: 1.5px solid rgba(110, 231, 183, 0.38);
+    border-radius: 14px;
+    padding: 11px 13px;
   }
-  .pill {
-    background: rgba(6, 56, 35, 0.72);
-    border: 1.5px solid rgba(90, 228, 170, 0.45);
+  .feat-icon {
+    width: 38px;
+    height: 38px;
     border-radius: 10px;
-    padding: 7px 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fi-gold { background: rgba(245,166,35,0.22); border: 1.5px solid #FCD34D; color: #FCD34D; }
+  .fi-mint { background: rgba(52,211,153,0.2); border: 1.5px solid #6EE7B7; color: #6EE7B7; }
+  .feat-title {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1.2;
+  }
+  .feat-desc {
     font-size: 13px;
-    font-weight: 700;
-    color: #EEF7F2;
+    font-weight: 500;
+    color: #CFECE0;
+    line-height: 1.25;
+    margin-top: 2px;
   }
   .cta-bar {
     margin-top: 4px;
     display: inline-flex;
     align-items: center;
-    gap: 12px;
     align-self: flex-start;
+    gap: 10px;
     background: #F5A623;
-    color: #082418;
+    color: #06281A;
     padding: 12px 22px;
     border-radius: 14px;
-    font-size: 17px;
+    font-size: 17.5px;
     font-weight: 900;
-    box-shadow: 0 8px 0 #B87206, 0 14px 28px rgba(0,0,0,0.3);
+    letter-spacing: -0.01em;
+    box-shadow: 0 6px 0 #A86805, 0 12px 24px rgba(0,0,0,0.3);
   }
 
-  /* Right playful collage */
+  /* Right Column: 3 Stacked Product Showcase Cards */
   .right {
-    position: relative;
-    height: 530px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    justify-content: center;
   }
-  .card {
+  .show-card {
     background: #FAF8F3;
     color: #0F291E;
-    border-radius: 22px;
-    box-shadow: 0 22px 44px rgba(0,0,0,0.34);
-    border: 3px solid rgba(255,255,255,0.85);
-    position: absolute;
+    border-radius: 18px;
+    padding: 15px 18px;
+    border: 2.5px solid rgba(255,255,255,0.92);
+    box-shadow: 0 16px 34px rgba(0,0,0,0.3);
   }
-  .card-mascot {
-    top: 10px;
-    right: 6px;
-    width: 315px;
-    padding: 16px 18px;
-    transform: rotate(2deg);
+  .show-card.focus {
+    border-color: #FCD34D;
+    box-shadow: 0 18px 38px rgba(0,0,0,0.34);
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .badge-emerald {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #075334;
+    color: #FAF8F3;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 8px;
+  }
+  .badge-gold {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #FEF3C7;
+    color: #78350F;
+    border: 1px solid #F59E0B;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 8px;
+  }
+
+  /* Video Card */
+  .vid-row {
     display: flex;
     align-items: center;
     gap: 14px;
-    z-index: 3;
   }
-  .stars {
-    color: #D97706;
-    font-size: 17px;
-    letter-spacing: 2px;
+  .vid-thumb {
+    width: 96px;
+    height: 60px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #053320 0%, #0A6F45 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    border: 2px solid #075334;
+  }
+  .play-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #F5A623;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+  .vid-title {
+    font-size: 14.5px;
     font-weight: 900;
+    color: #063823;
+    line-height: 1.25;
   }
-  .mascot-title {
-    font-size: 16px;
-    font-weight: 900;
-    color: #087246;
-  }
-  .mascot-sub {
-    font-size: 12.5px;
+  .vid-sub {
+    font-size: 13.5px;
     font-weight: 700;
-    color: #3B5549;
+    color: #355244;
+    margin-top: 3px;
   }
 
-  .card-hands {
-    top: 132px;
-    left: 0px;
-    width: 445px;
-    padding: 18px 20px;
-    transform: rotate(-1.5deg);
-    z-index: 4;
-  }
-  .card-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-  .chip-green {
-    background: #E5F6EE;
-    color: #065534;
-    font-size: 12px;
-    font-weight: 800;
-    padding: 5px 10px;
-    border-radius: 8px;
-  }
-  .chip-amber {
-    background: #FEF3DC;
-    color: #924D00;
-    font-size: 12px;
-    font-weight: 800;
-    padding: 5px 10px;
-    border-radius: 8px;
-  }
-  .fingers-row {
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    gap: 10px;
-    padding-top: 8px;
-  }
-  .finger {
-    width: 54px;
-    border-radius: 22px 22px 12px 12px;
-    border: 2.5px solid #065534;
-    border-bottom-width: 5px;
+  /* Infographic Visual Card */
+  .frac-rows {
     display: flex;
     flex-direction: column;
+    gap: 8px;
+    margin-bottom: 11px;
+  }
+  .frac-line {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .frac-lbl {
+    font-size: 17px;
+    font-weight: 900;
+    color: #063823;
+    text-align: right;
+  }
+  .frac-bar {
+    display: grid;
+    gap: 4px;
+    height: 28px;
+  }
+  .frac-bar.cols-2 { grid-template-columns: 1fr 1fr; }
+  .frac-bar.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .seg-em {
+    background: #087246;
+    border-radius: 6px;
+    border: 1.5px solid #054A2E;
+  }
+  .seg-gold {
+    background: #F5A623;
+    border-radius: 6px;
+    border: 1.5px solid #B45309;
+  }
+  .seg-off {
+    background: #E2ECE7;
+    border-radius: 6px;
+    border: 1.5px solid #B9CEC3;
+  }
+  .tip-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #FEF3C7;
+    border: 1.5px solid #F59E0B;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #78350F;
+  }
+
+  /* Mastery + Game Card */
+  .game-head {
+    display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 7px 4px;
-    font-weight: 900;
+    margin-bottom: 8px;
   }
-  .f-done {
-    background: #087246;
-    color: #FFFFFF;
-  }
-  .f-next {
-    background: #FEF3DC;
-    border-color: #C26B04;
-    color: #924D00;
-    position: relative;
-  }
-  .f-wait {
-    background: #FFFFFF;
-    border-color: #CBD5E1;
-    color: #64748B;
-  }
-  .tap-pill {
-    position: absolute;
-    top: -16px;
-    background: #D97706;
-    color: #FFFFFF;
-    font-size: 10px;
-    font-weight: 900;
-    padding: 2px 7px;
-    border-radius: 999px;
-  }
-  .nail {
-    width: 24px;
-    height: 8px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.32);
-  }
-  .f-next .nail, .f-wait .nail {
-    background: rgba(15,41,30,0.08);
-  }
-  .f-num { font-size: 20px; line-height: 1; }
-  .f-sub { font-size: 10.5px; opacity: 0.9; }
-
-  .card-frac {
-    bottom: 12px;
-    left: 16px;
-    width: 225px;
-    padding: 14px 16px;
-    transform: rotate(-2.5deg);
-    z-index: 3;
-  }
-  .frac-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-    margin: 10px 0 6px;
-  }
-  .fg-cell {
-    height: 22px;
-    border-radius: 4px;
-    border: 1.5px solid #D5E2DA;
-    background: #FFFFFF;
-  }
-  .fg-both { background: #087246; }
-  .fg-row { background: #BDEBD4; }
-  .fg-col { background: #FDE68A; }
-
-  .card-rm {
-    bottom: 24px;
-    right: 0px;
-    width: 215px;
-    padding: 14px 16px;
-    transform: rotate(3deg);
-    z-index: 5;
-  }
-  .rm-notes {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .rm-note {
-    flex: 1;
-    height: 40px;
-    border-radius: 8px;
-    color: #FFFFFF;
-    font-weight: 900;
-    font-size: 13px;
-    display: flex;
+  .stars-row {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.14);
+    gap: 3px;
+  }
+  .xp-txt {
+    font-size: 14.5px;
+    font-weight: 900;
+    color: #065534;
+    margin-left: 6px;
+  }
+  .tp-bar-wrap {
+    background: #E2ECE7;
+    border-radius: 999px;
+    height: 12px;
+    overflow: hidden;
+    margin: 7px 0 6px;
+    border: 1px solid #B9CEC3;
+  }
+  .tp-bar-fill {
+    width: 78%;
+    height: 100%;
+    background: linear-gradient(90deg, #087246 0%, #F5A623 100%);
+    border-radius: 999px;
+  }
+  .tp-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0F291E;
+  }
+  .tp-accent {
+    color: #075334;
   }
 </style>
 </head>
 <body>
   <div class="dots"></div>
-  <div class="glow-amber"></div>
-  <div class="glow-mint"></div>
+  <div class="glow-gold"></div>
+  <div class="glow-emerald"></div>
 
-  <div class="wrap">
+  <div class="canvas">
+    <!-- LEFT COLUMN -->
     <div class="left">
       <div class="brand-row">
-        <div class="logo-box">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-            <path d="M7 10.5H15M11 6.5V14.5" stroke="#063823" stroke-width="3" stroke-linecap="round"/>
-            <path d="M18 10.5H25" stroke="#FEF3DC" stroke-width="3" stroke-linecap="round"/>
-            <path d="M8 18.5L14 24.5M14 18.5L8 24.5" stroke="#063823" stroke-width="2.8" stroke-linecap="round"/>
-            <path d="M18 20H25M18 23.8H25" stroke="#063823" stroke-width="2.8" stroke-linecap="round"/>
-          </svg>
-        </div>
+        <div class="logo-wrap">${BRAND_ICON_SVG}</div>
         <span class="brand-name">KiraCerdas KSSR</span>
+        <span class="trust-badge">100% PERCUMA · TIADA IKLAN · TANPA DAFTAR</span>
       </div>
 
-      <div class="kssr-tag">★ DSKP KSSR Semakan · Tahun 1–6 · BM &amp; EN (DLP)</div>
-
       <h1>
-        Matematik Sekolah Rendah<br/>
-        <span class="accent">Kini Lebih Mudah &amp; Seronok!</span>
+        Pusat Tuisyen Percuma
+        <span class="gold">Matematik Tahun 1–6!</span>
       </h1>
 
       <p class="sub">
-        Belajar dari asas mengira jari hingga Juara UASA dengan permainan bertahap, tip visual &amp; makmal interaktif.
+        Bantu anak lemah &amp; kurang minat Matematik jadi faham &amp; yakin — selaras KSSR Semakan &amp; UASA (BM &amp; DLP).
       </p>
 
-      <div class="pills">
-        <span class="pill">🎮 7 Dunia · 28 Tahap Game</span>
-        <span class="pill">🧪 8 Makmal Interaktif</span>
-        <span class="pill">📚 48 Bab + UASA</span>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="feat-icon fi-gold">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+          </div>
+          <div>
+            <div class="feat-title">193 Video Cikgu BM HD</div>
+            <div class="feat-desc">Setiap topik &amp; subtopik</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-icon fi-mint">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 17v-5M12 17V7M16 17v-3"/></svg>
+          </div>
+          <div>
+            <div class="feat-title">145 Nota Infografik</div>
+            <div class="feat-desc">Visual jelas + audio bacaan</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-icon fi-mint">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></svg>
+          </div>
+          <div>
+            <div class="feat-title">Game &amp; 8 Makmal</div>
+            <div class="feat-desc">Belajar sambil main</div>
+          </div>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-icon fi-gold">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <div>
+            <div class="feat-title">UASA &amp; Pantau Anak</div>
+            <div class="feat-desc">Rekod untuk ibu ayah</div>
+          </div>
+        </div>
       </div>
 
       <div class="cta-bar">
-        <span>Mula Main Percuma</span>
-        <span>→</span>
+        <span>kiracerdas.pages.dev · Mula Belajar Percuma</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </div>
     </div>
 
+    <!-- RIGHT COLUMN -->
     <div class="right">
-      <!-- Floating Mascot Card -->
-      <div class="card card-mascot">
-        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-          <line x1="32" y1="7" x2="32" y2="15" stroke="#087246" stroke-width="3.5" stroke-linecap="round"/>
-          <circle cx="32" cy="6" r="4.5" fill="#F5A623"/>
-          <rect x="11" y="15" width="42" height="38" rx="13" fill="#FFFFFF" stroke="#087246" stroke-width="3.5"/>
-          <rect x="17" y="23" width="30" height="21" rx="7" fill="#E5F6EE"/>
-          <path d="M22 31 Q25 27 28 31" stroke="#065534" stroke-width="3" stroke-linecap="round"/>
-          <path d="M36 31 Q39 27 42 31" stroke="#065534" stroke-width="3" stroke-linecap="round"/>
-          <path d="M26 37 Q32 42 38 37" stroke="#087246" stroke-width="2.8" stroke-linecap="round"/>
-          <rect x="6" y="29" width="5" height="10" rx="2.5" fill="#087246"/>
-          <rect x="53" y="29" width="5" height="10" rx="2.5" fill="#087246"/>
-        </svg>
-        <div>
-          <div class="stars">★★★</div>
-          <div class="mascot-title">Tahniah! +50 XP</div>
-          <div class="mascot-sub">Cikgu Kira bimbing langkah demi langkah</div>
+      <!-- Card 1: Video Cikgu BM HD -->
+      <div class="show-card">
+        <div class="card-top">
+          <span class="badge-emerald">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            VIDEO CIKGU BM · HD
+          </span>
+          <span class="badge-gold">Tahun 1–6</span>
         </div>
-      </div>
-
-      <!-- Floating Interactive Finger Hands Card -->
-      <div class="card card-hands">
-        <div class="card-head">
-          <span class="chip-green">Simpan di Kepala: 15</span>
-          <span class="chip-amber">15 − 5 = ? · Kembara Game</span>
-        </div>
-        <div class="fingers-row">
-          <div class="finger f-done" style="height:82px">
-            <div class="nail"></div>
-            <div class="f-num">14</div>
-            <div class="f-sub">✓ -1</div>
+        <div class="vid-row">
+          <div class="vid-thumb">
+            <div class="play-circle">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#06281A"><polygon points="7,4 20,12 7,20"/></svg>
+            </div>
           </div>
-          <div class="finger f-done" style="height:94px">
-            <div class="nail"></div>
-            <div class="f-num">13</div>
-            <div class="f-sub">✓ -2</div>
-          </div>
-          <div class="finger f-done" style="height:102px">
-            <div class="nail"></div>
-            <div class="f-num">12</div>
-            <div class="f-sub">✓ -3</div>
-          </div>
-          <div class="finger f-next" style="height:94px">
-            <span class="tap-pill">TEKAN!</span>
-            <div class="nail"></div>
-            <div class="f-num">?</div>
-            <div class="f-sub">-4</div>
-          </div>
-          <div class="finger f-wait" style="height:76px">
-            <div class="nail"></div>
-            <div class="f-num">?</div>
-            <div class="f-sub">-5</div>
+          <div>
+            <div class="vid-title">Langkah Demi Langkah · Mudah Faham</div>
+            <div class="vid-sub">193 Video KSSR Tahun 1–6</div>
           </div>
         </div>
       </div>
 
-      <!-- Floating Fraction Area Grid Card -->
-      <div class="card card-frac">
-        <div style="font-size:13px;font-weight:900;color:#087246;">Grid Luas Pecahan</div>
-        <div style="font-size:17px;font-weight:900;color:#0F291E;margin-top:2px;">2/3 × 3/4 = 1/2</div>
-        <div class="frac-grid">
-          <div class="fg-cell fg-both"></div><div class="fg-cell fg-both"></div><div class="fg-cell fg-both"></div><div class="fg-cell fg-row"></div>
-          <div class="fg-cell fg-both"></div><div class="fg-cell fg-both"></div><div class="fg-cell fg-both"></div><div class="fg-cell fg-row"></div>
-          <div class="fg-cell fg-col"></div><div class="fg-cell fg-col"></div><div class="fg-cell fg-col"></div><div class="fg-cell"></div>
+      <!-- Card 2: Nota Infografik Visual (Focal Centerpiece) -->
+      <div class="show-card focus">
+        <div class="card-top">
+          <span class="badge-emerald">Nota Infografik Visual</span>
+          <span class="badge-gold">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+            Audio
+          </span>
+        </div>
+        <div class="frac-rows">
+          <div class="frac-line">
+            <div class="frac-lbl">1/2</div>
+            <div class="frac-bar cols-2">
+              <div class="seg-em"></div>
+              <div class="seg-off"></div>
+            </div>
+          </div>
+          <div class="frac-line">
+            <div class="frac-lbl">2/4</div>
+            <div class="frac-bar cols-4">
+              <div class="seg-gold"></div>
+              <div class="seg-gold"></div>
+              <div class="seg-off"></div>
+              <div class="seg-off"></div>
+            </div>
+          </div>
+        </div>
+        <div class="tip-strip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
+          <span>Tip Ingat Mudah: 1/2 sama nilai dengan 2/4</span>
         </div>
       </div>
 
-      <!-- Floating Ringgit Lab Card -->
-      <div class="card card-rm">
-        <div style="font-size:13px;font-weight:900;color:#924D00;">Makmal Wang Malaysia</div>
-        <div class="rm-notes">
-          <div class="rm-note" style="background:#0D9488;">RM50</div>
-          <div class="rm-note" style="background:#DC2626;">RM10</div>
-          <div class="rm-note" style="background:#059669;">RM5</div>
+      <!-- Card 3: Kembara Game + Ibu Ayah Mastery -->
+      <div class="show-card">
+        <div class="game-head">
+          <div class="stars-row">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="#D97706"><polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="#D97706"><polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9"/></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="#D97706"><polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9"/></svg>
+            <span class="xp-txt">+50 XP · Kembara Game</span>
+          </div>
+        </div>
+        <div class="tp-bar-wrap">
+          <div class="tp-bar-fill"></div>
+        </div>
+        <div class="tp-row">
+          <span>Ibu Ayah: TP1 → TP6 · UASA</span>
+          <span class="tp-accent">Rekod Jelas</span>
         </div>
       </div>
     </div>
@@ -462,43 +567,74 @@ const HTML = `<!doctype html>
 </body>
 </html>`;
 
+function buildIconHtml(size) {
+  return `<!doctype html><html><head><meta charset="utf-8" /><style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:${size}px;height:${size}px;overflow:hidden;background:transparent}</style></head><body>${BRAND_ICON_SVG}</body></html>`;
+}
+
 async function main() {
   fs.mkdirSync(TMP_DIR, { recursive: true });
   const tmpPng = path.join(TMP_DIR, 'og-raw.png');
+  const tmpJpg = path.join(TMP_DIR, 'og-out.jpg');
   const execPath = findBrowserExecutable();
   const browser = await chromium.launch({ executablePath: execPath, headless: true });
 
   try {
-    const context = await browser.newContext({
+    const ogContext = await browser.newContext({
       viewport: { width: 1200, height: 630 },
       deviceScaleFactor: 2,
     });
-    const page = await context.newPage();
-    await page.setContent(HTML, { waitUntil: 'load' });
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: tmpPng, fullPage: false });
+    const ogPage = await ogContext.newPage();
+    await ogPage.setContent(OG_HTML, { waitUntil: 'load' });
+    await ogPage.waitForTimeout(200);
+    await ogPage.screenshot({ path: tmpPng, fullPage: false });
+    await ogContext.close();
+
+    const favContext = await browser.newContext({
+      viewport: { width: 192, height: 192 },
+      deviceScaleFactor: 1,
+    });
+    const favPage = await favContext.newPage();
+    await favPage.setContent(buildIconHtml(192), { waitUntil: 'load' });
+    await favPage.screenshot({ path: OUT_FAVICON, omitBackground: true });
+    await favContext.close();
+
+    const appleContext = await browser.newContext({
+      viewport: { width: 180, height: 180 },
+      deviceScaleFactor: 1,
+    });
+    const applePage = await appleContext.newPage();
+    await applePage.setContent(buildIconHtml(180), { waitUntil: 'load' });
+    await applePage.screenshot({ path: OUT_APPLE_ICON, omitBackground: true });
+    await appleContext.close();
+
+    let finalQuality = 3;
+    let finalBytes = 0;
+    for (const q of ['3', '4', '5', '6']) {
+      execFileSync(
+        'ffmpeg',
+        ['-y', '-i', tmpPng, '-vf', 'scale=1200:630:flags=lanczos', '-q:v', q, tmpJpg],
+        { stdio: 'pipe' }
+      );
+      const size = fs.statSync(tmpJpg).size;
+      finalQuality = Number(q);
+      finalBytes = size;
+      if (size <= MAX_OG_BYTES) break;
+    }
+
+    fs.copyFileSync(tmpJpg, OUT_JPG_V2);
+    fs.copyFileSync(tmpJpg, OUT_JPG);
+
+    const favStat = fs.statSync(OUT_FAVICON);
+    const appleStat = fs.statSync(OUT_APPLE_ICON);
+    console.log(
+      `Generated OG (${finalBytes} B, ${Math.round(finalBytes / 1024)} KB, q=${finalQuality}): ` +
+        `${OUT_JPG_V2} & ${OUT_JPG}`
+    );
+    console.log(`Generated icons: ${OUT_FAVICON} (${favStat.size} B), ${OUT_APPLE_ICON} (${appleStat.size} B)`);
   } finally {
-    await browser.close();
+    await browser.close().catch(() => {});
+    fs.rmSync(TMP_DIR, { recursive: true, force: true });
   }
-
-  execFileSync(
-    'ffmpeg',
-    [
-      '-y',
-      '-i',
-      tmpPng,
-      '-vf',
-      'scale=1200:630:flags=lanczos',
-      '-q:v',
-      '3',
-      OUT_JPG,
-    ],
-    { stdio: 'inherit' }
-  );
-
-  fs.rmSync(TMP_DIR, { recursive: true, force: true });
-  const stat = fs.statSync(OUT_JPG);
-  console.log(`Generated ${OUT_JPG} (${Math.round(stat.size / 1024)} KB)`);
 }
 
 main().catch((err) => {
