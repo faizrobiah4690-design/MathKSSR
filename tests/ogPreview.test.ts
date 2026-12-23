@@ -1,6 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ARCADE_GAMES } from '../src/data/arcadeCatalog';
+import { BLUEPRINT_GAMES } from '../src/data/blueprintGamesCatalog';
+import { ALL_CHAPTERS } from '../src/data/curriculum';
+import { FORMULAS } from '../src/data/formulas';
+import { UASA_PAPERS } from '../src/data/uasaExams';
+import { LAB_META } from '../src/components/labs/LabRegistry';
 
 const REPO_ROOT = resolve(__dirname, '..');
 
@@ -53,60 +59,20 @@ function parseHeaderBlocks(raw: string): Map<string, string[]> {
   return blocks;
 }
 
-describe('WhatsApp / Social OG Preview & Security Headers', () => {
-  it('places core OG and Twitter tags within the first 2500 bytes on kiracerdas.pages.dev', () => {
-    const html = readFileSync(resolve(REPO_ROOT, 'index.html'), 'utf8');
-    const headChunk = Buffer.from(html, 'utf8').subarray(0, 2500).toString('utf8');
-
-    expect(html).not.toContain('workers.dev');
-    expect(headChunk).toContain('property="og:title"');
-    expect(headChunk).toContain('property="og:description"');
-    expect(headChunk).toContain('property="og:image"');
-    expect(headChunk).toContain('property="og:url"');
-    expect(headChunk).toContain('name="twitter:card"');
-
-    expect(html).toContain('rel="canonical" href="https://kiracerdas.pages.dev/"');
-    expect(html).toContain('property="og:url" content="https://kiracerdas.pages.dev/"');
-    expect(html).toContain(
-      'property="og:image" content="https://kiracerdas.pages.dev/og-preview-v3.jpg"'
+describe('Single Canonical OG Preview, Honest Counts & Security Headers', () => {
+  it('keeps exactly one og-preview*.jpg file in public/ with Baseline JFIF 1200x630 and crisp PNG icons', () => {
+    const ogFiles = readdirSync(resolve(REPO_ROOT, 'public')).filter((name) =>
+      /^og-preview.*\.jpg$/i.test(name)
     );
-    expect(html).toContain(
-      'property="og:image:url" content="https://kiracerdas.pages.dev/og-preview-v3.jpg"'
-    );
-    expect(html).toContain(
-      'property="og:image:secure_url" content="https://kiracerdas.pages.dev/og-preview-v3.jpg"'
-    );
-    expect(html).toContain(
-      'name="twitter:image" content="https://kiracerdas.pages.dev/og-preview-v3.jpg"'
-    );
-    expect(html).toContain('13+ Game Arked');
-    expect(html).toContain('Super Kira Bros');
-    expect(html).toContain('href="./favicon.png"');
-    expect(html).toContain('href="./apple-touch-icon.png"');
-  });
+    expect(ogFiles).toEqual(['og-preview.jpg']);
 
-  it('provides valid 1200x630 JFIF JPEG previews (<300 KB) and valid PNG app icons', () => {
-    const v3 = readFileSync(resolve(REPO_ROOT, 'public/og-preview-v3.jpg'));
-    const v2 = readFileSync(resolve(REPO_ROOT, 'public/og-preview-v2.jpg'));
-    const v1 = readFileSync(resolve(REPO_ROOT, 'public/og-preview.jpg'));
-
-    for (const [label, buf] of [
-      ['og-preview-v3.jpg', v3],
-      ['og-preview-v2.jpg', v2],
-      ['og-preview.jpg', v1],
-    ] as const) {
-      expect(buf[0], `${label} SOI byte 0`).toBe(0xff);
-      expect(buf[1], `${label} SOI byte 1`).toBe(0xd8);
-      expect(buf[2], `${label} marker byte 2`).toBe(0xff);
-      expect(buf[3], `${label} JFIF APP0 byte 3`).toBe(0xe0);
-      expect(buf.length, `${label} size must be < 300KB`).toBeLessThan(300_000);
-      expect(parseJpegDimensions(buf), `${label} dimensions`).toEqual({
-        width: 1200,
-        height: 630,
-      });
-    }
-    expect(v3.equals(v2)).toBe(true);
-    expect(v2.equals(v1)).toBe(true);
+    const jpg = readFileSync(resolve(REPO_ROOT, 'public/og-preview.jpg'));
+    expect(jpg[0]).toBe(0xff);
+    expect(jpg[1]).toBe(0xd8);
+    expect(jpg[2]).toBe(0xff);
+    expect(jpg[3]).toBe(0xe0); // Baseline JFIF marker
+    expect(jpg.length).toBeLessThan(300_000);
+    expect(parseJpegDimensions(jpg)).toEqual({ width: 1200, height: 630 });
 
     const fav = readFileSync(resolve(REPO_ROOT, 'public/favicon.png'));
     const apple = readFileSync(resolve(REPO_ROOT, 'public/apple-touch-icon.png'));
@@ -119,7 +85,32 @@ describe('WhatsApp / Social OG Preview & Security Headers', () => {
     expect(parsePngDimensions(apple)).toEqual({ width: 180, height: 180 });
   });
 
-  it('keeps strict CORP on /* and uses exact ! detach rule only on public OG/icon assets', () => {
+  it('has exactly one og:image tag on kiracerdas.pages.dev?v=4, zero em-dash, and ends under 2500 bytes', () => {
+    const html = readFileSync(resolve(REPO_ROOT, 'index.html'), 'utf8');
+    expect(html).not.toContain('workers.dev');
+    expect(html).not.toContain('og:image:url');
+    expect(html).not.toContain('og:image:secure_url');
+
+    const ogImageMatches = html.match(/property=["']og:image["']/g) ?? [];
+    expect(ogImageMatches).toHaveLength(1);
+    expect(html).toContain('rel="canonical" href="https://kiracerdas.pages.dev/"');
+    expect(html).toContain('property="og:url" content="https://kiracerdas.pages.dev/"');
+    expect(html).toContain(
+      'property="og:image" content="https://kiracerdas.pages.dev/og-preview.jpg?v=4"'
+    );
+    expect(html).toContain(
+      'name="twitter:image" content="https://kiracerdas.pages.dev/og-preview.jpg?v=4"'
+    );
+
+    const metaBlockEnd = html.indexOf('>', html.indexOf('name="twitter:image"')) + 1;
+    expect(metaBlockEnd).toBeGreaterThan(0);
+    expect(Buffer.byteLength(html.slice(0, metaBlockEnd), 'utf8')).toBeLessThan(2500);
+
+    const ogTagSlice = html.slice(html.indexOf('<title>'), metaBlockEnd);
+    expect(ogTagSlice).not.toContain('—');
+  });
+
+  it('keeps strict CORP on /* and exactly one /og-preview.jpg detach rule strictly before cross-origin', () => {
     const raw = readFileSync(resolve(REPO_ROOT, 'public/_headers'), 'utf8');
     const blocks = parseHeaderBlocks(raw);
     const orderedKeys = [...blocks.keys()];
@@ -127,30 +118,66 @@ describe('WhatsApp / Social OG Preview & Security Headers', () => {
     expect(orderedKeys[0]).toBe('/*');
     expect(blocks.get('/*')).toContain('Cross-Origin-Resource-Policy: same-origin');
 
-    for (const protectedPath of ['/*', '/', '/index.html']) {
+    const ogBlocks = orderedKeys.filter((k) => /^\/og-preview.*\.jpg$/i.test(k));
+    expect(ogBlocks).toEqual(['/og-preview.jpg']);
+
+    for (const protectedPath of ['/*', '/', '/index.html', '/theme-init.js', '/assets/*', '/media/*']) {
       const lines = blocks.get(protectedPath) ?? [];
-      expect(lines.some((l) => /Access-Control-Allow-Origin/i.test(l))).toBe(false);
+      expect(
+        lines.some((l) => /Access-Control-Allow-Origin/i.test(l)),
+        `Unexpected ACAO on ${protectedPath}`
+      ).toBe(false);
     }
 
-    for (const assetPath of [
-      '/og-preview-v3.jpg',
-      '/og-preview-v2.jpg',
-      '/og-preview.jpg',
-      '/favicon.png',
-      '/apple-touch-icon.png',
-    ]) {
+    for (const assetPath of ['/og-preview.jpg', '/favicon.png', '/apple-touch-icon.png']) {
       expect(orderedKeys.indexOf(assetPath)).toBeGreaterThan(0);
       const lines = blocks.get(assetPath) ?? [];
-      expect(lines).toContain('! Cross-Origin-Resource-Policy');
-      expect(lines).toContain('Cross-Origin-Resource-Policy: cross-origin');
+      const detachIdx = lines.indexOf('! Cross-Origin-Resource-Policy');
+      const allowIdx = lines.indexOf('Cross-Origin-Resource-Policy: cross-origin');
+      expect(detachIdx, `${assetPath} missing detach rule`).toBeGreaterThanOrEqual(0);
+      expect(allowIdx, `${assetPath} missing cross-origin override`).toBeGreaterThan(detachIdx);
     }
   });
 
-  it('contains zero banned terms in index.html and scripts/generate-og.mjs', () => {
-    const banned = /\b(CPA|scaffold\w*|blueprint\w*|mock\w*|denominator)\b/i;
+  it('matches live verified src/data/ counts and contains zero banned words', () => {
+    const arcadeCount = ARCADE_GAMES.length;
+    const masteryCount = BLUEPRINT_GAMES.length;
+    const totalGames = arcadeCount + masteryCount;
+    const totalNotes = ALL_CHAPTERS.reduce((sum, ch) => sum + ch.notes.length, 0);
+    const totalFlashcards = ALL_CHAPTERS.reduce((sum, ch) => sum + ch.flashcards.length, 0);
+    const totalQuiz = ALL_CHAPTERS.reduce((sum, ch) => sum + ch.quiz.length, 0);
+    const labsCount = Object.keys(LAB_META).length;
+    const uasaCount = UASA_PAPERS.length;
+    const formulasCount = FORMULAS.length;
+
+    expect(arcadeCount).toBe(13);
+    expect(masteryCount).toBe(42);
+    expect(totalGames).toBe(55);
+    expect(totalNotes).toBe(145);
+    expect(labsCount).toBe(8);
+    expect(uasaCount).toBe(6);
+
     const html = readFileSync(resolve(REPO_ROOT, 'index.html'), 'utf8');
     const script = readFileSync(resolve(REPO_ROOT, 'scripts/generate-og.mjs'), 'utf8');
+
+    expect(html).toContain(`${totalGames} Game Matematik`);
+    expect(html).toContain(`${totalNotes} Nota Infografik`);
+    expect(html).toContain(`${labsCount} Makmal`);
+    expect(html).toContain(`${uasaCount} Set UASA`);
+
+    expect(script).toContain(`${totalGames} Game Matematik`);
+    expect(script).toContain(`${arcadeCount} Arked`);
+    expect(script).toContain(`${masteryCount} Latih Kemahiran`);
+    expect(script).toContain(`${totalNotes} Nota Infografik`);
+    expect(script).toContain(`${labsCount} Makmal`);
+    expect(script).toContain(`${totalFlashcards} kad imbas`);
+    expect(script).toContain(`${formulasCount} rumus`);
+    expect(script).toContain(`${totalQuiz} kuiz`);
+    expect(script).toContain(`${uasaCount} Set UASA`);
+
+    const banned = /\b(CPA|scaffold\w*|blueprint\w*|mock\w*|denominator)\b/i;
     expect(html).not.toMatch(banned);
     expect(script).not.toMatch(banned);
+    expect(script).not.toContain('—');
   });
 });

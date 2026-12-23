@@ -23,23 +23,11 @@
 /media/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 
-/og-preview-v3.jpg
-  ! Cross-Origin-Resource-Policy
-  Cross-Origin-Resource-Policy: cross-origin
-  Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=604800, immutable
-
-/og-preview-v2.jpg
-  ! Cross-Origin-Resource-Policy
-  Cross-Origin-Resource-Policy: cross-origin
-  Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=604800, immutable
-
 /og-preview.jpg
   ! Cross-Origin-Resource-Policy
   Cross-Origin-Resource-Policy: cross-origin
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=3600
 
 /favicon.png
   ! Cross-Origin-Resource-Policy
