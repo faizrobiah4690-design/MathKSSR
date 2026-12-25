@@ -88,7 +88,7 @@ export function LabsPage({ initialLabId }: { initialLabId?: string }) {
               onFocus={() => prefetchLab(lab.id)}
               onClick={() => selectLab(lab.id)}
               aria-pressed={active}
-              className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-all ${
+              className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-[border-color,background-color,box-shadow] ${
                 active
                   ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] shadow-sm'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--brand-primary)]'

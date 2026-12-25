@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   ChevronRight,
@@ -17,7 +18,7 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrollPlayer } from '../components/BrollPlayer';
 import { ChapterVisualGuide, TipVisualBadge } from '../components/ChapterVisualGuide';
 import { GameVisualBoard } from '../components/game/GameVisualBoard';
@@ -28,6 +29,7 @@ import { YouTubeLessonPlayer } from '../components/YouTubeLessonPlayer';
 import { InteractiveLabHost } from '../components/labs/LabRegistry';
 import { useApp } from '../context/AppContext';
 import {
+  CHAPTER_SUMMARIES_BY_YEAR,
   getCachedChapterById,
   getChapterSummaryById,
   loadChapterById,
@@ -216,7 +218,7 @@ function FlashcardsPanel({ cards }: { cards: Flashcard[] }) {
       {/* Progress bar */}
       <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
         <div
-          className="h-full rounded-full bg-[var(--brand-primary)] transition-all"
+          className="h-full rounded-full bg-[var(--brand-primary)] transition-[width]"
           style={{ width: `${Math.round((masteredInDeck / Math.max(1, deck.length)) * 100)}%` }}
         />
       </div>
@@ -328,6 +330,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const chapter =
     loadedChapter?.id === chapterId ? loadedChapter : getCachedChapterById(chapterId);
   const [activeTab, setActiveTab] = useState<ChapterTab>('notes');
+  const tabBarRef = useRef<HTMLDivElement | null>(null);
 
   // Anti-gaming Quick Recall Check state for Notes Completion (2-3 questions)
   const [recallOpen, setRecallOpen] = useState(false);
@@ -686,6 +689,28 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
     { id: 'quiz', label: t.chapterTabs.quiz },
   ];
 
+  const activeTabIndex = tabs.findIndex((item) => item.id === activeTab);
+  const nextTab = activeTabIndex >= 0 && activeTabIndex + 1 < tabs.length ? tabs[activeTabIndex + 1] : undefined;
+
+  const yearChapters = CHAPTER_SUMMARIES_BY_YEAR[chapter.year] ?? [];
+  const currentChapterIndex = yearChapters.findIndex((c) => c.id === chapter.id);
+  const nextChapter =
+    currentChapterIndex >= 0 && currentChapterIndex + 1 < yearChapters.length
+      ? yearChapters[currentChapterIndex + 1]
+      : undefined;
+
+  const handleAdvanceTab = (target: ChapterTab) => {
+    setActiveTab(target);
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tabBarRef.current?.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       {/* Breadcrumb */}
@@ -900,9 +925,10 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
       {/* 6 Interactive Tabs */}
       <div
+        ref={tabBarRef}
         role="tablist"
         aria-label={pickText(chapter.title, lang)}
-        className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-3"
+        className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-3 scroll-mt-20"
       >
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
@@ -913,7 +939,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] ${
+              className={`min-h-[44px] max-w-full rounded-xl px-3.5 py-2 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] sm:px-4 ${
                 active
                   ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)]'
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
@@ -1531,6 +1557,99 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
           )}
         </div>
       )}
+
+      {/* Guided Next-Step Bar */}
+      {nextTab && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-xs font-bold text-[var(--brand-strong)] tabular-nums">
+              {lang === 'bm'
+                ? `Langkah ${activeTabIndex + 1} / ${tabs.length} selesai? Teruskan:`
+                : `Finished step ${activeTabIndex + 1} / ${tabs.length}? Continue:`}
+            </p>
+            <p className="font-display text-base font-bold text-[var(--text-primary)]">
+              {nextTab.label}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleAdvanceTab(nextTab.id)}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+          >
+            <span>
+              {lang === 'bm'
+                ? `Seterusnya: ${nextTab.label}`
+                : `Next: ${nextTab.label}`}
+            </span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Next Chapter & Quick Links */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <div className="text-xs font-bold text-[var(--brand-strong)]">
+              {nextChapter
+                ? lang === 'bm'
+                  ? `Bab Seterusnya · ${t.controls.yearPrefix} ${chapter.year}`
+                  : `Next Chapter · ${t.controls.yearPrefix} ${chapter.year}`
+                : lang === 'bm'
+                  ? `Tamat Bab ${t.controls.yearPrefix} ${chapter.year}`
+                  : `Completed ${t.controls.yearPrefix} ${chapter.year} chapters`}
+            </div>
+            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              {nextChapter ? (
+                <MathExpr expr={pickText(nextChapter.title, lang)} />
+              ) : lang === 'bm' ? (
+                'Kembali ke Kurikulum untuk bab seterusnya'
+              ) : (
+                'Return to Curriculum for your next chapter'
+              )}
+            </h2>
+            {nextChapter && (
+              <p className="text-xs text-[var(--text-secondary)]">
+                <MathExpr expr={pickText(nextChapter.subtitle, lang)} />
+              </p>
+            )}
+          </div>
+          <a
+            href={nextChapter ? `#/chapter/${nextChapter.id}` : '#/curriculum'}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors no-underline"
+          >
+            <span>
+              {nextChapter
+                ? lang === 'bm'
+                  ? 'Buka Bab Seterusnya'
+                  : 'Open Next Chapter'
+                : t.curriculum.backToCurriculum}
+            </span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </a>
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-3">
+          <a
+            href={`#/labs/${chapter.labId}`}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-bold text-[var(--brand-strong)] hover:border-[var(--brand-primary)] transition-colors no-underline"
+          >
+            <Compass className="h-4 w-4" aria-hidden="true" />
+            <span>{t.chapterTabs.openFullLab}</span>
+          </a>
+          <a
+            href="#/guide"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors no-underline"
+          >
+            <HelpCircle className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+            <span>
+              {lang === 'bm'
+                ? 'Panduan Mula Ibu Bapa & Murid'
+                : 'Parent & Student Start Guide'}
+            </span>
+          </a>
+        </div>
+      </section>
     </div>
   );
 }

@@ -27,6 +27,10 @@ export const loadAboutPage = createCachedLoader(() =>
   import('../pages/AboutPage').then((m) => ({ default: m.AboutPage }))
 );
 
+export const loadGuidePage = createCachedLoader(() =>
+  import('../pages/GuidePage').then((m) => ({ default: m.GuidePage }))
+);
+
 export const loadQuestPage = createCachedLoader(() =>
   import('../pages/QuestPage').then((m) => ({ default: m.QuestPage }))
 );
@@ -102,6 +106,15 @@ export function prefetchRoute(hash: string): void {
   }
   if (routePath === '/about' || routePath.startsWith('/about/')) {
     void loadAboutPage().catch(() => {});
+    return;
+  }
+  if (
+    routePath === '/guide' ||
+    routePath.startsWith('/guide/') ||
+    routePath === '/panduan' ||
+    routePath.startsWith('/panduan/')
+  ) {
+    void loadGuidePage().catch(() => {});
   }
 }
 
@@ -113,20 +126,22 @@ export function scheduleIdlePrefetch(): void {
 
   const runWarmup = () => {
     if (shouldSkipPrefetch()) return;
-    // Warm only high-probability entry routes; never prefetch Phaser, Three, or UASA.
-    void loadQuestPage().catch(() => {});
+    // Warm only lightweight entry routes; keep Quest on hover/focus prefetch only.
     void loadCurriculumPage().catch(() => {});
+    void loadGuidePage().catch(() => {});
   };
 
   const queueIdle = () => {
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-    };
-    if (typeof win.requestIdleCallback === 'function') {
-      win.requestIdleCallback(runWarmup, { timeout: 1800 });
-    } else {
-      window.setTimeout(runWarmup, 1800);
-    }
+    window.setTimeout(() => {
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        win.requestIdleCallback(runWarmup, { timeout: 1800 });
+      } else {
+        runWarmup();
+      }
+    }, 3500);
   };
 
   if (document.readyState === 'complete') {

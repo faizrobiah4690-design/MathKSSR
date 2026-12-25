@@ -291,7 +291,7 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
 
             <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
               <div
-                className="h-full rounded-full bg-[var(--brand-primary)] transition-all"
+                className="h-full rounded-full bg-[var(--brand-primary)] transition-[width]"
                 style={{ width: `${progressPct}%` }}
               />
             </div>

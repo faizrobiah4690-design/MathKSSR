@@ -650,7 +650,7 @@ export function LabirinNomborGame({
                           opacity: isFogged ? 0.34 : undefined,
                           filter: isFogged ? 'brightness(0.62)' : undefined,
                         }}
-                        className={`relative flex aspect-square min-w-0 items-center justify-center rounded-[14px] border-2 font-display font-extrabold tabular-nums transition-all duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#fbbf24] sm:rounded-[18px] ${
+                        className={`relative flex aspect-square min-w-0 items-center justify-center rounded-[14px] border-2 font-display font-extrabold tabular-nums transition-[transform,opacity,border-color,background-color] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#fbbf24] sm:rounded-[18px] ${
                           isCurrent
                             ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
                             : isWrong

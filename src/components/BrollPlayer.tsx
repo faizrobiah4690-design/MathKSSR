@@ -75,6 +75,8 @@ export function BrollPlayer({ media, compact = false, year }: BrollPlayerProps) 
               ref={imgRef}
               src={media.imagePath}
               alt={pickText(media.alt, lang)}
+              width={1280}
+              height={720}
               loading="lazy"
               decoding="async"
               onError={() => setImgError(true)}

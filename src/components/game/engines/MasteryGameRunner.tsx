@@ -683,7 +683,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
         <div className="space-y-1">
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
             <div
-              className="h-full rounded-full bg-[var(--brand-primary)] transition-all duration-300"
+              className="h-full rounded-full bg-[var(--brand-primary)] transition-[width] duration-300"
               style={{
                 width: `${Math.round(((qIndex + (questionSolved ? 1 : 0)) / totalQuestions) * 100)}%`,
               }}

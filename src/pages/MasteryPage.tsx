@@ -288,6 +288,17 @@ export function MasteryPage() {
           <p className="max-w-2xl text-sm text-[var(--text-secondary)]">
             {t.mastery.subtitle}
           </p>
+          <a
+            href="#/guide"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-[var(--brand-strong)] hover:underline print:hidden"
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {isBm
+                ? 'Panduan Mula Ibu Bapa & Murid'
+                : 'Parent & Student Start Guide'}
+            </span>
+          </a>
         </div>
 
         {!confirmReset ? (
@@ -437,7 +448,7 @@ export function MasteryPage() {
             value={newProfileName}
             onChange={(e) => setNewProfileName(e.target.value)}
             placeholder={isBm ? 'Nama profil anak baharu...' : 'New child profile name...'}
-            className="min-h-[44px] flex-1 min-w-[180px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+            className="min-h-[44px] flex-1 min-w-[180px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
           />
           <button
             type="button"
@@ -656,8 +667,8 @@ export function MasteryPage() {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-[var(--text-secondary)]">
                 {isBm
-                  ? `Menunjukkan semua ${SKILL_GRAPH.length} kemahiran — tapis ikut tahun:`
-                  : `Showing all ${SKILL_GRAPH.length} skills — filter by year:`}
+                  ? `Menunjukkan semua ${SKILL_GRAPH.length} kemahiran. Tapis ikut tahun:`
+                  : `Showing all ${SKILL_GRAPH.length} skills. Filter by year:`}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {YEARS.map((yr) => (
@@ -873,7 +884,7 @@ export function MasteryPage() {
             </div>
             <h2 className="mt-1 font-display text-2xl font-extrabold text-[var(--text-primary)]">
               {pbdSummary.assessed
-                ? `${currentTpInfo.code} — ${currentTpInfo.title}`
+                ? `${currentTpInfo.code}: ${currentTpInfo.title}`
                 : isBm
                   ? 'Belum dinilai'
                   : 'Not yet assessed'}
@@ -1087,8 +1098,8 @@ export function MasteryPage() {
         {progress.uasaResults.length === 0 ? (
           <p className="text-sm text-[var(--text-secondary)]">
             {isBm
-              ? 'Belum dicuba — tiada rekod peperiksaan UASA lagi'
-              : 'Not attempted yet — no UASA exam records yet'}
+              ? 'Belum dicuba: tiada rekod peperiksaan UASA lagi'
+              : 'Not attempted yet: no UASA exam records yet'}
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1148,7 +1159,7 @@ export function MasteryPage() {
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
                 placeholder={isBm ? 'Contoh: Aisyah' : 'e.g. Aisyah'}
-                className="min-h-[44px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+                className="min-h-[44px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
               />
               <button
                 type="button"

@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Clock, Search, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, RotateCcw, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { useApp } from '../context/AppContext';
@@ -15,11 +15,24 @@ import { prefetchRoute } from '../utils/routePrefetch';
 type YearFilter = 'all' | 'tahap1' | 'tahap2' | YearLevel;
 
 export function CurriculumPage() {
-  const { lang, progress, t } = useApp();
+  const { lang, progress, selectedYear, yearChosen, t } = useApp();
   const [yearFilter, setYearFilter] = useState<YearFilter>('all');
   const [areaFilter, setAreaFilter] = useState<'all' | KssrAreaId>('all');
   const [strandFilter, setStrandFilter] = useState<'all' | StrandId>('all');
   const [query, setQuery] = useState('');
+
+  const hasActiveFilters =
+    yearFilter !== 'all' ||
+    areaFilter !== 'all' ||
+    strandFilter !== 'all' ||
+    query.trim() !== '';
+
+  const resetFilters = () => {
+    setYearFilter('all');
+    setAreaFilter('all');
+    setStrandFilter('all');
+    setQuery('');
+  };
 
   const filteredChapters = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -85,7 +98,7 @@ export function CurriculumPage() {
               type="button"
               onClick={() => setQuery('')}
               aria-label={t.controls.clearSearch}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="absolute right-1.5 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -94,9 +107,41 @@ export function CurriculumPage() {
 
         {/* Year & Tahap pills */}
         <div>
-          <p className="mb-2 text-xs font-bold text-[var(--text-secondary)]">
-            {t.curriculum.filterByYear}
-          </p>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[var(--text-secondary)]">
+              {t.curriculum.filterByYear}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {yearChosen && (
+                <button
+                  type="button"
+                  onPointerEnter={() => prefetchYearChapters(selectedYear)}
+                  onFocus={() => prefetchYearChapters(selectedYear)}
+                  onClick={() => setYearFilter(selectedYear)}
+                  aria-pressed={yearFilter === selectedYear}
+                  className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                    yearFilter === selectedYear
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                      : 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)] hover:bg-[var(--brand-primary)] hover:text-[var(--bg-surface)]'
+                  }`}
+                >
+                  {lang === 'bm'
+                    ? `Fokus Tahun ${selectedYear}`
+                    : `Focus Year ${selectedYear}`}
+                </button>
+              )}
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{lang === 'bm' ? 'Set Semula Penapis' : 'Reset Filters'}</span>
+                </button>
+              )}
+            </div>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {yearButtons.map((btn) => {
               const active = yearFilter === btn.value;
@@ -112,9 +157,9 @@ export function CurriculumPage() {
                   }}
                   onClick={() => setYearFilter(btn.value)}
                   aria-pressed={active}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                     active
-                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
                   }`}
                 >
@@ -167,8 +212,18 @@ export function CurriculumPage() {
 
       {/* Chapter Cards */}
       {filteredChapters.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center text-sm text-[var(--text-secondary)]">
-          {t.curriculum.noResults}
+        <div className="space-y-4 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center text-sm text-[var(--text-secondary)]">
+          <p>{t.curriculum.noResults}</p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{lang === 'bm' ? 'Set Semula Penapis' : 'Reset Filters'}</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -191,7 +246,7 @@ export function CurriculumPage() {
                   prefetchRoute(`#/chapter/${ch.id}`);
                   prefetchYearChapters(ch.year);
                 }}
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-all hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
+                className="group flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-[border-color,box-shadow] hover:border-[var(--brand-primary)] hover:shadow-md no-underline"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">

@@ -43,7 +43,13 @@
   h1,
   h2,
   h3 {
+    min-width: 0;
     overflow-wrap: break-word;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
   }
 
   :focus-visible {
@@ -120,6 +126,11 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 420px;
 }
 
 @keyframes questPop {

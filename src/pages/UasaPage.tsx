@@ -379,7 +379,7 @@ export function UasaPage() {
                     ? 'Tulis jalan kira kamu di sini...'
                     : 'Write your working steps here...'
                 }
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--brand-primary)] focus:outline-none disabled:opacity-75"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] disabled:opacity-75"
               />
             </div>
           </div>
@@ -541,7 +541,7 @@ export function UasaPage() {
                   <Sparkles className="h-5 w-5 text-[var(--brand-strong)]" />
                   <span>{lang === 'bm' ? 'Mod Latihan' : 'Practice Mode'}</span>
                   <span className="rounded-md bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--brand-strong)]">
-                    {lang === 'bm' ? 'Lalai — Disyorkan' : 'Default — Recommended'}
+                    {lang === 'bm' ? 'Lalai (Disyorkan)' : 'Default (Recommended)'}
                   </span>
                 </span>
                 <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -690,8 +690,8 @@ export function UasaPage() {
             {progress.uasaResults.length === 0 ? (
               <p className="text-sm text-[var(--text-secondary)]">
                 {isBm
-                  ? 'Belum dicuba — tiada rekod peperiksaan UASA lagi'
-                  : 'Not attempted yet — no UASA exam records yet'}
+                  ? 'Belum dicuba: tiada rekod peperiksaan UASA lagi'
+                  : 'Not attempted yet: no UASA exam records yet'}
               </p>
             ) : (
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

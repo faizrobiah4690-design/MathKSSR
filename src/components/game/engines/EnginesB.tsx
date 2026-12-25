@@ -549,7 +549,7 @@ export const PathBoardEngine: React.FC<EngineComponentProps> = ({
               <React.Fragment key={cp.id}>
                 <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                 <div
-                  className={`flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full border-2 px-3 text-xs font-extrabold transition-all ${
+                  className={`flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full border-2 px-3 text-xs font-extrabold transition-[border-color,background-color,color] ${
                     isDone
                       ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
                       : isCurrent

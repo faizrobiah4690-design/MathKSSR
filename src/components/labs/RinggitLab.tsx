@@ -952,11 +952,11 @@ export function RinggitLab({ lang, initialPreset }: RinggitLabProps) {
             <div className="w-full h-5 rounded-full overflow-hidden flex border border-[var(--border-subtle)]">
               <div
                 style={{ width: `${100 - discountPct}%` }}
-                className="bg-[var(--brand-primary)] h-full transition-all"
+                className="bg-[var(--brand-primary)] h-full transition-[width]"
               />
               <div
                 style={{ width: `${discountPct}%` }}
-                className="bg-[var(--accent-amber)] h-full transition-all"
+                className="bg-[var(--accent-amber)] h-full transition-[width]"
               />
             </div>
 

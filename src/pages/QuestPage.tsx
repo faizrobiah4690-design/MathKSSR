@@ -1252,7 +1252,7 @@ export function QuestPage({
       >
         <a
           href="#/quest/mission"
-          className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 hover:shadow-md transition-all no-underline"
+          className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 hover:shadow-md transition-[border-color,box-shadow] no-underline"
         >
           <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--brand-strong)]">
             <span className="inline-flex items-center gap-1.5">
@@ -1288,7 +1288,7 @@ export function QuestPage({
               setPlacementOpen(true);
             }
           }}
-          className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-4 hover:shadow-md transition-all no-underline"
+          className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-4 hover:shadow-md transition-[border-color,box-shadow] no-underline"
         >
           <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--accent-amber)]">
             <span className="inline-flex items-center gap-1.5">
@@ -1310,7 +1310,7 @@ export function QuestPage({
         {bossUnlocked ? (
           <a
             href="#/quest/play/boss-uasa-kertas-1"
-            className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 hover:border-[var(--accent-amber)] hover:shadow-md transition-all no-underline"
+            className="flex min-h-[104px] flex-col justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 hover:border-[var(--accent-amber)] hover:shadow-md transition-[border-color,box-shadow] no-underline"
           >
             <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--accent-amber)]">
               <span className="inline-flex items-center gap-1.5">

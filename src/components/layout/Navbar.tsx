@@ -54,7 +54,7 @@ function KiraCerdasLogo() {
 }
 
 export function Navbar({ currentHash }: NavbarProps) {
-  const { lang, theme, t, setLang, toggleTheme } = useApp();
+  const { lang, theme, selectedYear, yearChosen, t, setLang, toggleTheme } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const navItems = [
@@ -64,6 +64,7 @@ export function Navbar({ currentHash }: NavbarProps) {
     { href: '#/uasa', label: t.nav.uasa, match: (h: string) => h.startsWith('#/uasa') },
     { href: '#/vault', label: t.nav.vault, match: (h: string) => h.startsWith('#/vault') },
     { href: '#/mastery', label: t.nav.mastery, match: (h: string) => h.startsWith('#/mastery') },
+    { href: '#/guide', label: t.nav.guide, match: (h: string) => h.startsWith('#/guide') || h.startsWith('#/panduan') },
   ];
 
   const closeDrawer = () => setDrawerOpen(false);
@@ -77,7 +78,7 @@ export function Navbar({ currentHash }: NavbarProps) {
         {t.nav.skipToContent}
       </a>
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
         {/* Brand */}
         <a
           href="#/"
@@ -85,13 +86,13 @@ export function Navbar({ currentHash }: NavbarProps) {
           className="flex shrink-0 items-center gap-2 text-[var(--text-primary)] no-underline whitespace-nowrap"
         >
           <KiraCerdasLogo />
-          <span className="font-display text-base font-bold tracking-tight lg:text-lg">
-            KiraCerdas<span className="hidden xl:inline"> KSSR</span>
+          <span className="font-display text-base font-bold tracking-tight xl:text-lg">
+            KiraCerdas<span className="hidden 2xl:inline"> KSSR</span>
           </span>
         </a>
 
         {/* Desktop Nav */}
-        <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden min-w-0 items-center gap-0.5 lg:flex">
           {navItems.map((item) => {
             const active = item.match(currentHash);
             return (
@@ -101,7 +102,7 @@ export function Navbar({ currentHash }: NavbarProps) {
                 onPointerEnter={() => prefetchRoute(item.href)}
                 onFocus={() => prefetchRoute(item.href)}
                 aria-current={active ? 'page' : undefined}
-                className={`rounded-lg px-2 py-1.5 text-[13px] lg:px-2.5 xl:px-3 xl:text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`rounded-lg px-2 py-1.5 text-[12px] lg:px-2 xl:px-2.5 xl:text-sm font-medium transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] font-semibold'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
@@ -114,7 +115,21 @@ export function Navbar({ currentHash }: NavbarProps) {
         </nav>
 
         {/* Controls */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Active Year Badge Link */}
+          {yearChosen && (
+            <a
+              href="#/mastery"
+              onPointerEnter={() => prefetchRoute('#/mastery')}
+              onFocus={() => prefetchRoute('#/mastery')}
+              title={`${t.controls.yearPrefix} ${selectedYear}`}
+              aria-label={`${lang === 'bm' ? `T${selectedYear}` : `Y${selectedYear}`} · ${t.controls.yearPrefix} ${selectedYear} (${t.nav.mastery})`}
+              className="hidden sm:inline-flex min-h-[36px] items-center justify-center rounded-lg border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-2 text-xs font-extrabold text-[var(--brand-strong)] hover:bg-[var(--bg-canvas)] transition-colors tabular-nums whitespace-nowrap"
+            >
+              {lang === 'bm' ? `T${selectedYear}` : `Y${selectedYear}`}
+            </a>
+          )}
+
           {/* BM | EN Segmented Toggle */}
           <div
             role="group"
@@ -158,24 +173,24 @@ export function Navbar({ currentHash }: NavbarProps) {
             {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
           </button>
 
-          {/* Mobile Drawer Trigger */}
+          {/* Mobile / Tablet Drawer Trigger */}
           <button
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
             aria-expanded={drawerOpen}
             aria-label={drawerOpen ? t.nav.menuClose : t.nav.menuOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] lg:hidden"
           >
             {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile / Tablet Drawer */}
       {drawerOpen && (
         <nav
           aria-label="Mobile"
-          className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 md:hidden"
+          className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden"
         >
           <div className="flex flex-col gap-1">
             {navItems.map((item) => {

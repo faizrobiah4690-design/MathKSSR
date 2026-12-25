@@ -672,7 +672,7 @@ export function MemoriMathGame({
               className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]"
             >
               <div
-                className="h-full rounded-full transition-all duration-300"
+                className="h-full rounded-full transition-[width] duration-300"
                 style={{
                   width: `${progressPct}%`,
                   background: 'linear-gradient(90deg, var(--brand-primary), #f59e0b)',

@@ -719,7 +719,7 @@ export function InitialKGentingGame({
             className="h-3 w-full overflow-hidden rounded-full bg-slate-800"
           >
             <div
-              className="h-full rounded-full bg-[#FACC15] transition-all duration-300"
+              className="h-full rounded-full bg-[#FACC15] transition-[width] duration-300"
               style={{ width: `${rewardGate.progressPercent}%` }}
             />
           </div>
@@ -885,7 +885,7 @@ export function InitialKGentingGame({
                       value={parentCheckInput}
                       onChange={(e) => setParentCheckInput(e.target.value)}
                       placeholder="84"
-                      className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-[#FACC15] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-[#FACC15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                     />
                   </label>
                 )}
@@ -902,7 +902,7 @@ export function InitialKGentingGame({
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
-                    className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm tracking-widest text-white placeholder-slate-500 focus:border-[#FACC15] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm tracking-widest text-white placeholder-slate-500 focus:border-[#FACC15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                   />
                 </label>
 
@@ -921,7 +921,7 @@ export function InitialKGentingGame({
                         setPinConfirmInput(e.target.value.replace(/\D/g, '').slice(0, 4))
                       }
                       placeholder="••••"
-                      className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm tracking-widest text-white placeholder-slate-500 focus:border-[#FACC15] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-sm tracking-widest text-white placeholder-slate-500 focus:border-[#FACC15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                     />
                   </label>
                 )}
@@ -1223,7 +1223,7 @@ export function InitialKGentingGame({
                               type="button"
                               disabled={!unlockInfo.unlocked}
                               onClick={() => handleCarSelect(car.id)}
-                              className={`flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-all ${
+                              className={`flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-[border-color,background-color] ${
                                 selected
                                   ? 'border-[#FACC15] bg-[#FACC15]/15'
                                   : unlockInfo.unlocked
@@ -1323,7 +1323,7 @@ export function InitialKGentingGame({
                             value={config.nickname}
                             onChange={(e) => applyConfigPatch({ nickname: e.target.value })}
                             placeholder={isBm ? 'Pelumba' : 'Racer'}
-                            className="w-full rounded-lg border border-white/20 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white placeholder:text-slate-500 focus:border-[#FACC15] focus:outline-none"
+                            className="w-full rounded-lg border border-white/20 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white placeholder:text-slate-500 focus:border-[#FACC15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                           />
                         </label>
                         <label className="space-y-1 text-[11px] font-bold text-slate-200">
@@ -1336,7 +1336,7 @@ export function InitialKGentingGame({
                               applyConfigPatch({ plateText: e.target.value.toUpperCase() })
                             }
                             placeholder="KSR 2026"
-                            className="w-full rounded-lg border border-white/20 bg-slate-900 px-2.5 py-1.5 font-mono text-xs font-black tracking-wider text-[#FACC15] placeholder:text-slate-500 focus:border-[#FACC15] focus:outline-none"
+                            className="w-full rounded-lg border border-white/20 bg-slate-900 px-2.5 py-1.5 font-mono text-xs font-black tracking-wider text-[#FACC15] placeholder:text-slate-500 focus:border-[#FACC15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15]"
                           />
                         </label>
                       </div>
@@ -1868,7 +1868,7 @@ export function InitialKGentingGame({
 
           {/* Bottom Row: Drift & Nitro | Tachometer, Gear & Speed (lifted on touch controls) */}
           <div
-            className={`flex items-end justify-between gap-2 transition-all ${
+            className={`flex items-end justify-between gap-2 transition-[margin] ${
               showHandheldControls ? 'mb-[132px] sm:mb-[136px]' : ''
             }`}
           >

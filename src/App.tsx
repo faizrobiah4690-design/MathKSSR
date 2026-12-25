@@ -1,6 +1,7 @@
 import { Loader2, RotateCcw } from 'lucide-react';
 import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { Footer } from './components/layout/Footer';
+import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { Navbar } from './components/layout/Navbar';
 import { AppProvider, useApp } from './context/AppContext';
 import { HomePage } from './pages/HomePage';
@@ -8,6 +9,7 @@ import {
   loadAboutPage,
   loadChapterPage,
   loadCurriculumPage,
+  loadGuidePage,
   loadLabsPage,
   loadMasteryPage,
   loadQuestPage,
@@ -19,6 +21,7 @@ import {
 const AboutPage = lazy(loadAboutPage);
 const ChapterPage = lazy(loadChapterPage);
 const CurriculumPage = lazy(loadCurriculumPage);
+const GuidePage = lazy(loadGuidePage);
 const LabsPage = lazy(loadLabsPage);
 const MasteryPage = lazy(loadMasteryPage);
 const QuestPage = lazy(loadQuestPage);
@@ -132,6 +135,14 @@ function AppShell() {
     if (routePath === '/about' || routePath.startsWith('/about/')) {
       return <AboutPage />;
     }
+    if (
+      routePath === '/guide' ||
+      routePath.startsWith('/guide/') ||
+      routePath === '/panduan' ||
+      routePath.startsWith('/panduan/')
+    ) {
+      return <GuidePage />;
+    }
     if (routePath === '/diagnostik') {
       return <QuestPage />;
     }
@@ -204,6 +215,7 @@ function AppShell() {
         </ChunkErrorBoundary>
       </main>
       <Footer />
+      <MobileBottomNav currentHash={hash} />
     </div>
   );
 }

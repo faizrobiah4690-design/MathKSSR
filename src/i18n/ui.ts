@@ -16,6 +16,7 @@ export interface UiStrings {
     uasa: string;
     vault: string;
     mastery: string;
+    guide: string;
     about: string;
     skipToContent: string;
     menuOpen: string;
@@ -423,6 +424,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       uasa: 'UASA & KBAT',
       vault: 'Rumus & Glosari DLP',
       mastery: 'Penguasaan PBD',
+      guide: 'Panduan Mula',
       about: 'Tentang, FAQ & Privasi',
       skipToContent: 'Langkau ke kandungan utama',
       menuOpen: 'Buka menu navigasi',
@@ -456,7 +458,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     home: {
       heroTitle: 'Bantu anak bina asas Matematik KSSR Tahun 1–6, langkah demi langkah.',
       heroSubtitle:
-        'Latihan visual dwibahasa (BM & EN) dengan nota bergambar, 8 makmal interaktif, dan 42 permainan penguasaan — tenang secara lalai mengikut rentak anak dengan cabaran bermasa pilihan.',
+        'Latihan visual dwibahasa (BM & EN) dengan nota bergambar, 8 makmal interaktif, dan 42 permainan penguasaan. Tenang secara lalai mengikut rentak anak, dengan cabaran bermasa pilihan.',
       startLearning: 'Mula Ujian Diagnostik 5 Minit',
       questBannerTitle: 'Perlukan Latihan Asas yang Lebih Tenang? Cuba Kembara Game!',
       questBannerSubtitle:
@@ -906,6 +908,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       uasa: 'UASA & HOTS',
       vault: 'Formula & DLP Glossary',
       mastery: 'Mastery PBD',
+      guide: 'Start Guide',
       about: 'About, FAQ & Privacy',
       skipToContent: 'Skip to main content',
       menuOpen: 'Open navigation menu',
@@ -939,7 +942,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     home: {
       heroTitle: 'Help your child build strong KSSR Math foundations (Years 1–6), step by step.',
       heroSubtitle:
-        'Bilingual (BM & EN) visual learning with clear notes, 8 interactive manipulative labs, and 42 mastery games — calm self-paced practice by default with optional timed challenges.',
+        'Bilingual (BM & EN) visual learning with clear notes, 8 interactive manipulative labs, and 42 mastery games. Calm self-paced practice by default, with optional timed challenges.',
       startLearning: 'Start 5-Min Diagnostic',
       questBannerTitle: 'Building Confidence Step by Step? Try Progressive Math Quest!',
       questBannerSubtitle:

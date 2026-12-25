@@ -1,11 +1,15 @@
 import {
   ArrowRight,
+  BarChart3,
   BookOpen,
   Car,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Coffee,
   Compass,
+  Flame,
+  FlaskConical,
   Gamepad2,
   Info,
   Lock,
@@ -16,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
+import { GuideToStartSection } from '../components/GuideToStartSection';
 import { MathExpr } from '../components/MathExpr';
 import { LAB_LIST } from '../components/labs/labMeta';
 import { prefetchLab } from '../components/labs/LabRegistry';
@@ -90,6 +95,8 @@ function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
             <img
               src={bundle.posterPath}
               alt={pickText(bundle.alt, lang)}
+              width={1280}
+              height={720}
               loading="lazy"
               decoding="async"
               className="h-full w-full object-cover"
@@ -191,6 +198,8 @@ export function HomePage() {
         <img
           src={HERO_MEDIA.imagePath}
           alt={pickText(HERO_MEDIA.alt, lang)}
+          width={1280}
+          height={720}
           fetchPriority="high"
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
@@ -213,7 +222,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setDiagnosticOpen(true)}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-extrabold text-[var(--bg-canvas)] shadow-md hover:bg-[var(--brand-strong)] transition-colors"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-extrabold text-[var(--bg-surface)] shadow-md hover:bg-[var(--brand-strong)] transition-colors"
               >
                 <Compass className="h-4 w-4 shrink-0" />
                 <span>{isBm ? 'Mula Ujian Diagnostik 5 Minit' : 'Start 5-Min Diagnostic'}</span>
@@ -258,6 +267,15 @@ export function HomePage() {
                     : 'Free · No account needed · Saved locally in your browser'}
                 </span>
               </span>
+              <a
+                href="#/guide"
+                onPointerEnter={() => prefetchRoute('#/guide')}
+                onFocus={() => prefetchRoute('#/guide')}
+                className="underline decoration-white/60 underline-offset-2 hover:text-white"
+              >
+                {isBm ? 'Panduan Mula' : 'Guide to Start'}
+              </a>
+              <span aria-hidden="true">·</span>
               <a
                 href="#/about"
                 className="underline decoration-white/60 underline-offset-2 hover:text-white"
@@ -304,8 +322,8 @@ export function HomePage() {
         </section>
       )}
 
-      {/* First-Visit Non-Blocking Year Picker Strip */}
-      {!yearChosen && (
+      {/* First-Visit Year Picker Strip OR Returning Learner Quick Hub */}
+      {!yearChosen ? (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="rounded-2xl border-2 border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-5 space-y-4">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -342,36 +360,79 @@ export function HomePage() {
             </div>
           </div>
         </section>
-      )}
-
-      {/* Compact KSSR Acronym Guide Strip */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--brand-strong)]">
-            <Info className="h-4 w-4 shrink-0" />
-            <span>
-              {isBm
-                ? 'Panduan Ringkas Istilah KSSR (Bahasa Mudah)'
-                : 'Plain-Language Guide to KSSR Terms'}
-            </span>
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {KSSR_ACRONYMS.map((item) => (
-              <div
-                key={item.code}
-                className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
-              >
-                <span className="shrink-0 rounded-md bg-[var(--brand-soft)] px-2 py-0.5 font-display font-extrabold text-[var(--brand-strong)]">
-                  {item.code}
+      ) : (
+        <section
+          aria-label={isBm ? 'Hab Pantas Pelajar' : 'Student Quick Hub'}
+          className="mx-auto max-w-7xl px-4 sm:px-6"
+        >
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 min-w-0">
+                <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                  {t.controls.yearPrefix} {selectedYear}
+                </h2>
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--brand-strong)] tabular-nums">
+                  <Star aria-hidden="true" className="h-3.5 w-3.5" />
+                  {progress.xp} XP
                 </span>
-                <span className="leading-snug text-[var(--text-secondary)]">
-                  {isBm ? item.bm : item.en}
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--accent-amber)] tabular-nums">
+                  <Flame aria-hidden="true" className="h-3.5 w-3.5" />
+                  {progress.streakDays} {t.mastery.daysUnit}
                 </span>
               </div>
-            ))}
+              <a
+                href="#/mastery"
+                onPointerEnter={() => prefetchRoute('#/mastery')}
+                onFocus={() => prefetchRoute('#/mastery')}
+                className="text-xs font-bold text-[var(--brand-strong)] hover:underline"
+              >
+                {isBm ? 'Tukar tahun / profil' : 'Change year / profile'}
+              </a>
+            </div>
+            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
+              <a
+                href="#/curriculum"
+                onPointerEnter={() => prefetchRoute('#/curriculum')}
+                onFocus={() => prefetchRoute('#/curriculum')}
+                className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+              >
+                <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
+                <span className="truncate">{isBm ? 'Nota & Video' : 'Notes & Videos'}</span>
+              </a>
+              <a
+                href="#/quest"
+                onPointerEnter={() => prefetchRoute('#/quest')}
+                onFocus={() => prefetchRoute('#/quest')}
+                className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+              >
+                <Gamepad2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
+                <span className="truncate">{isBm ? 'Misi & Game' : 'Quests & Games'}</span>
+              </a>
+              <a
+                href="#/labs"
+                onPointerEnter={() => prefetchRoute('#/labs')}
+                onFocus={() => prefetchRoute('#/labs')}
+                className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+              >
+                <FlaskConical aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
+                <span className="truncate">{isBm ? 'Makmal Visual' : 'Visual Labs'}</span>
+              </a>
+              <a
+                href="#/mastery"
+                onPointerEnter={() => prefetchRoute('#/mastery')}
+                onFocus={() => prefetchRoute('#/mastery')}
+                className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+              >
+                <BarChart3 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
+                <span className="truncate">{isBm ? 'Laporan Ibu Bapa' : 'Parent Report'}</span>
+              </a>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {/* Compact 3-Step Guide to Start */}
+      <GuideToStartSection onOpenDiagnostic={() => setDiagnosticOpen(true)} />
 
       {/* Progressive Game Mode Callout */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -461,7 +522,7 @@ export function HomePage() {
               <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
                 {rewardGate.unlocked
                   ? isBm
-                    ? 'Tahniah! Semua ujian lulus — kumpul bintang Matematik KSSR untuk membuka 4 kereta tempatan dan pecut turun bukit Genting Highlands!'
+                    ? 'Tahniah! Semua ujian lulus. Kumpul bintang Matematik KSSR untuk membuka 4 kereta tempatan dan pecut turun bukit Genting Highlands!'
                     : 'Unlocked! Collect KSSR Math stars to unlock 4 Malaysian reward cars and drift downhill on Genting Highlands!'
                   : isBm
                     ? `Lulus semua ${rewardGate.totalChapters} Kuiz Bab (≥60%) dan Kertas UASA Tahun ${selectedYear} (Gred A/B/C) untuk membuka permainan hadiah 3D ini.`
@@ -557,7 +618,7 @@ export function HomePage() {
       </section>
 
       {/* Tahun 1–6 Quick Selector & 8-Chapter Grid */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
+      <section id="year-chapters" className="mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
@@ -571,8 +632,8 @@ export function HomePage() {
             {yearChosen
               ? `${t.controls.yearPrefix} ${selectedYear}: ${completedCount}/${yearChapters.length} ${t.home.chaptersCompletedOf}`
               : isBm
-                ? 'Belum pilih tahun — pilih Tahun 1–6 untuk lihat 8 bab'
-                : 'No year chosen yet — pick Year 1–6 to browse 8 chapters'}
+                ? 'Belum pilih tahun · pilih Tahun 1–6 untuk lihat 8 bab'
+                : 'No year chosen yet · pick Year 1–6 to browse 8 chapters'}
           </div>
         </div>
 
@@ -596,7 +657,7 @@ export function HomePage() {
                 onClick={() => setSelectedYear(yr)}
                 className={`min-h-[44px] rounded-xl border px-4 py-2 text-sm font-bold transition-colors tabular-nums ${
                   active
-                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-canvas)]'
+                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
                 }`}
               >
@@ -606,36 +667,14 @@ export function HomePage() {
           })}
         </div>
 
-        {/* Prompt card before year selection OR 8-Chapter Grid */}
+        {/* Compact prompt before year selection OR 8-Chapter Grid */}
         {!yearChosen ? (
-          <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6 space-y-4">
-            <div className="min-w-0 space-y-1">
-              <h3 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-                {isBm ? 'Pilih Tahun 1–6 untuk Mula Membaca 8 Bab' : 'Choose Year 1–6 to Browse 8 Chapters'}
-              </h3>
-              <p className="text-sm text-[var(--text-secondary)]">
-                {isBm
-                  ? 'Kami tidak menetapkan mana-mana tahun secara automatik. Pilih tahun anak anda supaya senarai bab tepat mengikut tahapnya.'
-                  : "We don't pre-select a default year. Pick your child's year to view the right 8 chapters."}
-              </p>
-            </div>
-            <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 sm:grid-cols-[repeat(6,minmax(0,1fr))]">
-              {YEARS.map((yr) => (
-                <button
-                  key={yr}
-                  type="button"
-                  onPointerEnter={() => prefetchYearChapters(yr)}
-                  onFocus={() => prefetchYearChapters(yr)}
-                  onClick={() => setSelectedYear(yr)}
-                  className="flex min-h-[48px] min-w-0 flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
-                >
-                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                    {t.controls.yearPrefix}
-                  </span>
-                  <span className="font-display text-base leading-tight">{yr}</span>
-                </button>
-              ))}
-            </div>
+          <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <p className="text-sm font-medium text-[var(--text-secondary)]">
+              {isBm
+                ? 'Ketik mana-mana tab Tahun 1 hingga Tahun 6 di atas untuk melihat 8 bab KSSR mengikut tahap anak anda.'
+                : "Tap any Year 1 to Year 6 tab above to view the 8 KSSR chapters for your child's level."}
+            </p>
           </div>
         ) : (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -689,6 +728,43 @@ export function HomePage() {
             })}
           </div>
         )}
+      </section>
+
+      {/* Collapsible KSSR Acronym Guide */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6">
+        <details className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-extrabold text-[var(--brand-strong)] sm:px-5">
+            <span className="inline-flex items-center gap-2">
+              <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span>
+                {isBm
+                  ? 'Panduan Ringkas Istilah KSSR (KSSR, DSKP, UASA, KBAT, DLP, PBD)'
+                  : 'Plain-Language Guide to KSSR Terms (KSSR, DSKP, UASA, KBAT, DLP, PBD)'}
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="border-t border-[var(--border-subtle)] p-4 sm:p-5">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {KSSR_ACRONYMS.map((item) => (
+                <div
+                  key={item.code}
+                  className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+                >
+                  <span className="shrink-0 rounded-md bg-[var(--brand-soft)] px-2 py-0.5 font-display font-extrabold text-[var(--brand-strong)]">
+                    {item.code}
+                  </span>
+                  <span className="leading-snug text-[var(--text-secondary)]">
+                    {isBm ? item.bm : item.en}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </details>
       </section>
 
       {/* Interactive Labs Preview Grid */}

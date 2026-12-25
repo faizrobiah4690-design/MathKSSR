@@ -764,7 +764,7 @@ export function BatuSerembanGame({
                 </span>
               )}
               <div
-                className={`flex items-center gap-1 rounded-xl border px-2 py-1 transition-all ${
+                className={`flex items-center gap-1 rounded-xl border px-2 py-1 transition-[border-color,background-color] ${
                   isBanked
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
                     : isCurrent

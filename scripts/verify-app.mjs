@@ -37,6 +37,7 @@ const ROUTES = [
   '#/uasa',
   '#/vault',
   '#/mastery',
+  '#/guide',
   '#/about',
 ];
 
@@ -409,6 +410,13 @@ async function main() {
     await page.screenshot({ path: shot1, fullPage: false });
     console.log(`Saved ${shot1}`);
 
+    await navigateAndWait(page, '#/guide');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shotGuideLight = path.join(ARTIFACT_DIR, 'guide-desktop-light-bm.png');
+    await page.screenshot({ path: shotGuideLight, fullPage: false });
+    console.log(`Saved ${shotGuideLight}`);
+
     for (const r of ROUTES.slice(1)) {
       await navigateAndWait(page, r);
       await scrollAndCheckMediaAndOverflow(page, r, 'desktop-light-bm');
@@ -683,6 +691,13 @@ async function main() {
     await page.screenshot({ path: shot2, fullPage: false });
     console.log(`Saved ${shot2}`);
 
+    await navigateAndWait(page, '#/guide');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const shotGuideDark = path.join(ARTIFACT_DIR, 'guide-desktop-dark-en.png');
+    await page.screenshot({ path: shotGuideDark, fullPage: false });
+    console.log(`Saved ${shotGuideDark}`);
+
     // Verify y1-c1 and y6-c2 infographics + BM video badges in Desktop Dark
     await navigateAndWait(page, '#/chapter/y1-c1');
     await assertChapterNoteInfographics(page, '#/chapter/y1-c1', 'desktop-dark-en');
@@ -846,6 +861,7 @@ async function main() {
       '#/chapter/y6-c2',
       '#/labs',
       '#/uasa',
+      '#/guide',
       '#/about',
     ];
     const axeCounts = [];
@@ -875,6 +891,13 @@ async function main() {
     const shot5 = path.join(ARTIFACT_DIR, 'home-mobile-390.png');
     await page.screenshot({ path: shot5, fullPage: false });
     console.log(`Saved ${shot5}`);
+
+    await navigateAndWait(page, '#/guide');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+    const shotGuideMobile = path.join(ARTIFACT_DIR, 'guide-mobile-390.png');
+    await page.screenshot({ path: shotGuideMobile, fullPage: false });
+    console.log(`Saved ${shotGuideMobile}`);
 
     await navigateAndWait(page, '#/quest/arcade');
     await page.evaluate(() => window.scrollTo(0, 0));

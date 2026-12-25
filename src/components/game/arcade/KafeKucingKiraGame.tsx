@@ -913,7 +913,7 @@ export function KafeKucingKiraGame({
             className="h-3 w-full overflow-hidden rounded-full bg-[#EFE0D0]"
           >
             <div
-              className="h-full rounded-full bg-[#1F6E58] transition-all duration-300"
+              className="h-full rounded-full bg-[#1F6E58] transition-[width] duration-300"
               style={{ width: `${rewardGate.progressPercent}%` }}
             />
           </div>
@@ -1083,7 +1083,7 @@ export function KafeKucingKiraGame({
                       value={parentCheckInput}
                       onChange={(e) => setParentCheckInput(e.target.value)}
                       placeholder="84"
-                      className="min-h-[44px] w-full rounded-lg border border-[#D4C2AE] bg-[#FFF9F2] px-3 py-2 text-sm text-[#231815] placeholder-[#9C867A] focus:border-[#1F6E58] focus:outline-none"
+                      className="min-h-[44px] w-full rounded-lg border border-[#D4C2AE] bg-[#FFF9F2] px-3 py-2 text-sm text-[#231815] placeholder-[#9C867A] focus:border-[#1F6E58] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F6E58]"
                     />
                   </label>
                 )}
@@ -1100,7 +1100,7 @@ export function KafeKucingKiraGame({
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
-                    className="min-h-[44px] w-full rounded-lg border border-[#D4C2AE] bg-[#FFF9F2] px-3 py-2 text-sm tracking-widest text-[#231815] placeholder-[#9C867A] focus:border-[#1F6E58] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-lg border border-[#D4C2AE] bg-[#FFF9F2] px-3 py-2 text-sm tracking-widest text-[#231815] placeholder-[#9C867A] focus:border-[#1F6E58] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F6E58]"
                   />
                 </label>
 
@@ -1119,7 +1119,7 @@ export function KafeKucingKiraGame({
                         setPinConfirmInput(e.target.value.replace(/\D/g, '').slice(0, 4))
                       }
                       placeholder="••••"
-                      className="min-h-[44px] w-full rounded-lg border border-[#D4C2AE] bg-[#FFF9F2] px-3 py-2 text-sm tracking-widest text-[#231815] placeholder-[#9C867A] focus:border-[#1F6E58] focus:outline-none"
+                      className="min-h-[44px] w-full rounded-lg border border-[#D4C2AE] bg-[#FFF9F2] px-3 py-2 text-sm tracking-widest text-[#231815] placeholder-[#9C867A] focus:border-[#1F6E58] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F6E58]"
                     />
                   </label>
                 )}
@@ -1581,7 +1581,7 @@ export function KafeKucingKiraGame({
                                   isSelected ? '#231815' : '#D4C2AE'
                                 }
                                 strokeWidth={isSelected ? '2.5' : '1.8'}
-                                className="cursor-pointer transition-colors hover:opacity-90 focus:outline-none"
+                                className="cursor-pointer transition-colors hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F6E58]"
                               />
                             );
                           }

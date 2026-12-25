@@ -393,13 +393,13 @@ export function AboutPage() {
             </li>
             <li>
               {isBm
-                ? 'Ketepatan diutamakan sebelum kelajuan — mod laju (60s) sentiasa pilihan tambahan selepas konsep kukuh.'
-                : 'Accuracy comes before speed — timed blitz drills are strictly optional after understanding.'}
+                ? 'Ketepatan diutamakan sebelum kelajuan. Mod laju (60s) sentiasa pilihan tambahan selepas konsep kukuh.'
+                : 'Accuracy comes before speed. Timed blitz drills are strictly optional after understanding.'}
             </li>
             <li>
               {isBm
                 ? 'Rujukan kepada KSSR, DSKP, UASA, KBAT, DLP dan PBD adalah untuk penyelarasan pembelajaran kendiri dan bukan pengesahan rasmi daripada Kementerian Pendidikan Malaysia (KPM).'
-                : 'References to KSSR, DSKP, UASA, KBAT, DLP and PBD reflect syllabus alignment for independent study — not official endorsement by the Ministry of Education Malaysia (MOE).'}
+                : 'References to KSSR, DSKP, UASA, KBAT, DLP and PBD reflect syllabus alignment for independent study, not official endorsement by the Ministry of Education Malaysia (MOE).'}
             </li>
           </ul>
         </article>
@@ -428,16 +428,29 @@ export function AboutPage() {
                 : 'All scores, skill statuses, and weekly reports are computed locally in your browser.'}
             </li>
           </ul>
-          <a
-            href="#/mastery"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
-          >
-            <Download className="h-4 w-4" />
-            <span>
-              {isBm ? 'Urus Sandaran Data (JSON)' : 'Manage Data Backup (JSON)'}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="#/mastery"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              <span>
+                {isBm ? 'Urus Sandaran Data (JSON)' : 'Manage Data Backup (JSON)'}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href="#/guide"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs font-bold text-[var(--brand-strong)] hover:bg-[var(--brand-soft)] transition-colors no-underline"
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {isBm
+                  ? 'Panduan Mula Ibu Bapa & Murid'
+                  : 'Parent & Student Start Guide'}
+              </span>
+            </a>
+          </div>
         </article>
       </section>
 
@@ -476,8 +489,8 @@ export function AboutPage() {
           </div>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
             {isBm
-              ? 'Jumpa ralat soalan, istilah DLP yang kurang tepat, atau idea aktiviti untuk anak? Isi borang di bawah untuk menjana draf e-mel atau salin teks maklum balas terus — tanpa akaun dan 100% privasi setempat.'
-              : 'Spotted a question typo, DLP term nuance, or a helpful classroom idea? Fill out the form below to prepare an email draft or copy the feedback text — no account needed and 100% local-first privacy.'}
+              ? 'Jumpa ralat soalan, istilah DLP yang kurang tepat, atau idea aktiviti untuk anak? Isi borang di bawah untuk menjana draf e-mel atau salin teks maklum balas terus, tanpa akaun dan 100% privasi setempat.'
+              : 'Spotted a question typo, DLP term nuance, or a helpful classroom idea? Fill out the form below to prepare an email draft or copy the feedback text, with no account needed and 100% local-first privacy.'}
           </p>
         </div>
 

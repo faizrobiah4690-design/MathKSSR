@@ -467,7 +467,7 @@ function DataBarsHintVisual({
 
         <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[var(--danger)] via-[var(--accent-amber)] to-[var(--brand-primary)] transition-all"
+            className="h-full rounded-full bg-gradient-to-r from-[var(--danger)] via-[var(--accent-amber)] to-[var(--brand-primary)] transition-[width]"
             style={{ width: `${fillPct}%` }}
           />
         </div>
@@ -478,7 +478,7 @@ function DataBarsHintVisual({
             return (
               <div
                 key={s.idx}
-                className={`rounded-md px-1 py-1.5 transition-all ${
+                className={`rounded-md px-1 py-1.5 transition-[border-color,background-color,color,box-shadow] ${
                   active
                     ? 'border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)] ring-2 ring-[var(--accent-amber)]/30'
                     : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'

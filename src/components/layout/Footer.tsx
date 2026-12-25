@@ -2,6 +2,7 @@ import { ExternalLink, X } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ALL_MEDIA_CREDITS } from '../../data/mediaAssets';
+import { prefetchRoute } from '../../utils/routePrefetch';
 
 export function Footer() {
   const { t } = useApp();
@@ -10,13 +11,21 @@ export function Footer() {
   return (
     <>
       <footer className="mt-16 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-6 pb-24 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-6 md:pb-6">
           <p className="min-w-0">
             <span className="font-semibold text-[var(--text-primary)]">{t.brand.name}</span>
-            {' — '}
+            {' · '}
             {t.brand.disclaimer}
           </p>
           <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-auto">
+            <a
+              href="#/guide"
+              onPointerEnter={() => prefetchRoute('#/guide')}
+              onFocus={() => prefetchRoute('#/guide')}
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+            >
+              {t.nav.guide}
+            </a>
             <a
               href="#/about"
               className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
