@@ -18,6 +18,8 @@ const BASE_URL = `http://127.0.0.1:${PREVIEW_PORT}/`;
 
 const ROUTES = [
   '#/',
+  '#/tuition',
+  '#/tuition/add_regrouping',
   '#/curriculum',
   '#/quest',
   '#/quest/w0-s1',
@@ -674,7 +676,7 @@ async function main() {
     await setLanguage(page, 'en');
     const enHero = await page.locator('h1').first().innerText();
     assert(bmHero !== enHero, 'Hero H1 did not translate when switching BM -> EN');
-    assert(/KSSR Math foundations|Master KSSR Mathematics/i.test(enHero), `Unexpected EN hero text: ${enHero}`);
+    assert(/Guide Struggling Students Step-by-Step to Grade A|KSSR Math foundations|Master KSSR Mathematics/i.test(enHero), `Unexpected EN hero text: ${enHero}`);
 
     // Verify chapter title translates too (no mixed-language leak)
     await navigateAndWait(page, '#/chapter/y6-c2');
@@ -851,6 +853,8 @@ async function main() {
     // 8. Axe-core accessibility audit on key pages in BOTH Light and Dark modes
     const axeRoutes = [
       '#/',
+      '#/tuition',
+      '#/tuition/add_regrouping',
       '#/quest',
       '#/quest/w0-s1',
       '#/quest/w3-s2',

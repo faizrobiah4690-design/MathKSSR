@@ -1,4 +1,4 @@
-import { BookOpen, Compass, FlaskConical, Gamepad2, Home } from 'lucide-react';
+import { Award, BarChart3, BookOpen, Gamepad2, GraduationCap } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { prefetchRoute } from '../../utils/routePrefetch';
 
@@ -7,7 +7,7 @@ export interface MobileBottomNavProps {
 }
 
 const ACTIVE_GAME_HASH_RE =
-  /^#\/(quest\/(w\d+-s\d+|play\/|mission|arcade\/.+)|permainan\/|hadiah)/;
+  /^#\/(quest\/(w\d+-s\d+|play\/|mission|arcade\/.+)|permainan\/|hadiah|tuition\/.+|tuisyen\/.+)/;
 
 export function isMobileBottomNavHidden(currentHash: string): boolean {
   return ACTIVE_GAME_HASH_RE.test(currentHash);
@@ -24,33 +24,38 @@ export function MobileBottomNav({ currentHash }: MobileBottomNavProps) {
   const items = [
     {
       href: '#/',
-      label: isBm ? 'Utama' : 'Home',
-      icon: Home,
-      match: (h: string) => h === '#/' || h === '#' || h === '',
+      label: isBm ? 'Tuisyen' : 'Tuition',
+      icon: GraduationCap,
+      match: (h: string) =>
+        h === '#/' || h === '#' || h === '' || h.startsWith('#/tuition') || h.startsWith('#/tuisyen'),
     },
     {
       href: '#/curriculum',
-      label: isBm ? 'Belajar' : 'Learn',
+      label: isBm ? 'Topik' : 'Topics',
       icon: BookOpen,
-      match: (h: string) => h.startsWith('#/curriculum') || h.startsWith('#/chapter'),
+      match: (h: string) =>
+        h.startsWith('#/curriculum') ||
+        h.startsWith('#/chapter') ||
+        h.startsWith('#/labs') ||
+        h.startsWith('#/vault'),
     },
     {
       href: '#/quest',
-      label: 'Game',
+      label: isBm ? 'Arkade' : 'Arcade',
       icon: Gamepad2,
-      match: (h: string) => h.startsWith('#/quest'),
+      match: (h: string) => h.startsWith('#/quest') || h.startsWith('#/hadiah'),
     },
     {
-      href: '#/labs',
-      label: isBm ? 'Makmal' : 'Labs',
-      icon: FlaskConical,
-      match: (h: string) => h.startsWith('#/labs'),
+      href: '#/uasa',
+      label: 'UASA',
+      icon: Award,
+      match: (h: string) => h.startsWith('#/uasa'),
     },
     {
-      href: '#/guide',
-      label: isBm ? 'Panduan' : 'Guide',
-      icon: Compass,
-      match: (h: string) => h.startsWith('#/guide') || h.startsWith('#/panduan'),
+      href: '#/mastery',
+      label: isBm ? 'Laporan' : 'Report',
+      icon: BarChart3,
+      match: (h: string) => h.startsWith('#/mastery'),
     },
   ];
 

@@ -18,6 +18,7 @@ export interface RewardGateStatus {
   unlocked: boolean;
   examsAllPassed: boolean;
   bypassedByUnlockAll: boolean;
+  unlockedByTuitionPass: boolean;
   passedChaptersCount: number;
   totalChapters: number;
   uasaPassed: boolean;
@@ -62,7 +63,10 @@ export function evaluateRewardGate(progress: StudentProgress, year: YearLevel): 
   const examsAllPassed =
     totalChapters > 0 && passedChaptersCount >= totalChapters && uasaPassed;
   const bypassedByUnlockAll = Boolean(progress.quest?.unlockAllMode);
-  const unlocked = examsAllPassed || bypassedByUnlockAll;
+  const unlockedByTuitionPass = Boolean(
+    progress.tuition?.activePassUntil && progress.tuition.activePassUntil > Date.now()
+  );
+  const unlocked = examsAllPassed || bypassedByUnlockAll || unlockedByTuitionPass;
 
   const totalRequirements = totalChapters + 1;
   const completedRequirements = passedChaptersCount + (uasaPassed ? 1 : 0);
@@ -74,6 +78,7 @@ export function evaluateRewardGate(progress: StudentProgress, year: YearLevel): 
     unlocked,
     examsAllPassed,
     bypassedByUnlockAll,
+    unlockedByTuitionPass,
     passedChaptersCount,
     totalChapters,
     uasaPassed,

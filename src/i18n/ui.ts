@@ -10,6 +10,11 @@ export interface UiStrings {
   };
   nav: {
     home: string;
+    tuition: string;
+    topicsAndLabs: string;
+    arcade: string;
+    uasaExam: string;
+    report: string;
     curriculum: string;
     quest: string;
     labs: string;
@@ -418,6 +423,11 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     },
     nav: {
       home: 'Utama',
+      tuition: 'Tuisyen',
+      topicsAndLabs: 'Topik & Makmal',
+      arcade: 'Arkade',
+      uasaExam: 'Exam UASA',
+      report: 'Laporan',
       curriculum: 'Kurikulum',
       quest: 'Kembara Game',
       labs: 'Makmal Interaktif',
@@ -902,6 +912,11 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     },
     nav: {
       home: 'Home',
+      tuition: 'Tuition',
+      topicsAndLabs: 'Topics & Labs',
+      arcade: 'Arcade',
+      uasaExam: 'UASA Exam',
+      report: 'Report',
       curriculum: 'Curriculum',
       quest: 'Math Quest',
       labs: 'Interactive Labs',

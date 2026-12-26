@@ -1,4 +1,4 @@
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { Coins, Compass, Menu, Moon, Sun, X } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { prefetchRoute } from '../../utils/routePrefetch';
@@ -54,17 +54,58 @@ function KiraCerdasLogo() {
 }
 
 export function Navbar({ currentHash }: NavbarProps) {
-  const { lang, theme, selectedYear, yearChosen, t, setLang, toggleTheme } = useApp();
+  const { lang, theme, selectedYear, yearChosen, progress, t, setLang, toggleTheme } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const tuitionTokens = progress.tuition?.tokens ?? 0;
 
   const navItems = [
-    { href: '#/curriculum', label: t.nav.curriculum, match: (h: string) => h.startsWith('#/curriculum') || h.startsWith('#/chapter') },
-    { href: '#/quest', label: t.nav.quest, match: (h: string) => h.startsWith('#/quest') },
+    {
+      href: '#/',
+      label: t.nav.tuition,
+      match: (h: string) =>
+        h === '#/' ||
+        h === '#' ||
+        h === '' ||
+        h.startsWith('#/tuition') ||
+        h.startsWith('#/tuisyen'),
+    },
+    {
+      href: '#/curriculum',
+      label: t.nav.topicsAndLabs,
+      match: (h: string) =>
+        h.startsWith('#/curriculum') ||
+        h.startsWith('#/chapter') ||
+        h.startsWith('#/labs') ||
+        h.startsWith('#/vault'),
+    },
+    {
+      href: '#/quest',
+      label: t.nav.arcade,
+      match: (h: string) =>
+        h.startsWith('#/quest') ||
+        h.startsWith('#/hadiah') ||
+        h.startsWith('#/permainan'),
+    },
+    {
+      href: '#/uasa',
+      label: t.nav.uasaExam,
+      match: (h: string) => h.startsWith('#/uasa'),
+    },
+    {
+      href: '#/mastery',
+      label: t.nav.report,
+      match: (h: string) => h.startsWith('#/mastery'),
+    },
+  ];
+
+  const drawerExtraItems = [
     { href: '#/labs', label: t.nav.labs, match: (h: string) => h.startsWith('#/labs') },
-    { href: '#/uasa', label: t.nav.uasa, match: (h: string) => h.startsWith('#/uasa') },
     { href: '#/vault', label: t.nav.vault, match: (h: string) => h.startsWith('#/vault') },
-    { href: '#/mastery', label: t.nav.mastery, match: (h: string) => h.startsWith('#/mastery') },
-    { href: '#/guide', label: t.nav.guide, match: (h: string) => h.startsWith('#/guide') || h.startsWith('#/panduan') },
+    {
+      href: '#/guide',
+      label: t.nav.guide,
+      match: (h: string) => h.startsWith('#/guide') || h.startsWith('#/panduan'),
+    },
   ];
 
   const closeDrawer = () => setDrawerOpen(false);
@@ -116,6 +157,37 @@ export function Navbar({ currentHash }: NavbarProps) {
 
         {/* Controls */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Tuition Token Pill */}
+          {tuitionTokens > 0 && (
+            <a
+              href="#/quest/arcade"
+              onPointerEnter={() => prefetchRoute('#/quest/arcade')}
+              onFocus={() => prefetchRoute('#/quest/arcade')}
+              title={lang === 'bm' ? 'Token Arkade Tuisyen' : 'Tuition Arcade Tokens'}
+              aria-label={
+                lang === 'bm'
+                  ? `${tuitionTokens} Token Arkade`
+                  : `${tuitionTokens} Arcade Tokens`
+              }
+              className="hidden sm:inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-2 text-xs font-extrabold text-[var(--accent-amber)] hover:bg-[var(--bg-canvas)] transition-colors tabular-nums whitespace-nowrap"
+            >
+              <Coins aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              <span>{tuitionTokens}</span>
+            </a>
+          )}
+
+          {/* Compact Guide Link */}
+          <a
+            href="#/guide"
+            onPointerEnter={() => prefetchRoute('#/guide')}
+            onFocus={() => prefetchRoute('#/guide')}
+            title={t.nav.guide}
+            aria-label={t.nav.guide}
+            className="hidden lg:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+          >
+            <Compass aria-hidden="true" className="h-4 w-4" />
+          </a>
+
           {/* Active Year Badge Link */}
           {yearChosen && (
             <a
@@ -206,6 +278,27 @@ export function Navbar({ currentHash }: NavbarProps) {
                   className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                     active
                       ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+            <div className="my-1 border-t border-[var(--border-subtle)]" />
+            {drawerExtraItems.map((item) => {
+              const active = item.match(currentHash);
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeDrawer}
+                  onPointerEnter={() => prefetchRoute(item.href)}
+                  onFocus={() => prefetchRoute(item.href)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-[var(--brand-soft)] text-[var(--brand-strong)]'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
                   }`}
                 >

@@ -7,6 +7,7 @@ import {
   Car,
   CheckCircle2,
   Coffee,
+  Coins,
   Compass,
   Crown,
   Flame,
@@ -80,6 +81,10 @@ import type {
   SkillId,
   WorldId,
 } from '../types/math';
+import {
+  formatCountdownMmSs,
+  getArcadePassRemainingSeconds,
+} from '../utils/tuitionEngine';
 import {
   computeArcadeRank,
   getDailyArcadeChallenge,
@@ -822,12 +827,37 @@ export function QuestPage({
     setQuestSoundEnabled,
     setQuestUnlockAll,
     setQuestAvatar,
+    redeemArcadePass,
   } = useApp();
   const isBm = lang === 'bm';
-  const rewardGate = useMemo(
-    () => evaluateRewardGate(progress, selectedYear),
-    [progress, selectedYear]
+  const [passTick, setPassTick] = useState(0);
+  const tuitionTokens = progress.tuition?.tokens ?? 0;
+  const activePassUntil = progress.tuition?.activePassUntil ?? null;
+  const passRemainingSeconds = useMemo(
+    () => {
+      void passTick;
+      return getArcadePassRemainingSeconds(progress.tuition);
+    },
+    [passTick, progress.tuition]
   );
+  const rewardGate = useMemo(
+    () => {
+      void passTick;
+      return evaluateRewardGate(progress, selectedYear);
+    },
+    [passTick, progress, selectedYear]
+  );
+
+  useEffect(() => {
+    if (!activePassUntil || activePassUntil <= Date.now()) return;
+    const id = window.setInterval(() => {
+      setPassTick((tVal) => tVal + 1);
+      if (activePassUntil <= Date.now()) {
+        window.clearInterval(id);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [activePassUntil]);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [pinGateOpen, setPinGateOpen] = useState(false);
   const [parentCheckInput, setParentCheckInput] = useState('');
@@ -1805,6 +1835,71 @@ export function QuestPage({
           aria-labelledby="quest-tab-arcade"
           className="space-y-5"
         >
+          {/* Tuition Token Pass Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--accent-amber)]/50 bg-[var(--accent-amber-soft)] p-4">
+            <div className="flex items-center gap-3">
+              <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-surface)] text-[var(--accent-amber)] shadow-sm">
+                <Coins aria-hidden="true" className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-[var(--text-primary)] tabular-nums">
+                  {isBm
+                    ? `Dompet Token Tuisyen: ${tuitionTokens} Token`
+                    : `Tuition Token Wallet: ${tuitionTokens} Tokens`}
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] tabular-nums">
+                  {passRemainingSeconds > 0
+                    ? isBm
+                      ? `Pas Hadiah 3D Aktif · ${formatCountdownMmSs(passRemainingSeconds)} berbaki`
+                      : `3D Reward Pass Active · ${formatCountdownMmSs(passRemainingSeconds)} left`
+                    : isBm
+                      ? '1 Token = 15 minit main Initial K Genting & Kafe Kucing Kira 3D.'
+                      : '1 Token = 15 mins of Initial K Genting & Kafe Kucing Kira 3D.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {passRemainingSeconds > 0 ? (
+                <span className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold text-[var(--bg-surface)] tabular-nums">
+                  <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isBm
+                      ? `Pas Aktif · ${formatCountdownMmSs(passRemainingSeconds)}`
+                      : `Pass Active · ${formatCountdownMmSs(passRemainingSeconds)}`}
+                  </span>
+                </span>
+              ) : tuitionTokens >= 1 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    redeemArcadePass();
+                    setPassTick((tVal) => tVal + 1);
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+                >
+                  <Coins aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isBm
+                      ? 'Tebus 1 Token → Buka Hadiah 3D (15 Min)'
+                      : 'Use 1 Token → Unlock 3D Rewards (15 Min)'}
+                  </span>
+                </button>
+              ) : (
+                <a
+                  href="#/tuition"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+                >
+                  <span>
+                    {isBm
+                      ? 'Selesaikan 1 Kelas Tuisyen (+2 Token)'
+                      : 'Complete 1 Tuition Class (+2 Tokens)'}
+                  </span>
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                </a>
+              )}
+            </div>
+          </div>
+
           {/* Special Student Reward Banners */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#FACC15] bg-slate-950 p-5 text-white shadow-[var(--shadow-md)]">

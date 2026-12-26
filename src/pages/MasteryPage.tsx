@@ -21,6 +21,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ParentTuitionReportCard } from '../components/mastery/ParentTuitionReportCard';
 import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import {
@@ -335,6 +336,8 @@ export function MasteryPage() {
           </div>
         )}
       </header>
+
+      <ParentTuitionReportCard />
 
       {/* Legacy Browser Ghost-Data Notice Banner */}
       {progress.legacyNoticePending && (

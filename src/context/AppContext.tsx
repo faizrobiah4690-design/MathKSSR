@@ -11,17 +11,26 @@ import type {
   Lang,
   LearningEvent,
   MasteryStatus,
+  MistakeClinicEntry,
   QuizScoreRecord,
   SkillAttemptInput,
+  SkillId,
   StudentProgress,
   Theme,
   TpLevel,
+  TuitionClassRecord,
   UasaMode,
   UasaResultRecord,
   WorldId,
   YearLevel,
 } from '../types/math';
 import { applySkillAttempt } from '../utils/masteryEngine';
+import {
+  ARCADE_PASS_DURATION_MS,
+  computeTokenCredit,
+  TUITION_TOKEN_REWARD_FIRST,
+  TUITION_TOKEN_REWARD_REPEAT,
+} from '../utils/tuitionEngine';
 import {
   applyThemeToDocument,
   clearStoredProgress,
@@ -30,6 +39,7 @@ import {
   computeUasaGrade,
   createChildProfile,
   CURRENT_DATA_VERSION,
+  DEFAULT_TUITION_PROGRESS,
   deleteChildProfile,
   exportProgressJson,
   getLocalDateKey,
@@ -145,6 +155,18 @@ export interface AppContextValue {
   setParentPin: (pin: string) => void;
   verifyParentPin: (pin: string) => boolean;
   markBackupExported: () => void;
+  recordTuitionClassComplete: (params: {
+    skillId: SkillId;
+    examCorrect: number;
+    examTotal: number;
+    minutesSpent?: number;
+  }) => { tokensEarned: number; xpEarned: number; isFirstCompletion: boolean };
+  awardTuitionTokens: (amount: number) => number;
+  redeemArcadePass: () => { ok: boolean; activePassUntil: number | null };
+  recordMistakeEntries: (
+    entries: Array<Omit<MistakeClinicEntry, 'recordedAt' | 'fixedAt'>>
+  ) => void;
+  markMistakeFixed: (mistakeId: string) => { bonusTokenEarned: number };
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -604,12 +626,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProgress((prev) => {
       const now = new Date();
       const streak = computeNextStreak(prev.streakDays, prev.lastActiveDate, now);
+      const isFirstDiagnostic = prev.diagnosticResult === null;
+      const baseTuition = prev.tuition ?? { ...DEFAULT_TUITION_PROGRESS, completedClasses: {} };
+      const tokenCredit = isFirstDiagnostic
+        ? computeTokenCredit({
+            tuition: baseTuition,
+            requested: 1,
+            todayKey: streak.lastActiveDate,
+          })
+        : null;
       return {
         ...prev,
         diagnosticResult: result,
         streakDays: streak.streakDays,
         lastActiveDate: streak.lastActiveDate,
         activeDates: appendActiveDate(prev.activeDates, streak.lastActiveDate),
+        tuition: tokenCredit
+          ? {
+              ...baseTuition,
+              tokens: tokenCredit.nextTokens,
+              totalTokensEarned: tokenCredit.nextTotalEarned,
+              tokensEarnedToday: tokenCredit.nextEarnedToday,
+              tokensEarnedDateKey: tokenCredit.nextDateKey,
+            }
+          : baseTuition,
         quest: {
           ...prev.quest,
           recommendedWorld: result.recommendedWorld,
@@ -786,6 +826,293 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProgress((prev) => ({ ...prev, lastExportAt: new Date().toISOString() }));
   }, []);
 
+  const recordTuitionClassComplete = useCallback(
+    (params: {
+      skillId: SkillId;
+      examCorrect: number;
+      examTotal: number;
+      minutesSpent?: number;
+    }): { tokensEarned: number; xpEarned: number; isFirstCompletion: boolean } => {
+      const prev = progressRef.current;
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const todayKey = getLocalDateKey(now);
+      const baseTuition = prev.tuition ?? { ...DEFAULT_TUITION_PROGRESS, completedClasses: {} };
+      const existing = baseTuition.completedClasses[params.skillId];
+      const isFirstCompletion = !existing;
+      const requestedTokens = isFirstCompletion
+        ? TUITION_TOKEN_REWARD_FIRST
+        : TUITION_TOKEN_REWARD_REPEAT;
+      const tokenCredit = computeTokenCredit({
+        tuition: baseTuition,
+        requested: requestedTokens,
+        todayKey,
+      });
+      const xpEarned = isFirstCompletion ? 50 : 25;
+      const mins =
+        typeof params.minutesSpent === 'number' && Number.isFinite(params.minutesSpent)
+          ? Math.max(0, Math.min(120, params.minutesSpent))
+          : 10;
+
+      const safeTotal = Math.max(1, Math.floor(params.examTotal));
+      const safeScore = Math.max(0, Math.min(safeTotal, Math.floor(params.examCorrect)));
+      const nextRecord: TuitionClassRecord = {
+        skillId: params.skillId,
+        completedCount: (existing?.completedCount ?? 0) + 1,
+        lastCompletedAt: nowIso,
+        bestExamScore: Math.max(existing?.bestExamScore ?? 0, safeScore),
+        examTotal: safeTotal,
+      };
+
+      setProgress((current) => {
+        const curTuition = current.tuition ?? { ...DEFAULT_TUITION_PROGRESS, completedClasses: {} };
+        const streak = computeNextStreak(current.streakDays, current.lastActiveDate, now);
+        const curExisting = curTuition.completedClasses[params.skillId];
+        const curIsFirst = !curExisting;
+        const curReq = curIsFirst ? TUITION_TOKEN_REWARD_FIRST : TUITION_TOKEN_REWARD_REPEAT;
+        const credit = computeTokenCredit({
+          tuition: curTuition,
+          requested: curReq,
+          todayKey: streak.lastActiveDate,
+        });
+        const curRec: TuitionClassRecord = {
+          skillId: params.skillId,
+          completedCount: (curExisting?.completedCount ?? 0) + 1,
+          lastCompletedAt: nowIso,
+          bestExamScore: Math.max(curExisting?.bestExamScore ?? 0, safeScore),
+          examTotal: safeTotal,
+        };
+        return {
+          ...current,
+          xp: current.xp + (curIsFirst ? 50 : 25),
+          totalPracticeMinutes: Math.round((current.totalPracticeMinutes + mins) * 10) / 10,
+          streakDays: streak.streakDays,
+          lastActiveDate: streak.lastActiveDate,
+          activeDates: appendActiveDate(current.activeDates, streak.lastActiveDate),
+          tuition: {
+            ...curTuition,
+            tokens: credit.nextTokens,
+            totalTokensEarned: credit.nextTotalEarned,
+            tokensEarnedToday: credit.nextEarnedToday,
+            tokensEarnedDateKey: credit.nextDateKey,
+            completedClasses: {
+              ...curTuition.completedClasses,
+              [params.skillId]: curRec,
+            },
+          },
+          learningEvents: appendLearningEvents(current.learningEvents, [
+            {
+              type: 'tuition_class_completed',
+              timestamp: nowIso,
+              skillId: params.skillId,
+              correct: safeScore * 2 >= safeTotal,
+            },
+          ]),
+        };
+      });
+
+      // Keep local return aligned even before React flushes state
+      void nextRecord;
+      return {
+        tokensEarned: tokenCredit.earned,
+        xpEarned,
+        isFirstCompletion,
+      };
+    },
+    []
+  );
+
+  const awardTuitionTokens = useCallback((amount: number): number => {
+    const prev = progressRef.current;
+    const todayKey = getLocalDateKey();
+    const baseTuition = prev.tuition ?? { ...DEFAULT_TUITION_PROGRESS, completedClasses: {} };
+    const credit = computeTokenCredit({
+      tuition: baseTuition,
+      requested: amount,
+      todayKey,
+    });
+    if (credit.earned > 0) {
+      setProgress((current) => {
+        const curTuition = current.tuition ?? { ...DEFAULT_TUITION_PROGRESS, completedClasses: {} };
+        const curCredit = computeTokenCredit({
+          tuition: curTuition,
+          requested: amount,
+          todayKey: getLocalDateKey(),
+        });
+        return {
+          ...current,
+          tuition: {
+            ...curTuition,
+            tokens: curCredit.nextTokens,
+            totalTokensEarned: curCredit.nextTotalEarned,
+            tokensEarnedToday: curCredit.nextEarnedToday,
+            tokensEarnedDateKey: curCredit.nextDateKey,
+          },
+        };
+      });
+    }
+    return credit.earned;
+  }, []);
+
+  const redeemArcadePass = useCallback((): { ok: boolean; activePassUntil: number | null } => {
+    const prev = progressRef.current;
+    const baseTuition = prev.tuition ?? { ...DEFAULT_TUITION_PROGRESS, completedClasses: {} };
+    if (baseTuition.tokens < 1) {
+      return { ok: false, activePassUntil: baseTuition.activePassUntil };
+    }
+    const nowMs = Date.now();
+    const anchor =
+      baseTuition.activePassUntil && baseTuition.activePassUntil > nowMs
+        ? baseTuition.activePassUntil
+        : nowMs;
+    const nextUntil = anchor + ARCADE_PASS_DURATION_MS;
+    const nowIso = new Date(nowMs).toISOString();
+
+    setProgress((current) => {
+      const curTuition = current.tuition ?? { ...DEFAULT_TUITION_PROGRESS, completedClasses: {} };
+      if (curTuition.tokens < 1) return current;
+      const curAnchor =
+        curTuition.activePassUntil && curTuition.activePassUntil > nowMs
+          ? curTuition.activePassUntil
+          : nowMs;
+      return {
+        ...current,
+        tuition: {
+          ...curTuition,
+          tokens: curTuition.tokens - 1,
+          activePassUntil: curAnchor + ARCADE_PASS_DURATION_MS,
+        },
+        learningEvents: appendLearningEvents(current.learningEvents, [
+          {
+            type: 'arcade_pass_redeemed',
+            timestamp: nowIso,
+          },
+        ]),
+      };
+    });
+
+    return { ok: true, activePassUntil: nextUntil };
+  }, []);
+
+  const recordMistakeEntries = useCallback(
+    (entries: Array<Omit<MistakeClinicEntry, 'recordedAt' | 'fixedAt'>>) => {
+      if (entries.length === 0) return;
+      const nowIso = new Date().toISOString();
+      setProgress((current) => {
+        const curTuition = current.tuition ?? {
+          ...DEFAULT_TUITION_PROGRESS,
+          completedClasses: {},
+          mistakeQueue: [],
+        };
+        const queue = [...(curTuition.mistakeQueue ?? [])];
+        const newEvents: LearningEvent[] = [];
+
+        for (const entry of entries) {
+          const idx = queue.findIndex((m) => m.id === entry.id);
+          const nextEntry: MistakeClinicEntry = {
+            ...entry,
+            recordedAt: nowIso,
+            fixedAt: null,
+          };
+          if (idx >= 0) {
+            queue.splice(idx, 1);
+          }
+          queue.unshift(nextEntry);
+          newEvents.push({
+            type: 'mistake_recorded',
+            timestamp: nowIso,
+            skillId: entry.skillId,
+            errorType: entry.errorType,
+            correct: false,
+          });
+        }
+
+        return {
+          ...current,
+          tuition: {
+            ...curTuition,
+            mistakeQueue: queue.slice(0, 40),
+          },
+          learningEvents: appendLearningEvents(current.learningEvents, newEvents),
+        };
+      });
+    },
+    []
+  );
+
+  const markMistakeFixed = useCallback(
+    (mistakeId: string): { bonusTokenEarned: number } => {
+      const prev = progressRef.current;
+      const prevTuition = prev.tuition ?? {
+        ...DEFAULT_TUITION_PROGRESS,
+        completedClasses: {},
+        mistakeQueue: [],
+        mistakesFixedCount: 0,
+      };
+      const target = (prevTuition.mistakeQueue ?? []).find((m) => m.id === mistakeId);
+      if (!target || target.fixedAt !== null) {
+        return { bonusTokenEarned: 0 };
+      }
+
+      const nextFixedCount = (prevTuition.mistakesFixedCount ?? 0) + 1;
+      const earnedBonusReq = nextFixedCount % 3 === 0 ? 1 : 0;
+      const todayKey = getLocalDateKey();
+      const creditPreview = computeTokenCredit({
+        tuition: prevTuition,
+        requested: earnedBonusReq,
+        todayKey,
+      });
+      const nowIso = new Date().toISOString();
+
+      setProgress((current) => {
+        const curTuition = current.tuition ?? {
+          ...DEFAULT_TUITION_PROGRESS,
+          completedClasses: {},
+          mistakeQueue: [],
+          mistakesFixedCount: 0,
+        };
+        const queue = curTuition.mistakeQueue ?? [];
+        const existing = queue.find((m) => m.id === mistakeId);
+        if (!existing || existing.fixedAt !== null) return current;
+
+        const updatedFixedCount = (curTuition.mistakesFixedCount ?? 0) + 1;
+        const req = updatedFixedCount % 3 === 0 ? 1 : 0;
+        const credit = computeTokenCredit({
+          tuition: curTuition,
+          requested: req,
+          todayKey: getLocalDateKey(),
+        });
+
+        return {
+          ...current,
+          correctionStars: current.correctionStars + 1,
+          tuition: {
+            ...curTuition,
+            tokens: credit.nextTokens,
+            totalTokensEarned: credit.nextTotalEarned,
+            tokensEarnedToday: credit.nextEarnedToday,
+            tokensEarnedDateKey: credit.nextDateKey,
+            mistakesFixedCount: updatedFixedCount,
+            mistakeQueue: queue.map((m) =>
+              m.id === mistakeId ? { ...m, fixedAt: nowIso } : m
+            ),
+          },
+          learningEvents: appendLearningEvents(current.learningEvents, [
+            {
+              type: 'mistake_fixed',
+              timestamp: nowIso,
+              skillId: existing.skillId,
+              correct: true,
+            },
+          ]),
+        };
+      });
+
+      return { bonusTokenEarned: creditPreview.earned };
+    },
+    []
+  );
+
   const yearChosen = Boolean(progress.yearChosen || progress.onboardingCompleted);
 
   const value = useMemo<AppContextValue>(
@@ -836,6 +1163,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setParentPin,
       verifyParentPin,
       markBackupExported,
+      recordTuitionClassComplete,
+      awardTuitionTokens,
+      redeemArcadePass,
+      recordMistakeEntries,
+      markMistakeFixed,
     }),
     [
       progress,
@@ -878,6 +1210,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setParentPin,
       verifyParentPin,
       markBackupExported,
+      recordTuitionClassComplete,
+      awardTuitionTokens,
+      redeemArcadePass,
+      recordMistakeEntries,
+      markMistakeFixed,
     ]
   );
 

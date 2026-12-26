@@ -31,6 +31,10 @@ export const loadGuidePage = createCachedLoader(() =>
   import('../pages/GuidePage').then((m) => ({ default: m.GuidePage }))
 );
 
+export const loadTuitionClassPage = createCachedLoader(() =>
+  import('../pages/TuitionClassPage').then((m) => ({ default: m.TuitionClassPage }))
+);
+
 export const loadQuestPage = createCachedLoader(() =>
   import('../pages/QuestPage').then((m) => ({ default: m.QuestPage }))
 );
@@ -115,6 +119,15 @@ export function prefetchRoute(hash: string): void {
     routePath.startsWith('/panduan/')
   ) {
     void loadGuidePage().catch(() => {});
+    return;
+  }
+  if (
+    routePath === '/tuition' ||
+    routePath.startsWith('/tuition/') ||
+    routePath === '/tuisyen' ||
+    routePath.startsWith('/tuisyen/')
+  ) {
+    void loadTuitionClassPage().catch(() => {});
   }
 }
 

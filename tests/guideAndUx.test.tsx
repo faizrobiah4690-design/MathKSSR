@@ -189,7 +189,7 @@ describe('MobileBottomNav', () => {
   it.each([
     { hash: '#/', activeHref: '#/' },
     { hash: '#/curriculum', activeHref: '#/curriculum' },
-    { hash: '#/guide', activeHref: '#/guide' },
+    { hash: '#/uasa', activeHref: '#/uasa' },
   ])('renders 5 >=44px links on $hash with aria-current="page" on $activeHref', ({ hash, activeHref }) => {
     render(wrapApp(createElement(MobileBottomNav, { currentHash: hash })));
     const nav = screen.getByRole('navigation', { name: 'Mobile Quick Navigation' });
@@ -209,7 +209,7 @@ describe('MobileBottomNav', () => {
     }
   });
 
-  it.each(['#/quest/w0-s1', '#/quest/arcade/congkak', '#/hadiah'])(
+  it.each(['#/quest/w0-s1', '#/quest/arcade/congkak', '#/hadiah', '#/tuition/add_regrouping'])(
     'auto-hides on active gameplay route %s',
     (hash) => {
       expect(isMobileBottomNavHidden(hash)).toBe(true);

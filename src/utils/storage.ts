@@ -12,6 +12,7 @@ import type {
   LearningEvent,
   LearningEventType,
   MasteryStatus,
+  MistakeClinicEntry,
   ProfileVaultState,
   QuestProgress,
   QuizScoreRecord,
@@ -20,6 +21,8 @@ import type {
   StudentProgress,
   Theme,
   TpLevel,
+  TuitionClassRecord,
+  TuitionProgressState,
   UasaMode,
   UasaResultRecord,
   WorldId,
@@ -58,6 +61,17 @@ export const DEFAULT_QUEST_PROGRESS: QuestProgress = {
   arcadeRecords: {},
 };
 
+export const DEFAULT_TUITION_PROGRESS: TuitionProgressState = {
+  tokens: 0,
+  totalTokensEarned: 0,
+  tokensEarnedToday: 0,
+  tokensEarnedDateKey: null,
+  activePassUntil: null,
+  completedClasses: {},
+  mistakeQueue: [],
+  mistakesFixedCount: 0,
+};
+
 export const DEFAULT_PROGRESS: StudentProgress = {
   lang: 'bm',
   theme: 'light',
@@ -83,6 +97,7 @@ export const DEFAULT_PROGRESS: StudentProgress = {
   diagnosticResult: null,
   dailyMission: null,
   totalPracticeMinutes: 0,
+  tuition: { ...DEFAULT_TUITION_PROGRESS, completedClasses: {}, mistakeQueue: [] },
   dataVersion: CURRENT_DATA_VERSION,
   legacyNoticePending: false,
 };
@@ -101,6 +116,7 @@ function cloneDefaultProgress(): StudentProgress {
     activeSessions: {},
     diagnosticResult: null,
     dailyMission: null,
+    tuition: { ...DEFAULT_TUITION_PROGRESS, completedClasses: {}, mistakeQueue: [] },
   };
 }
 
@@ -192,6 +208,11 @@ const VALID_EVENT_TYPES = new Set<string>([
   'review_completed',
   'boss_attempted',
   'mission_completed',
+  'tuition_class_started',
+  'tuition_class_completed',
+  'arcade_pass_redeemed',
+  'mistake_recorded',
+  'mistake_fixed',
 ]);
 
 function isValidAvatarId(value: unknown): value is AvatarId {
@@ -491,6 +512,86 @@ function sanitizeDiagnosticResult(raw: unknown): DiagnosticResult | null {
   };
 }
 
+function sanitizeTuitionProgress(raw: unknown): TuitionProgressState {
+  if (!isPlainObject(raw)) {
+    return { ...DEFAULT_TUITION_PROGRESS, completedClasses: {}, mistakeQueue: [] };
+  }
+  const completedClasses: Record<string, TuitionClassRecord> = {};
+  if (isPlainObject(raw.completedClasses)) {
+    for (const [key, entry] of Object.entries(raw.completedClasses)) {
+      if (!isSafeKey(key) || !isValidSkillId(key) || !isPlainObject(entry)) continue;
+      const examTotal = Math.max(1, sanitizeNonNegInt(entry.examTotal, 3));
+      const bestExamScore = Math.min(examTotal, sanitizeNonNegInt(entry.bestExamScore, 0));
+      completedClasses[key] = {
+        skillId: key,
+        completedCount: Math.max(1, sanitizeNonNegInt(entry.completedCount, 1)),
+        lastCompletedAt:
+          typeof entry.lastCompletedAt === 'string' ? entry.lastCompletedAt : '',
+        bestExamScore,
+        examTotal,
+      };
+    }
+  }
+  const activePassUntil =
+    typeof raw.activePassUntil === 'number' &&
+    Number.isFinite(raw.activePassUntil) &&
+    raw.activePassUntil > 0
+      ? Math.floor(raw.activePassUntil)
+      : null;
+
+  const mistakeQueue: MistakeClinicEntry[] = [];
+  if (Array.isArray(raw.mistakeQueue)) {
+    const seen = new Set<string>();
+    for (const item of raw.mistakeQueue) {
+      if (!isPlainObject(item)) continue;
+      if (typeof item.id !== 'string' || !item.id.trim() || item.id.length > MAX_ID_LENGTH) continue;
+      if (seen.has(item.id)) continue;
+      if (!isValidSkillId(item.skillId)) continue;
+      if (!isValidYear(item.year)) continue;
+      if (!isValidErrorType(item.errorType)) continue;
+      if (item.source !== 'uasa' && item.source !== 'tuition') continue;
+      if (!isPlainObject(item.prompt) || typeof item.prompt.bm !== 'string' || typeof item.prompt.en !== 'string') continue;
+      if (!isPlainObject(item.explanation) || typeof item.explanation.bm !== 'string' || typeof item.explanation.en !== 'string') continue;
+      seen.add(item.id);
+      mistakeQueue.push({
+        id: item.id,
+        skillId: item.skillId,
+        year: item.year,
+        prompt: {
+          bm: item.prompt.bm.slice(0, 500),
+          en: item.prompt.en.slice(0, 500),
+        },
+        correctAnswer: typeof item.correctAnswer === 'string' ? item.correctAnswer.slice(0, 120) : '',
+        studentAnswer: typeof item.studentAnswer === 'string' ? item.studentAnswer.slice(0, 120) : '',
+        errorType: item.errorType,
+        explanation: {
+          bm: item.explanation.bm.slice(0, 500),
+          en: item.explanation.en.slice(0, 500),
+        },
+        source: item.source,
+        recordedAt: typeof item.recordedAt === 'string' ? item.recordedAt : '',
+        fixedAt: typeof item.fixedAt === 'string' ? item.fixedAt : null,
+      });
+      if (mistakeQueue.length >= 40) break;
+    }
+  }
+
+  return {
+    tokens: Math.min(20, sanitizeNonNegInt(raw.tokens, 0)),
+    totalTokensEarned: sanitizeNonNegInt(raw.totalTokensEarned, 0),
+    tokensEarnedToday: Math.min(20, sanitizeNonNegInt(raw.tokensEarnedToday, 0)),
+    tokensEarnedDateKey:
+      typeof raw.tokensEarnedDateKey === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(raw.tokensEarnedDateKey)
+        ? raw.tokensEarnedDateKey
+        : null,
+    activePassUntil,
+    completedClasses,
+    mistakeQueue,
+    mistakesFixedCount: sanitizeNonNegInt(raw.mistakesFixedCount, 0),
+  };
+}
+
 function sanitizeDailyMission(raw: unknown): DailyMissionProgress | null {
   if (!isPlainObject(raw)) return null;
   if (typeof raw.dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.dateKey)) return null;
@@ -693,6 +794,7 @@ function sanitizeProgress(raw: unknown, themeOverride?: string | null): StudentP
       typeof parsed.totalPracticeMinutes === 'number' && Number.isFinite(parsed.totalPracticeMinutes)
         ? Math.min(100_000, Math.max(0, Math.round(parsed.totalPracticeMinutes * 10) / 10))
         : 0,
+    tuition: sanitizeTuitionProgress(parsed.tuition),
     dataVersion: CURRENT_DATA_VERSION,
     legacyNoticePending,
   };

@@ -13,6 +13,7 @@ import {
   loadLabsPage,
   loadMasteryPage,
   loadQuestPage,
+  loadTuitionClassPage,
   loadUasaPage,
   loadVaultPage,
   scheduleIdlePrefetch,
@@ -25,6 +26,7 @@ const GuidePage = lazy(loadGuidePage);
 const LabsPage = lazy(loadLabsPage);
 const MasteryPage = lazy(loadMasteryPage);
 const QuestPage = lazy(loadQuestPage);
+const TuitionClassPage = lazy(loadTuitionClassPage);
 const UasaPage = lazy(loadUasaPage);
 const VaultPage = lazy(loadVaultPage);
 
@@ -142,6 +144,14 @@ function AppShell() {
       routePath.startsWith('/panduan/')
     ) {
       return <GuidePage />;
+    }
+    if (routePath === '/tuition' || routePath === '/tuisyen') {
+      return <TuitionClassPage />;
+    }
+    if (routePath.startsWith('/tuition/') || routePath.startsWith('/tuisyen/')) {
+      const prefix = routePath.startsWith('/tuition/') ? '/tuition/' : '/tuisyen/';
+      const skillId = routePath.slice(prefix.length).split('/')[0];
+      return <TuitionClassPage skillId={skillId} />;
     }
     if (routePath === '/diagnostik') {
       return <QuestPage />;

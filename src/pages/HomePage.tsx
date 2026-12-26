@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Award,
   BarChart3,
   BookOpen,
   Car,
@@ -7,19 +8,23 @@ import {
   ChevronDown,
   Clock,
   Coffee,
+  Coins,
   Compass,
   Flame,
-  FlaskConical,
   Gamepad2,
+  GraduationCap,
   Info,
   Lock,
   Play,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Star,
+  Target,
   X,
+  Zap,
 } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { GuideToStartSection } from '../components/GuideToStartSection';
 import { MathExpr } from '../components/MathExpr';
 import { LAB_LIST } from '../components/labs/labMeta';
@@ -28,17 +33,25 @@ import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import { CHAPTER_SUMMARIES_BY_YEAR, KSSR_STRANDS, prefetchYearChapters } from '../data/curriculumMeta';
 import { HERO_MEDIA, STRAND_MEDIA } from '../data/mediaAssets';
+import { getSkillById } from '../data/skillGraph';
 import { evaluateRewardGate } from '../games/initialKGenting/rewardGate';
 import { pickText } from '../i18n/ui';
 import type { StrandId, WorldId, YearLevel } from '../types/math';
-import { getNextRecommendedAction } from '../utils/masteryEngine';
+import { ERROR_TYPE_LABELS } from '../utils/masteryEngine';
 import { prefetchRoute } from '../utils/routePrefetch';
+import {
+  buildRoadToAPlan,
+  computeGradePredictor,
+  formatCountdownMmSs,
+  getArcadePassRemainingSeconds,
+} from '../utils/tuitionEngine';
 
 const PlacementModal = lazy(() =>
   import('../components/game/PlacementModal').then((m) => ({ default: m.PlacementModal }))
 );
 
 const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
+const GRADES = ['E', 'D', 'C', 'B', 'A'] as const;
 
 const KSSR_ACRONYMS: { code: string; bm: string; en: string }[] = [
   { code: 'KSSR', bm: 'Kurikulum Standard Sekolah Rendah (Tahun 1–6)', en: 'Primary School Standard Curriculum (Years 1–6)' },
@@ -48,15 +61,6 @@ const KSSR_ACRONYMS: { code: string; bm: string; en: string }[] = [
   { code: 'DLP', bm: 'Dual Language Programme (istilah BM & EN)', en: 'Dual Language Programme (BM & EN terms)' },
   { code: 'PBD', bm: 'Pentaksiran Bilik Darjah (Tahap Penguasaan TP1–TP6)', en: 'Classroom-Based Assessment (Levels TP1–TP6)' },
 ];
-
-function resolveActionHref(href: string): string {
-  if (href === '/diagnostik') return '#/quest';
-  if (href === '/misi-harian') return '#/quest/mission';
-  if (href.startsWith('/permainan/')) {
-    return `#/quest/play/${href.slice('/permainan/'.length)}`;
-  }
-  return href.startsWith('#') ? href : `#${href}`;
-}
 
 function StrandGalleryCard({ strandId }: { strandId: StrandId }) {
   const { lang, t } = useApp();
@@ -161,6 +165,18 @@ export function HomePage() {
   const isBm = lang === 'bm';
   const [diagnosticOpen, setDiagnosticOpen] = useState(false);
 
+  const activeTargetYear: YearLevel = yearChosen ? selectedYear : 5;
+  const roadPlan = useMemo(
+    () => buildRoadToAPlan(progress, activeTargetYear),
+    [progress, activeTargetYear]
+  );
+  const predictor = useMemo(
+    () => computeGradePredictor(progress, activeTargetYear),
+    [progress, activeTargetYear]
+  );
+  const recommendedSkillId = roadPlan.nextRecommendedNode?.skillId ?? 'add_regrouping';
+  const recommendedSkill = getSkillById(recommendedSkillId);
+
   const yearChapters = CHAPTER_SUMMARIES_BY_YEAR[selectedYear] ?? [];
   const completedCount = yearChapters.filter((ch) =>
     progress.completedNotes.includes(ch.id)
@@ -170,10 +186,9 @@ export function HomePage() {
     (sum, rec) => sum + rec.bestStars,
     0
   );
+  const tuitionTokens = progress.tuition?.tokens ?? 0;
+  const passRemainingSeconds = getArcadePassRemainingSeconds(progress.tuition);
   const rewardGate = evaluateRewardGate(progress, selectedYear);
-
-  const nextAction = getNextRecommendedAction(progress);
-  const nextActionHref = resolveActionHref(nextAction.href);
 
   const handleStartWorld = (worldId: WorldId) => {
     setDiagnosticOpen(false);
@@ -192,8 +207,8 @@ export function HomePage() {
   };
 
   return (
-    <div className="space-y-12 pb-8">
-      {/* Full-bleed Hero backed by HERO_MEDIA.imagePath */}
+    <div className="space-y-10 pb-8">
+      {/* Tuition-First Hero + Live Grade Predictor Cockpit */}
       <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
         <img
           src={HERO_MEDIA.imagePath}
@@ -206,82 +221,165 @@ export function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-black/88 via-black/74 to-black/48"
+          className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/80 to-black/60"
         />
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
-          <div className="max-w-2xl space-y-5">
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
-              {t.home.heroTitle}
-            </h1>
-            <p className="text-base leading-relaxed text-white/90 sm:text-lg">
-              {t.home.heroSubtitle}
-            </p>
-
-            {/* Primary & Secondary CTAs */}
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setDiagnosticOpen(true)}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-extrabold text-[var(--bg-surface)] shadow-md hover:bg-[var(--brand-strong)] transition-colors"
-              >
-                <Compass className="h-4 w-4 shrink-0" />
-                <span>{isBm ? 'Mula Ujian Diagnostik 5 Minit' : 'Start 5-Min Diagnostic'}</span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              </button>
-
-              {nextAction.kind === 'diagnostic' ? (
-                <a
-                  href="#/quest/mission"
-                  onPointerEnter={() => prefetchRoute('#/quest/mission')}
-                  onFocus={() => prefetchRoute('#/quest/mission')}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
-                >
-                  <Sparkles className="h-4 w-4 shrink-0" />
-                  <span>
-                    {isBm ? 'Seterusnya untuk awak: Misi 10 Minit' : 'Next for you: 10-Min Mission'}
-                  </span>
-                </a>
-              ) : (
-                <a
-                  href={nextActionHref}
-                  onPointerEnter={() => prefetchRoute(nextActionHref)}
-                  onFocus={() => prefetchRoute(nextActionHref)}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
-                >
-                  <Sparkles className="h-4 w-4 shrink-0" />
-                  <span>
-                    {isBm ? 'Seterusnya untuk awak:' : 'Next for you:'}{' '}
-                    {pickText(nextAction.ctaLabel, lang)}
-                  </span>
-                </a>
-              )}
-            </div>
-
-            {/* Trust line directly in hero */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 text-xs font-semibold text-white/85">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
+        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+            {/* Left: Free Tuition-Game Value Prop & CTAs */}
+            <div className="space-y-5 lg:col-span-7">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-extrabold text-white backdrop-blur-sm">
+                <GraduationCap aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
                 <span>
                   {isBm
-                    ? 'Percuma · Tanpa akaun · Kemajuan disimpan dalam pelayar'
-                    : 'Free · No account needed · Saved locally in your browser'}
+                    ? 'Tuisyen-Game Percuma · Sasaran Gred A UASA'
+                    : 'Free Tuition-Game · Aim for UASA Grade A'}
                 </span>
-              </span>
-              <a
-                href="#/guide"
-                onPointerEnter={() => prefetchRoute('#/guide')}
-                onFocus={() => prefetchRoute('#/guide')}
-                className="underline decoration-white/60 underline-offset-2 hover:text-white"
-              >
-                {isBm ? 'Panduan Mula' : 'Guide to Start'}
-              </a>
-              <span aria-hidden="true">·</span>
-              <a
-                href="#/about"
-                className="underline decoration-white/60 underline-offset-2 hover:text-white"
-              >
-                {t.nav.about}
-              </a>
+              </div>
+
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
+                {isBm
+                  ? 'Bantu Pelajar Lemah Faham & Skor A Matematik'
+                  : 'Guide Struggling Students Step-by-Step to Grade A'}
+              </h1>
+
+              <p className="max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
+                {isBm
+                  ? 'Setiap topik dibimbing 4 langkah: Cikgu Tunjuk → Buat Sama-Sama → Latihan Game → Semakan UASA. Kumpul Token Arkade untuk main ganjaran 3D!'
+                  : 'Every topic runs 4 calm steps: Teacher Shows → Try Together → Game Practice → UASA Check. Earn Arcade Tokens to unlock 3D rewards!'}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={`#/tuition/${recommendedSkillId}`}
+                  onPointerEnter={() => prefetchRoute(`#/tuition/${recommendedSkillId}`)}
+                  onFocus={() => prefetchRoute(`#/tuition/${recommendedSkillId}`)}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-extrabold text-[var(--bg-surface)] shadow-md hover:bg-[var(--brand-strong)] transition-colors"
+                >
+                  <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isBm
+                      ? `Mula Kelas Tuisyen: ${pickText(recommendedSkill.title, lang)}`
+                      : `Start Tuition Class: ${pickText(recommendedSkill.title, lang)}`}
+                  </span>
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setDiagnosticOpen(true)}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
+                >
+                  <Compass aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span>{isBm ? 'Ujian Diagnostik 5 Minit' : '5-Min Diagnostic'}</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 text-xs font-semibold text-white/85">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
+                  <span>
+                    {isBm
+                      ? '100% Percuma · Tanpa akaun · Simpan dalam pelayar'
+                      : '100% Free · No account · Saved locally in your browser'}
+                  </span>
+                </span>
+                <a
+                  href="#/guide"
+                  onPointerEnter={() => prefetchRoute('#/guide')}
+                  className="underline decoration-white/60 underline-offset-2 hover:text-white"
+                >
+                  {isBm ? 'Panduan Mula' : 'Guide to Start'}
+                </a>
+                <span aria-hidden="true">·</span>
+                <a
+                  href="#/about"
+                  className="underline decoration-white/60 underline-offset-2 hover:text-white"
+                >
+                  {t.nav.about}
+                </a>
+              </div>
+            </div>
+
+            {/* Right: Live Grade Predictor & Token Wallet Card */}
+            <div className="rounded-2xl border border-white/20 bg-[var(--bg-surface)]/95 p-5 shadow-lg backdrop-blur-sm lg:col-span-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-[var(--brand-strong)]">
+                    <Award aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span>
+                      {yearChosen
+                        ? isBm
+                          ? `Ramalan Gred UASA · Tahun ${selectedYear}`
+                          : `UASA Grade Predictor · Year ${selectedYear}`
+                        : isBm
+                          ? 'Ramalan Gred UASA'
+                          : 'UASA Grade Predictor'}
+                    </span>
+                  </div>
+                  <div className="mt-1 font-display text-2xl font-black text-[var(--text-primary)] tabular-nums">
+                    {predictor.assessed
+                      ? isBm
+                        ? `Gred ${predictor.predictedGrade} · ${predictor.readinessPercent}%`
+                        : `Grade ${predictor.predictedGrade} · ${predictor.readinessPercent}%`
+                      : isBm
+                        ? 'Belum Dinilai'
+                        : 'Not Yet Assessed'}
+                  </div>
+                </div>
+                <a
+                  href="#/quest/arcade"
+                  onPointerEnter={() => prefetchRoute('#/quest/arcade')}
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3 py-1.5 text-xs font-extrabold text-[var(--accent-amber)] tabular-nums"
+                >
+                  <Coins aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span>
+                    {passRemainingSeconds > 0
+                      ? formatCountdownMmSs(passRemainingSeconds)
+                      : `${tuitionTokens}`}
+                  </span>
+                </a>
+              </div>
+
+              {/* E → D → C → B → A Grade Ladder */}
+              <div className="grid grid-cols-5 gap-1.5" aria-label={isBm ? 'Tangga Gred E ke A' : 'Grade Ladder E to A'}>
+                {GRADES.map((g) => {
+                  const isCurrent = predictor.assessed && predictor.predictedGrade === g;
+                  return (
+                    <div
+                      key={g}
+                      className={`flex h-10 items-center justify-center rounded-xl border text-sm font-black transition-colors ${
+                        isCurrent
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                          : g === 'A'
+                            ? 'border-[var(--accent-amber)]/60 bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {g}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                {pickText(predictor.summary, lang)}
+              </p>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
+                <span className="font-bold text-[var(--text-primary)] tabular-nums">
+                  {isBm
+                    ? `${roadPlan.completedClassCount}/${roadPlan.totalClassCount} kelas selesai`
+                    : `${roadPlan.completedClassCount}/${roadPlan.totalClassCount} classes done`}
+                </span>
+                <a
+                  href="#/tuition"
+                  onPointerEnter={() => prefetchRoute('#/tuition')}
+                  className="inline-flex items-center gap-1 font-extrabold text-[var(--brand-strong)] hover:underline"
+                >
+                  <span>{isBm ? 'Lihat Semua Kelas' : 'See Full Syllabus'}</span>
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -329,12 +427,12 @@ export function HomePage() {
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-                  {isBm ? 'Pilih Tahun Anak untuk Mula' : "Pick Your Child's Year to Get Started"}
+                  {isBm ? 'Pilih Tahun Anak untuk Pelan Tuisyen' : "Pick Your Child's Year for Tuition Plan"}
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
                   {isBm
-                    ? 'Pilih Tahun 1–6 supaya paparan bab, permainan dan laporan mingguan terus sesuai dengan tahap anak anda.'
-                    : 'Choose Year 1–6 so chapters, games, and weekly reports match your child right away.'}
+                    ? 'Fokus utama UASA ialah Tahun 4–6; Tahun 1–3 turut disediakan untuk asas kukuh.'
+                    : 'Years 4–6 focus directly on UASA Grade A; Years 1–3 build strong foundations.'}
                 </p>
               </div>
               <span className="text-xs font-extrabold text-[var(--accent-amber)]">
@@ -349,12 +447,19 @@ export function HomePage() {
                   onPointerEnter={() => prefetchYearChapters(yr)}
                   onFocus={() => prefetchYearChapters(yr)}
                   onClick={() => completeOnboarding(yr)}
-                  className="flex min-h-[52px] flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-extrabold text-[var(--text-primary)] shadow-sm hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
+                  className="flex min-h-[56px] flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-extrabold text-[var(--text-primary)] shadow-sm hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)] transition-colors tabular-nums"
                 >
                   <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
                     {t.controls.yearPrefix}
                   </span>
-                  <span className="font-display text-lg leading-tight">{yr}</span>
+                  <span className="flex items-center gap-1 font-display text-lg leading-tight">
+                    <span>{yr}</span>
+                    {yr >= 4 && (
+                      <span className="rounded bg-[var(--accent-amber-soft)] px-1 text-[9px] font-extrabold text-[var(--accent-amber)]">
+                        UASA
+                      </span>
+                    )}
+                  </span>
                 </button>
               ))}
             </div>
@@ -379,11 +484,14 @@ export function HomePage() {
                   <Flame aria-hidden="true" className="h-3.5 w-3.5" />
                   {progress.streakDays} {t.mastery.daysUnit}
                 </span>
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--accent-amber)] tabular-nums">
+                  <Coins aria-hidden="true" className="h-3.5 w-3.5" />
+                  {tuitionTokens} {isBm ? 'Token' : 'Tokens'}
+                </span>
               </div>
               <a
                 href="#/mastery"
                 onPointerEnter={() => prefetchRoute('#/mastery')}
-                onFocus={() => prefetchRoute('#/mastery')}
                 className="text-xs font-bold text-[var(--brand-strong)] hover:underline"
               >
                 {isBm ? 'Tukar tahun / profil' : 'Change year / profile'}
@@ -391,36 +499,31 @@ export function HomePage() {
             </div>
             <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 lg:grid-cols-[repeat(4,minmax(0,1fr))]">
               <a
-                href="#/curriculum"
-                onPointerEnter={() => prefetchRoute('#/curriculum')}
-                onFocus={() => prefetchRoute('#/curriculum')}
-                className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+                href="#/tuition"
+                className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-3.5 py-2.5 text-sm font-extrabold text-[var(--brand-strong)] transition-colors"
               >
-                <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
-                <span className="truncate">{isBm ? 'Nota & Video' : 'Notes & Videos'}</span>
+                <GraduationCap aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span className="truncate">{isBm ? 'Kelas Tuisyen' : 'Tuition Classes'}</span>
               </a>
               <a
-                href="#/quest"
-                onPointerEnter={() => prefetchRoute('#/quest')}
-                onFocus={() => prefetchRoute('#/quest')}
+                href="#/uasa"
+                onPointerEnter={() => prefetchRoute('#/uasa')}
+                className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+              >
+                <Award aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
+                <span className="truncate">{isBm ? 'Exam UASA' : 'UASA Exam'}</span>
+              </a>
+              <a
+                href="#/quest/arcade"
+                onPointerEnter={() => prefetchRoute('#/quest/arcade')}
                 className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
               >
                 <Gamepad2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
-                <span className="truncate">{isBm ? 'Misi & Game' : 'Quests & Games'}</span>
-              </a>
-              <a
-                href="#/labs"
-                onPointerEnter={() => prefetchRoute('#/labs')}
-                onFocus={() => prefetchRoute('#/labs')}
-                className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
-              >
-                <FlaskConical aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
-                <span className="truncate">{isBm ? 'Makmal Visual' : 'Visual Labs'}</span>
+                <span className="truncate">{isBm ? 'Tebus Arkade' : 'Spend Tokens'}</span>
               </a>
               <a
                 href="#/mastery"
                 onPointerEnter={() => prefetchRoute('#/mastery')}
-                onFocus={() => prefetchRoute('#/mastery')}
                 className="flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
               >
                 <BarChart3 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
@@ -431,10 +534,146 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Compact 3-Step Guide to Start */}
-      <GuideToStartSection onOpenDiagnostic={() => setDiagnosticOpen(true)} />
+      {/* Adaptive "Road to A" Tuition Roadmap Preview */}
+      <section aria-labelledby="road-to-a-heading" className="mx-auto max-w-7xl px-4 sm:px-6 space-y-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2
+              id="road-to-a-heading"
+              className="font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl"
+            >
+              {isBm ? 'Laluan Tuisyen Menuju Gred A' : 'Your Road to Grade A Roadmap'}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {isBm
+                ? 'Asas Kuasa disyorkan dahulu supaya yakin, tetapi kamu bebas lompat ke mana-mana topik sekolah esok.'
+                : 'Foundation Power-Ups come first to build confidence, and you can jump freely to any school topic anytime.'}
+            </p>
+          </div>
+          <a
+            href="#/tuition"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-[var(--brand-strong)] hover:underline"
+          >
+            <span>{isBm ? 'Buka Silabus Penuh' : 'Open Full Syllabus'}</span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </a>
+        </div>
 
-      {/* Progressive Game Mode Callout */}
+        {/* Mistake Clinic highlight banner */}
+        {(() => {
+          const activeQueueCount = (progress.tuition?.mistakeQueue ?? []).filter(
+            (m) => m.fixedAt === null
+          ).length;
+          if (roadPlan.mistakeClinicNodes.length === 0 && activeQueueCount === 0) return null;
+          return (
+            <div className="rounded-2xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[var(--danger)]">
+                  <ShieldAlert aria-hidden="true" className="h-5 w-5 shrink-0" />
+                  <h3 className="font-display text-base font-extrabold">
+                    {isBm ? 'Klinik Kesilapan · Baik Pulih Pantas' : 'Mistake Clinic · Quick Rescue'}
+                  </h3>
+                  {activeQueueCount > 0 && (
+                    <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--danger)] tabular-nums">
+                      {activeQueueCount} {isBm ? 'soalan' : 'items'}
+                    </span>
+                  )}
+                </div>
+                {activeQueueCount > 0 && (
+                  <a
+                    href="#/uasa"
+                    className="inline-flex min-h-[44px] items-center gap-1 text-xs font-extrabold text-[var(--danger)] hover:underline"
+                  >
+                    <span>{isBm ? 'Buka Klinik Penuh' : 'Open Full Clinic'}</span>
+                    <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {roadPlan.mistakeClinicNodes.map((n) => (
+                  <a
+                    key={n.skillId}
+                    href={`#/tuition/${n.skillId}`}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--danger)]/40 bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--danger)] transition-colors"
+                  >
+                    <span>{pickText(getSkillById(n.skillId).title, lang)}</span>
+                    {n.dominantError && (
+                      <span className="rounded bg-[var(--danger-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--danger)]">
+                        {pickText(ERROR_TYPE_LABELS[n.dominantError], lang)}
+                      </span>
+                    )}
+                    <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 text-[var(--danger)]" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* 3 Phase Columns */}
+        <div className="grid gap-4 lg:grid-cols-3">
+          {roadPlan.phases.map((phase) => (
+            <div
+              key={phase.id}
+              className="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3"
+            >
+              <div className="space-y-1">
+                <h3 className="flex items-center gap-2 font-display text-base font-extrabold text-[var(--text-primary)]">
+                  {phase.id === 'foundation_powerups' ? (
+                    <Zap aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
+                  ) : phase.id === 'exam_drills' ? (
+                    <Target aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
+                  ) : (
+                    <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
+                  )}
+                  <span>{pickText(phase.title, lang)}</span>
+                </h3>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {pickText(phase.subtitle, lang)}
+                </p>
+              </div>
+              <div className="space-y-2">
+                {phase.nodes.slice(0, 4).map((node) => {
+                  const isRec = node.status === 'recommended_next';
+                  const isRescue = node.status === 'needs_rescue';
+                  return (
+                    <a
+                      key={node.skillId}
+                      href={`#/tuition/${node.skillId}`}
+                      className={`flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                        isRec
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
+                          : isRescue
+                            ? 'border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                      }`}
+                    >
+                      <span className="truncate">{pickText(getSkillById(node.skillId).title, lang)}</span>
+                      {node.classCompleted ? (
+                        <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand-strong)]" />
+                      ) : (
+                        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                    </a>
+                  );
+                })}
+                {phase.nodes.length > 4 && (
+                  <a
+                    href="#/tuition"
+                    className="inline-flex pt-1 text-xs font-bold text-[var(--brand-strong)] hover:underline"
+                  >
+                    {isBm
+                      ? `+${phase.nodes.length - 4} lagi topik`
+                      : `+${phase.nodes.length - 4} more topics`}
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Arcade Rewards & Game Mode Callout */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col gap-5 rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl min-w-0 space-y-2">
@@ -465,34 +704,26 @@ export function HomePage() {
               {t.home.questBannerTitle}
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              {t.home.questBannerSubtitle}
+              {isBm
+                ? 'Selesaikan 1 Kelas Tuisyen untuk dapat +2 Token Arkade. Guna 1 Token untuk buka Pas Hadiah 3D selama 15 minit!'
+                : 'Finish 1 Tuition Class to earn +2 Arcade Tokens. Spend 1 Token to unlock a 15-minute 3D Reward Pass!'}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             <a
-              href="#/quest"
-              onPointerEnter={() => prefetchRoute('#/quest')}
-              onFocus={() => prefetchRoute('#/quest')}
+              href="#/quest/arcade"
+              onPointerEnter={() => prefetchRoute('#/quest/arcade')}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-bold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
             >
-              {t.home.questBannerCta}
+              {t.arcade.spotlightCta}
               <ArrowRight className="h-4 w-4" />
             </a>
             <a
-              href="#/quest/mastery-games"
-              onPointerEnter={() => prefetchRoute('#/quest/mastery-games')}
-              onFocus={() => prefetchRoute('#/quest/mastery-games')}
+              href="#/quest"
+              onPointerEnter={() => prefetchRoute('#/quest')}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold text-[var(--brand-strong)] hover:bg-[var(--bg-canvas)] transition-colors"
             >
-              {isBm ? '42 Permainan' : '42 Mastery Games'}
-            </a>
-            <a
-              href="#/quest/arcade"
-              onPointerEnter={() => prefetchRoute('#/quest/arcade')}
-              onFocus={() => prefetchRoute('#/quest/arcade')}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
-            >
-              {t.arcade.spotlightCta}
+              {t.home.questBannerCta}
             </a>
           </div>
         </div>
@@ -504,36 +735,34 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-[#FACC15] px-2.5 py-0.5 text-[11px] font-black tracking-wide text-slate-950 uppercase">
                   <Car aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>{isBm ? 'Hadiah Untuk Pelajar' : 'Student Reward'}</span>
+                  <span>{isBm ? 'Hadiah Tuisyen 3D' : '3D Tuition Reward'}</span>
                 </span>
                 <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-slate-200">
                   {rewardGate.unlocked
-                    ? isBm
-                      ? 'Hadiah Terbuka!'
-                      : 'Reward Unlocked!'
+                    ? rewardGate.unlockedByTuitionPass
+                      ? isBm
+                        ? 'Pas Tuisyen Aktif!'
+                        : 'Tuition Pass Active!'
+                      : isBm
+                        ? 'Hadiah Terbuka!'
+                        : 'Reward Unlocked!'
                     : isBm
-                      ? `Terkunci · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Kuiz + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Tahun ${selectedYear}`
-                      : `Locked · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Quizzes + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Year ${selectedYear}`}
+                      ? '1 Token = 15 Min · Atau Lulus Semua Ujian'
+                      : '1 Token = 15 Min · Or Pass All Exams'}
                 </span>
               </div>
               <h3 className="font-display text-xl font-black italic tracking-tight sm:text-2xl">
                 INITIAL <span className="text-[#FACC15]">K</span>: Genting Drift 3D
               </h3>
               <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">
-                {rewardGate.unlocked
-                  ? isBm
-                    ? 'Tahniah! Semua ujian lulus. Kumpul bintang Matematik KSSR untuk membuka 4 kereta tempatan dan pecut turun bukit Genting Highlands!'
-                    : 'Unlocked! Collect KSSR Math stars to unlock 4 Malaysian reward cars and drift downhill on Genting Highlands!'
-                  : isBm
-                    ? `Lulus semua ${rewardGate.totalChapters} Kuiz Bab (≥60%) dan Kertas UASA Tahun ${selectedYear} (Gred A/B/C) untuk membuka permainan hadiah 3D ini.`
-                    : `Pass all ${rewardGate.totalChapters} Chapter Quizzes (≥60%) and the Year ${selectedYear} UASA paper (Grade A/B/C) to unlock this 3D reward game.`}
+                {isBm
+                  ? 'Pecut & drift menuruni Genting Highlands 3D menggunakan Token Tuisyen atau selepas lulus semua Kuiz & UASA!'
+                  : 'Drift downhill on Genting Highlands in 3D using a Tuition Token or by passing all Quizzes & UASA!'}
               </p>
             </div>
             <div className="mt-4">
               <a
-                href="#/hadiah"
-                onPointerEnter={() => prefetchRoute('#/hadiah')}
-                onFocus={() => prefetchRoute('#/hadiah')}
+                href={rewardGate.unlocked ? '#/hadiah' : '#/quest/arcade'}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FACC15] px-5 py-3 text-sm font-black italic text-slate-950 transition-transform hover:bg-yellow-300 active:scale-95 sm:w-auto"
               >
                 {rewardGate.unlocked ? (
@@ -547,8 +776,8 @@ export function HomePage() {
                       ? 'PANDU SEKARANG >>'
                       : 'DRIVE NOW >>'
                     : isBm
-                      ? 'Lihat Syarat Hadiah >>'
-                      : 'View Unlock Progress >>'}
+                      ? 'Tebus Token di Arkade >>'
+                      : 'Redeem Token in Arcade >>'}
                 </span>
               </a>
             </div>
@@ -559,7 +788,7 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-[#C93B6B] px-2.5 py-0.5 text-[11px] font-black tracking-wide text-white uppercase">
                   <Coffee aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>{isBm ? 'Hadiah Untuk Pelajar' : 'Student Reward'}</span>
+                  <span>{isBm ? 'Hadiah Tuisyen 3D' : '3D Tuition Reward'}</span>
                 </span>
                 <span
                   className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
@@ -569,32 +798,30 @@ export function HomePage() {
                   }`}
                 >
                   {rewardGate.unlocked
-                    ? isBm
-                      ? 'Hadiah Terbuka!'
-                      : 'Reward Unlocked!'
+                    ? rewardGate.unlockedByTuitionPass
+                      ? isBm
+                        ? 'Pas Tuisyen Aktif!'
+                        : 'Tuition Pass Active!'
+                      : isBm
+                        ? 'Hadiah Terbuka!'
+                        : 'Reward Unlocked!'
                     : isBm
-                      ? `Terkunci · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Kuiz + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Tahun ${selectedYear}`
-                      : `Locked · ${rewardGate.passedChaptersCount}/${rewardGate.totalChapters} Quizzes + ${rewardGate.uasaPassed ? '1/1' : '0/1'} UASA · Year ${selectedYear}`}
+                      ? '1 Token = 15 Min · Atau Lulus Semua Ujian'
+                      : '1 Token = 15 Min · Or Pass All Exams'}
                 </span>
               </div>
               <h3 className="font-display text-xl font-black tracking-tight text-[#231815] sm:text-2xl">
                 Kafe <span className="text-[#C93B6B]">Kucing Kira</span> 3D
               </h3>
               <p className="text-xs leading-relaxed text-[#4A3732] sm:text-sm">
-                {rewardGate.unlocked
-                  ? isBm
-                    ? 'Urus kafe kucing comel 3D! Potong kek pecahan, sukat boba, susun dulang sifir dan beri baki RM untuk menghias kafe idaman.'
-                    : 'Run a cozy 3D cat café! Slice fraction cakes, measure boba, pack array trays, and count RM change to decorate your dream café.'
-                  : isBm
-                    ? `Lulus semua ${rewardGate.totalChapters} Kuiz Bab (≥60%) dan Kertas UASA Tahun ${selectedYear} (Gred A/B/C) untuk membuka kafe kucing 3D ini.`
-                    : `Pass all ${rewardGate.totalChapters} Chapter Quizzes (≥60%) and the Year ${selectedYear} UASA paper (Grade A/B/C) to unlock this 3D cat café.`}
+                {isBm
+                  ? 'Urus kafe kucing comel 3D: potong kek pecahan, sukat boba & beri baki RM menggunakan Token Tuisyen!'
+                  : 'Run a cozy 3D cat café: slice fraction cakes, measure boba & count RM change with Tuition Tokens!'}
               </p>
             </div>
             <div className="mt-4">
               <a
-                href="#/hadiah-kafe"
-                onPointerEnter={() => prefetchRoute('#/hadiah-kafe')}
-                onFocus={() => prefetchRoute('#/hadiah-kafe')}
+                href={rewardGate.unlocked ? '#/hadiah-kafe' : '#/quest/arcade'}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1F6E58] px-5 py-3 text-sm font-black text-white transition-transform hover:bg-[#175544] active:scale-95 sm:w-auto"
               >
                 {rewardGate.unlocked ? (
@@ -608,8 +835,8 @@ export function HomePage() {
                       ? 'BUKA KAFE 3D'
                       : 'OPEN 3D CAFÉ'
                     : isBm
-                      ? 'Lihat Syarat Kafe'
-                      : 'View Unlock Progress'}
+                      ? 'Tebus Token di Arkade'
+                      : 'Redeem Token in Arcade'}
                 </span>
               </a>
             </div>
@@ -617,7 +844,10 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Tahun 1–6 Quick Selector & 8-Chapter Grid */}
+      {/* Compact 3-Step Guide to Start */}
+      <GuideToStartSection onOpenDiagnostic={() => setDiagnosticOpen(true)} />
+
+      {/* Tahun 1–6 Quick Selector & 8-Chapter Grid (ONLY role="tab" list on HomePage!) */}
       <section id="year-chapters" className="mx-auto max-w-7xl scroll-mt-20 px-4 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">

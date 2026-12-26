@@ -3,9 +3,12 @@ import {
   Award,
   CheckCircle2,
   Clock,
+  FileSpreadsheet,
+  Highlighter,
   Lightbulb,
   Pause,
   Play,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -14,10 +17,17 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { SpeakButton } from '../components/SpeakButton';
+import { AuthenticUasaRunner } from '../components/uasa/AuthenticUasaRunner';
+import { KbatLegend, KbatPromptHighlighter } from '../components/uasa/KbatPromptHighlighter';
+import { MistakeClinicPanel } from '../components/uasa/MistakeClinicPanel';
 import { useApp } from '../context/AppContext';
 import { UASA_MEDIA } from '../data/mediaAssets';
 import { getSkillForStrand } from '../data/skillGraph';
 import { UASA_PAPERS } from '../data/uasaExams';
+import {
+  generateAuthenticUasaPaper,
+  type ProceduralUasaPaper,
+} from '../data/uasaGenerator';
 import { pickText } from '../i18n/ui';
 import type { UasaMode, UasaPaper, UasaQuestion, UasaResultRecord, YearLevel } from '../types/math';
 
@@ -96,13 +106,16 @@ function formatCountdown(seconds: number): string {
 }
 
 export function UasaPage() {
-  const { lang, progress, selectedYear, yearChosen, setSelectedYear, recordSkillAttempt, recordUasaResult, t } = useApp();
+  const { lang, progress, selectedYear, yearChosen, setSelectedYear, recordSkillAttempt, recordUasaResult, recordMistakeEntries, t } = useApp();
   const isBm = lang === 'bm';
   const [yearFilter, setYearFilter] = useState<YearLevel | null>(yearChosen ? selectedYear : null);
   const [selectedPaperId, setSelectedPaperId] = useState<string>(
     UASA_PAPERS.find((p) => p.year === (yearChosen ? selectedYear : 1))?.id ?? UASA_PAPERS[0].id
   );
   const [uasaMode, setUasaMode] = useState<UasaMode>('practice');
+  const [procSet, setProcSet] = useState<{ code: string; seed: number }>({ code: 'A', seed: 101 });
+  const [activeProceduralPaper, setActiveProceduralPaper] = useState<ProceduralUasaPaper | null>(null);
+  const [kbatHighlightOn, setKbatHighlightOn] = useState(false);
   const [phase, setPhase] = useState<ExamPhase>('select');
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [methodOps, setMethodOps] = useState<Record<string, MethodOpId>>({});
@@ -170,6 +183,7 @@ export function UasaPage() {
     let earnedMarks = 0;
     let methodMarksEarned = 0;
     let answerMarksEarned = 0;
+    const mistakeBatch: Parameters<typeof recordMistakeEntries>[0] = [];
 
     for (const q of paper.questions) {
       const picked = answers[q.id];
@@ -182,6 +196,13 @@ export function UasaPage() {
       if (currentAnsweredCount > 0) {
         const isCorrect = picked === q.correctIndex;
         const skill = getSkillForStrand(q.strandId, paper.year);
+        const errType = isCorrect
+          ? undefined
+          : picked === undefined
+            ? 'guessing'
+            : chosenOp && doesOperationMatchQuestion(chosenOp, q)
+              ? 'careless_calc'
+              : 'operation_choice';
         recordSkillAttempt({
           skillId: skill.id,
           questionId: q.id,
@@ -189,15 +210,26 @@ export function UasaPage() {
           hintLevel: revealedHints[q.id] ? 1 : 0,
           isWordProblem: q.marks >= 2 || q.prompt.bm.length >= 70,
           isBoss: q.section === 'B',
-          errorType: isCorrect
-            ? undefined
-            : picked === undefined
-              ? 'guessing'
-              : chosenOp && doesOperationMatchQuestion(chosenOp, q)
-                ? 'careless_calc'
-                : 'operation_choice',
+          errorType: errType,
         });
+        if (!isCorrect && errType) {
+          mistakeBatch.push({
+            id: q.id,
+            skillId: skill.id,
+            year: paper.year,
+            prompt: q.prompt,
+            correctAnswer: pickText(q.options[q.correctIndex] ?? { bm: '', en: '' }, lang),
+            studentAnswer: picked !== undefined ? pickText(q.options[picked] ?? { bm: '', en: '' }, lang) : '',
+            errorType: errType,
+            explanation: q.explanation,
+            source: 'uasa',
+          });
+        }
       }
+    }
+
+    if (mistakeBatch.length > 0) {
+      recordMistakeEntries(mistakeBatch);
     }
 
     const result = recordUasaResult({
@@ -214,7 +246,7 @@ export function UasaPage() {
     setLastResult(result);
     setPhase('review');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [answers, methodOps, paper, recordSkillAttempt, recordUasaResult, revealedHints, uasaMode]);
+  }, [answers, lang, methodOps, paper, recordMistakeEntries, recordSkillAttempt, recordUasaResult, revealedHints, uasaMode]);
 
   useEffect(() => {
     if (phase === 'active' && timerArmedRef.current && secondsLeft === 0) {
@@ -263,7 +295,11 @@ export function UasaPage() {
         <div className="space-y-2.5">
           <div className="flex items-start justify-between gap-3">
             <p className="text-sm font-semibold leading-relaxed text-[var(--text-primary)] sm:text-base min-w-0 flex-1">
-              <MathExpr expr={pickText(q.prompt, lang)} />
+              <KbatPromptHighlighter
+                text={pickText(q.prompt, lang)}
+                lang={lang}
+                active={(uasaMode === 'practice' || reviewMode) && kbatHighlightOn}
+              />
             </p>
             <SpeakButton text={pickText(q.prompt, lang)} lang={lang} compact />
           </div>
@@ -491,6 +527,26 @@ export function UasaPage() {
     );
   };
 
+  if (activeProceduralPaper) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <AuthenticUasaRunner
+          key={activeProceduralPaper.id}
+          paper={activeProceduralPaper}
+          mode={uasaMode}
+          onExit={() => setActiveProceduralPaper(null)}
+          onGenerateFresh={() => {
+            const nextSeed = Math.floor(Math.random() * 800_000) + 1000;
+            setProcSet({ code: 'NEW', seed: nextSeed });
+            setActiveProceduralPaper(
+              generateAuthenticUasaPaper(activeProceduralPaper.year, nextSeed, 'NEW')
+            );
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
       {/* Header Banner */}
@@ -627,6 +683,108 @@ export function UasaPage() {
               })}
             </div>
           </section>
+
+          {/* Authentic 50-Mark Procedural UASA Studio */}
+          <section className="rounded-2xl border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)]/50 p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1 max-w-2xl">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-primary)] px-3 py-1 text-xs font-extrabold text-[var(--bg-surface)]">
+                  <FileSpreadsheet aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {isBm
+                      ? 'Baharu · Kertas Sebenar 50 Markah (Bahagian A 26m + B 24m)'
+                      : 'New · Authentic 50-Mark Paper (Section A 26m + B 24m)'}
+                  </span>
+                </div>
+                <h2 className="font-display text-xl font-extrabold text-[var(--text-primary)]">
+                  {isBm
+                    ? 'Penjana Kertas UASA Berstruktur (Pad Matematik + Markah Kaedah)'
+                    : 'Procedural UASA Paper Generator (Math Keypad + Method Marks)'}
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                  {isBm
+                    ? 'Soalan dijana baharu setiap set supaya pelajar tidak menghafal jawapan — lengkap dengan kotak jalan kerja, penyerlah kata kunci KBAT dan Klinik Kesilapan automatik.'
+                    : 'Fresh questions every set so students never memorize 1 paper — complete with working boxes, KBAT clue highlighter, and automatic Mistake Clinic.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={isBm ? 'Pilih Set Kertas' : 'Choose Paper Set'}>
+                {[
+                  { code: 'A', seed: 101 },
+                  { code: 'B', seed: 202 },
+                  { code: 'C', seed: 303 },
+                ].map((s) => (
+                  <button
+                    key={s.code}
+                    type="button"
+                    aria-pressed={procSet.code === s.code}
+                    onClick={() => setProcSet(s)}
+                    className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-extrabold transition-colors ${
+                      procSet.code === s.code
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                    }`}
+                  >
+                    Set {s.code}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setProcSet({
+                      code: 'NEW',
+                      seed: Math.floor(Math.random() * 800_000) + 1000,
+                    })
+                  }
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 text-xs font-extrabold text-[var(--accent-amber)]"
+                >
+                  <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isBm ? 'Kertas Baharu' : 'Fresh Seed'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                {(() => {
+                  const targetYr = yearFilter ?? (yearChosen ? selectedYear : 5);
+                  return targetYr >= 4
+                    ? isBm
+                      ? `Sasaran: Tahun ${targetYr} · 21 Soalan · 50 Markah · 75 Minit`
+                      : `Target: Year ${targetYr} · 21 Questions · 50 Marks · 75 Mins`
+                    : isBm
+                      ? `Sasaran: Tahun ${targetYr} · 13 Soalan · 30 Markah · 45 Minit`
+                      : `Target: Year ${targetYr} · 13 Questions · 30 Marks · 45 Mins`;
+                })()}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetYr = yearFilter ?? (yearChosen ? selectedYear : 5);
+                  setActiveProceduralPaper(
+                    generateAuthenticUasaPaper(targetYr, procSet.seed, procSet.code)
+                  );
+                }}
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-extrabold text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] transition-colors"
+              >
+                <FileSpreadsheet aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>
+                  {(() => {
+                    const targetYr = yearFilter ?? (yearChosen ? selectedYear : 5);
+                    return targetYr >= 4
+                      ? isBm
+                        ? 'Mula Kertas UASA 50 Markah'
+                        : 'Start 50-Mark Paper'
+                      : isBm
+                        ? 'Mula Kertas Berstruktur'
+                        : 'Start Structured Paper';
+                  })()}
+                </span>
+              </button>
+            </div>
+          </section>
+
+          {/* Active Mistake Clinic Queue */}
+          <MistakeClinicPanel maxItems={6} />
 
           {/* Paper Cards */}
           <section className="space-y-4">
@@ -858,6 +1016,30 @@ export function UasaPage() {
               </div>
             </section>
           )}
+
+          {/* KBAT Highlighter bar for curated Practice/Review */}
+          {(uasaMode === 'practice' || phase === 'review') && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+              <button
+                type="button"
+                aria-pressed={kbatHighlightOn}
+                onClick={() => setKbatHighlightOn((v) => !v)}
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+                  kbatHighlightOn
+                    ? 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'
+                }`}
+              >
+                <Highlighter aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>
+                  {isBm ? 'Penyerlah Kata Kunci KBAT' : 'KBAT Keyword Highlighter'}
+                </span>
+              </button>
+              {kbatHighlightOn && <KbatLegend lang={lang} />}
+            </div>
+          )}
+
+          {phase === 'review' && <MistakeClinicPanel maxItems={6} />}
 
           {/* Section A */}
           <section className="space-y-4">

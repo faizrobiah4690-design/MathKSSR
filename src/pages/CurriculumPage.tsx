@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Clock, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Clock, FlaskConical, Library, RotateCcw, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MathExpr } from '../components/MathExpr';
 import { useApp } from '../context/AppContext';
@@ -78,6 +78,35 @@ export function CurriculumPage() {
         <p className="max-w-3xl text-sm text-[var(--text-secondary)]">
           {t.curriculum.subtitle}
         </p>
+        <nav
+          aria-label={lang === 'bm' ? 'Pautan Topik & Makmal' : 'Topics & Labs Sub-navigation'}
+          className="flex flex-wrap gap-2 pt-2"
+        >
+          <a
+            href="#/curriculum"
+            aria-current="page"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-4 py-2 text-xs font-extrabold text-[var(--brand-strong)]"
+          >
+            <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>{lang === 'bm' ? 'Kurikulum KSSR' : 'KSSR Curriculum'}</span>
+          </a>
+          <a
+            href="#/labs"
+            onPointerEnter={() => prefetchRoute('#/labs')}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+          >
+            <FlaskConical aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>{t.nav.labs}</span>
+          </a>
+          <a
+            href="#/vault"
+            onPointerEnter={() => prefetchRoute('#/vault')}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition-colors"
+          >
+            <Library aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>{t.nav.vault}</span>
+          </a>
+        </nav>
       </header>
 
       {/* Filters & Instant Search */}

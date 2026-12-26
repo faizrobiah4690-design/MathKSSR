@@ -514,7 +514,12 @@ export type LearningEventType =
   | 'review_due'
   | 'review_completed'
   | 'boss_attempted'
-  | 'mission_completed';
+  | 'mission_completed'
+  | 'tuition_class_started'
+  | 'tuition_class_completed'
+  | 'arcade_pass_redeemed'
+  | 'mistake_recorded'
+  | 'mistake_fixed';
 
 export interface LearningEvent {
   type: LearningEventType;
@@ -618,6 +623,41 @@ export interface ProfileVaultState {
   parentPinHash: string | null;
 }
 
+export type TuitionPhaseId = 'foundation_powerups' | 'core_topics' | 'exam_drills';
+
+export interface TuitionClassRecord {
+  skillId: SkillId;
+  completedCount: number;
+  lastCompletedAt: string;
+  bestExamScore: number;
+  examTotal: number;
+}
+
+export interface MistakeClinicEntry {
+  id: string;
+  skillId: SkillId;
+  year: YearLevel;
+  prompt: BilingualText;
+  correctAnswer: string;
+  studentAnswer: string;
+  errorType: ErrorType;
+  explanation: BilingualText;
+  source: 'uasa' | 'tuition';
+  recordedAt: string;
+  fixedAt: string | null;
+}
+
+export interface TuitionProgressState {
+  tokens: number;
+  totalTokensEarned: number;
+  tokensEarnedToday: number;
+  tokensEarnedDateKey: string | null;
+  activePassUntil: number | null;
+  completedClasses: Record<string, TuitionClassRecord>;
+  mistakeQueue?: MistakeClinicEntry[];
+  mistakesFixedCount?: number;
+}
+
 export interface StudentProgress {
   lang: Lang;
   theme: Theme;
@@ -643,6 +683,7 @@ export interface StudentProgress {
   diagnosticResult: DiagnosticResult | null;
   dailyMission: DailyMissionProgress | null;
   totalPracticeMinutes: number;
+  tuition?: TuitionProgressState;
   dataVersion?: number;
   legacyNoticePending?: boolean;
 }
