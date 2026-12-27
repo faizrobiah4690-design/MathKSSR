@@ -209,6 +209,17 @@ async function runAxe(page, label) {
   return summary;
 }
 
+async function alignGameBelowNavbar(page) {
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="initial-k-root"]');
+    if (!el) return;
+    const headerH = document.querySelector('header')?.getBoundingClientRect().height ?? 64;
+    const rect = el.getBoundingClientRect();
+    window.scrollTo({ top: Math.max(0, rect.top + window.scrollY - headerH - 8), behavior: 'auto' });
+  });
+  await page.waitForTimeout(120);
+}
+
 async function waitFrames(page, count = 4) {
   await page.evaluate(
     (n) =>
@@ -372,14 +383,23 @@ async function main() {
     await lockedGate.waitFor({ state: 'detached', timeout: 10000 });
 
     const lobbySnap = await waitForInitialK(page, (s) => s.phase === 'lobby', 'Desktop lobby ready', 30000);
+    // Explicitly test High quality tier + Blender 5.3 hero GLB loading on desktop
+    await page.evaluate(() => window.__INITIAL_K__.setQuality?.('high'));
+    const glbSnap = await waitForInitialK(
+      page,
+      (s) => s.assetLoadState === 'ready' || s.assetLoadState === 'fallback',
+      'Hero GLB load settled',
+      15000
+    );
     await waitFrames(page, 6);
+    await alignGameBelowNavbar(page);
 
     const desktopWebglCanvas = page.locator('[data-testid="initial-k-root"] canvas').first();
     const lobbyCanvasStats = await analyzeCanvasNonBlack(page, desktopWebglCanvas, 'Desktop Lobby 3D', 600, 340, 0.25);
 
     const shot1 = path.join(OUT_DIR, '01-desktop-lobby.png');
-    await page.screenshot({ path: shot1 });
-    shots.push({ label: '01 Desktop Lobby (1280x720)', path: shot1 });
+    await page.getByTestId('initial-k-root').screenshot({ path: shot1 });
+    shots.push({ label: '01 Desktop Lobby (Hero GLB)', path: shot1 });
 
     // Axe audit on #/hadiah
     const axeHadiah = await runAxe(page, '#/hadiah');
@@ -421,8 +441,9 @@ async function main() {
       'Day race accelerating',
       12000
     );
+    await alignGameBelowNavbar(page);
     const shot2 = path.join(OUT_DIR, '02-desktop-race-day.png');
-    await page.screenshot({ path: shot2 });
+    await page.getByTestId('initial-k-root').screenshot({ path: shot2 });
     shots.push({ label: '02 Ranked Day Race (moving)', path: shot2 });
 
     // Drive straight briefly to build speed, then drift with gentle S-curve (off guardrails) + boost
@@ -481,15 +502,22 @@ async function main() {
     // Minimap drawn check
     const minimapStats = await analyzeMinimapDrawn(page);
 
-    // Camera cycling: C x3 + B look back
+    // Camera cycling: C x5 (chase-close -> chase-far -> hood -> bumper -> orbit -> wrap) + B look back
     const cam0 = boostSnap.cameraMode;
     const camCycle = [cam0];
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       await page.keyboard.press('c');
-      await waitFrames(page, 3);
+      await waitFrames(page, 2);
       const cs = await page.evaluate(() => window.__INITIAL_K__.getSnapshot());
       camCycle.push(cs.cameraMode);
     }
+    assert(new Set(camCycle).size >= 5, `Camera cycling did not visit 5 modes: ${JSON.stringify(camCycle)}`);
+    assert(camCycle[0] === camCycle[5], `Camera cycling did not wrap after 5 presses: ${JSON.stringify(camCycle)}`);
+
+    // Switch back to chase-close and verify B look back
+    await page.evaluate(() => window.__INITIAL_K__.setCameraMode?.('chase-close'));
+    await page.evaluate(() => window.__INITIAL_K__.togglePhotoMode?.(false));
+    await waitFrames(page, 2);
     await page.keyboard.down('b');
     await waitFrames(page, 3);
     const lookBackSnap = await page.evaluate(() => window.__INITIAL_K__.getSnapshot());
@@ -497,10 +525,29 @@ async function main() {
     await waitFrames(page, 2);
     const lookBackOffSnap = await page.evaluate(() => window.__INITIAL_K__.getSnapshot());
 
-    assert(new Set(camCycle).size >= 3, `Camera cycling did not visit 3 modes: ${JSON.stringify(camCycle)}`);
-    assert(camCycle[0] === camCycle[3], `Camera cycling did not wrap around after 3 presses: ${JSON.stringify(camCycle)}`);
     assert(lookBackSnap.lookBack === true, 'Look back (B key) did not activate');
     assert(lookBackOffSnap.lookBack === false, 'Look back (B key) did not release');
+
+    // Rain wet road shader check + screenshot
+    await page.evaluate(() => window.__INITIAL_K__.setScene('rain'));
+    await waitForInitialK(page, (s) => s.scene === 'rain', 'Rain shader scene', 8000);
+    await waitFrames(page, 4);
+    await alignGameBelowNavbar(page);
+    const shotRain = path.join(OUT_DIR, '03b-desktop-rain-wet.png');
+    await page.getByTestId('initial-k-root').screenshot({ path: shotRain });
+    shots.splice(2, 1, { label: '03 Rain Wet Road + Drift + VFX', path: shotRain });
+
+    // Photo Mode toggle + PNG capture verification
+    await page.evaluate(() => window.__INITIAL_K__.togglePhotoMode?.(true));
+    await waitForInitialK(page, (s) => s.photoMode === true, 'Photo mode active', 8000);
+    await waitFrames(page, 4);
+    const photoDataUrl = await page.evaluate(() => window.__INITIAL_K__.capturePhoto?.() || '');
+    assert(photoDataUrl.startsWith('data:image/png;base64,'), 'Photo Mode PNG capture failed');
+    await alignGameBelowNavbar(page);
+    const shotPhoto = path.join(OUT_DIR, '05-desktop-photo-mode.png');
+    await page.getByTestId('initial-k-root').screenshot({ path: shotPhoto });
+    await page.evaluate(() => window.__INITIAL_K__.togglePhotoMode?.(false));
+    await waitFrames(page, 2);
 
     // Pause (Esc) -> resume -> Pause -> Menu
     await page.keyboard.press('Escape');
@@ -525,8 +572,9 @@ async function main() {
     await waitFrames(page, 4);
     const policeBadgeVisible = await page.getByText(/POLIS|POLICE/).first().isVisible();
     assert(policeBadgeVisible, 'Hot Pursuit POLIS/POLICE distance HUD badge not visible');
+    await alignGameBelowNavbar(page);
     const shot4 = path.join(OUT_DIR, '04-desktop-night-pursuit.png');
-    await page.screenshot({ path: shot4 });
+    await page.getByTestId('initial-k-root').screenshot({ path: shot4 });
     shots.push({ label: '04 Night Hot Pursuit (POLIS HUD)', path: shot4 });
     await page.keyboard.up('w');
 
@@ -575,7 +623,7 @@ async function main() {
 
     const shot5 = path.join(OUT_DIR, '05-desktop-finish-summary.png');
     await page.screenshot({ path: shot5 });
-    shots.push({ label: '05 Finish Summary + Stars', path: shot5 });
+    shots.push({ label: '05 Studio Photo Mode (Orbit)', path: shotPhoto });
 
     const desktopLost = await page.evaluate(() => window.__WEBGL_LOST__ || 0);
     if (desktopLost > 0) webglContextLost.push(`desktop:${desktopLost}`);
@@ -631,6 +679,8 @@ async function main() {
     await mLockedGate.waitFor({ state: 'detached', timeout: 10000 });
 
     await waitForInitialK(mPage, (s) => s.phase === 'lobby', 'Mobile lobby ready', 30000);
+    await mPage.evaluate(() => window.__INITIAL_K__.launchLite?.());
+    await waitForInitialK(mPage, (s) => s.liteMode === true, 'Mobile Lite mode active', 10000);
     await waitFrames(mPage, 5);
 
     const overflow = await mPage.evaluate(() => ({
@@ -683,9 +733,10 @@ async function main() {
       15000
     );
     await waitFrames(mPage, 3);
+    await alignGameBelowNavbar(mPage);
     const shot6 = path.join(OUT_DIR, '06-mobile-handheld-race.png');
-    await mPage.screenshot({ path: shot6 });
-    shots.push({ label: '06 Mobile Handheld Race (390x844)', path: shot6 });
+    await mPage.getByTestId('initial-k-root').screenshot({ path: shot6 });
+    shots.push({ label: '06 Mobile Lite Handheld (390x844)', path: shot6 });
     await gasBtn.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true });
 
     const mobileLost = await mPage.evaluate(() => window.__WEBGL_LOST__ || 0);
@@ -727,6 +778,9 @@ async function main() {
         minimap: minimapStats,
         cameraCycle: camCycle,
         lookBack: { on: lookBackSnap.lookBack, off: lookBackOffSnap.lookBack },
+        photoModeCaptured: true,
+        heroGlbLoaded: glbSnap.usingHeroGlb,
+        assetLoadState: glbSnap.assetLoadState,
         policeBadgeVisible,
         turboSifirGate: {
           prompt: gateSnap.physics.activeMathGate.prompt,

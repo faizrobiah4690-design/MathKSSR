@@ -8,6 +8,7 @@ export interface AudioUpdateState {
   isBoosting: boolean;
   isPursuit: boolean;
   policeDistanceM: number;
+  policeLateralOffset?: number;
   sfxEnabled: boolean;
   musicEnabled: boolean;
   timeScale?: number;
@@ -21,8 +22,10 @@ export class InitialKAudioEngine {
   private engineOsc2: OscillatorNode | null = null;
   private screechGain: GainNode | null = null;
   private screechFilter: BiquadFilterNode | null = null;
+  private screechPanner: StereoPannerNode | null = null;
   private screechSource: AudioBufferSourceNode | null = null;
   private sirenGain: GainNode | null = null;
+  private sirenPanner: StereoPannerNode | null = null;
   private sirenOsc: OscillatorNode | null = null;
   private bgmTimer: number | null = null;
   private pendingTimeouts = new Set<number>();
@@ -90,7 +93,13 @@ export class InitialKAudioEngine {
       this.screechGain.gain.value = 0;
       this.screechSource.connect(this.screechFilter);
       this.screechFilter.connect(this.screechGain);
-      this.screechGain.connect(this.masterGain);
+      if (typeof this.ctx.createStereoPanner === 'function') {
+        this.screechPanner = this.ctx.createStereoPanner();
+        this.screechGain.connect(this.screechPanner);
+        this.screechPanner.connect(this.masterGain);
+      } else {
+        this.screechGain.connect(this.masterGain);
+      }
       this.screechSource.start();
 
       // Police two-tone pursuit siren
@@ -100,7 +109,13 @@ export class InitialKAudioEngine {
       this.sirenGain = this.ctx.createGain();
       this.sirenGain.gain.value = 0;
       this.sirenOsc.connect(this.sirenGain);
-      this.sirenGain.connect(this.masterGain);
+      if (typeof this.ctx.createStereoPanner === 'function') {
+        this.sirenPanner = this.ctx.createStereoPanner();
+        this.sirenGain.connect(this.sirenPanner);
+        this.sirenPanner.connect(this.masterGain);
+      } else {
+        this.sirenGain.connect(this.masterGain);
+      }
       this.sirenOsc.start();
 
       this.initialized = true;
@@ -114,7 +129,8 @@ export class InitialKAudioEngine {
     endFreq: number,
     duration: number,
     type: OscillatorType,
-    volume: number
+    volume: number,
+    pan = 0
   ): void {
     if (!this.ctx || !this.masterGain || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
@@ -128,7 +144,14 @@ export class InitialKAudioEngine {
     gain.gain.setValueAtTime(volume, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
-    gain.connect(this.masterGain);
+    if (pan !== 0 && typeof this.ctx.createStereoPanner === 'function') {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+      gain.connect(panner);
+      panner.connect(this.masterGain);
+    } else {
+      gain.connect(this.masterGain);
+    }
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
@@ -186,19 +209,27 @@ export class InitialKAudioEngine {
     }
     this.wasBoosting = state.isBoosting;
 
-    // Tire screech modulated by drift angle
+    // Tire screech modulated by drift angle + spatial stereo pan
     const angleMag = Math.min(1, Math.abs(state.driftAngle) / 0.52);
     const screechTarget = state.isDrifting && state.speedKmh > 34 ? angleMag * 0.13 : 0;
     this.screechGain?.gain.setTargetAtTime(screechTarget, now, 0.05);
     this.screechFilter?.frequency.setTargetAtTime(1250 + angleMag * 550, now, 0.05);
+    if (this.screechPanner) {
+      const driftPan = Math.max(-0.85, Math.min(0.85, state.driftAngle * 1.4));
+      this.screechPanner.pan.setTargetAtTime(driftPan, now, 0.06);
+    }
 
-    // Police siren in pursuit mode
+    // Police siren in pursuit mode + spatial pan
     if (state.isPursuit) {
       this.sirenPhase += dt * 4.2;
       const hiLo = Math.sin(this.sirenPhase) > 0 ? 790 : 590;
       const proximity = Math.max(0, Math.min(1, 1 - state.policeDistanceM / 85));
       this.sirenOsc?.frequency.setTargetAtTime(hiLo, now, 0.04);
       this.sirenGain?.gain.setTargetAtTime(proximity * 0.095, now, 0.08);
+      if (this.sirenPanner) {
+        const pPan = Math.max(-0.9, Math.min(0.9, (state.policeLateralOffset ?? 0) / 6));
+        this.sirenPanner.pan.setTargetAtTime(pPan, now, 0.08);
+      }
     } else {
       this.sirenGain?.gain.setTargetAtTime(0, now, 0.1);
     }
@@ -242,18 +273,20 @@ export class InitialKAudioEngine {
     }
   }
 
-  playGuardrailHit(enabled: boolean): void {
+  playGuardrailHit(enabled: boolean, side: -1 | 0 | 1 = 0): void {
     if (!enabled) return;
-    this.playTone(210, 68, 0.22, 'sawtooth', 0.16);
+    this.playTone(210, 68, 0.22, 'sawtooth', 0.16, side * 0.78);
   }
 
-  playGateResult(correct: boolean, enabled: boolean): void {
+  playGateResult(correct: boolean, enabled: boolean, streak = 0): void {
     if (!enabled) return;
     if (correct) {
-      this.playTone(587.33, 587.33, 0.11, 'triangle', 0.12);
+      const clampedStep = Math.max(0, Math.min(12, streak));
+      const rootFreq = 440 * Math.pow(2, clampedStep / 12);
+      this.playTone(rootFreq, rootFreq, 0.11, 'triangle', 0.12);
       const id = window.setTimeout(() => {
         this.pendingTimeouts.delete(id);
-        if (!this.disposed) this.playTone(880, 1174.66, 0.24, 'triangle', 0.12);
+        if (!this.disposed) this.playTone(rootFreq * 1.5, rootFreq * 2, 0.24, 'triangle', 0.12);
       }, 85);
       this.pendingTimeouts.add(id);
     } else {

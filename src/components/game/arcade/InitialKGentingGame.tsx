@@ -114,8 +114,8 @@ const SCENE_OPTIONS: {
 
 const GRAPHICS_OPTIONS: { id: GraphicsQuality; bm: string; en: string }[] = [
   { id: 'auto', bm: 'Auto', en: 'Auto' },
-  { id: 'low', bm: 'Rendah', en: 'Low' },
-  { id: 'medium', bm: 'Sederhana', en: 'Medium' },
+  { id: 'lite', bm: 'Lite', en: 'Lite' },
+  { id: 'medium', bm: 'Sederhana', en: 'Balanced' },
   { id: 'high', bm: 'Tinggi', en: 'High' },
 ];
 
@@ -153,6 +153,8 @@ function getCarUnlockBadge(
 function getCameraLabel(mode: CameraMode, lang: 'bm' | 'en'): string {
   if (mode === 'chase-close') return lang === 'bm' ? 'Dekat' : 'Close';
   if (mode === 'chase-far') return lang === 'bm' ? 'Jauh' : 'Far';
+  if (mode === 'bumper') return 'Bumper';
+  if (mode === 'orbit') return 'Orbit';
   return lang === 'bm' ? 'Bonet' : 'Hood';
 }
 
@@ -239,6 +241,7 @@ export function InitialKGentingGame({
     boost: false,
   });
 
+  const gameRootRef = useRef<HTMLDivElement | null>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const minimapCanvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<InitialKSceneController | null>(null);
@@ -455,6 +458,15 @@ export function InitialKGentingGame({
     });
   }, []);
 
+  const scrollBelowNavbar = useCallback(() => {
+    const el = gameRootRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const headerH = document.querySelector('header')?.getBoundingClientRect().height ?? 64;
+    const rect = el.getBoundingClientRect();
+    const targetTop = Math.max(0, rect.top + window.scrollY - headerH - 8);
+    window.scrollTo({ top: targetTop, behavior: 'auto' });
+  }, []);
+
   const launchMode = useCallback(
     (mode: GameMode) => {
       setDrawer('none');
@@ -462,8 +474,9 @@ export function InitialKGentingGame({
       lastRunRecordedKeyRef.current = null;
       applyConfigPatch({ mode });
       controllerRef.current?.startRace();
+      scrollBelowNavbar();
     },
-    [applyConfigPatch]
+    [applyConfigPatch, scrollBelowNavbar]
   );
 
   const handleCarSelect = useCallback(
@@ -479,7 +492,8 @@ export function InitialKGentingGame({
     setSummaryMeta(null);
     lastRunRecordedKeyRef.current = null;
     controllerRef.current?.restart();
-  }, []);
+    scrollBelowNavbar();
+  }, [scrollBelowNavbar]);
 
   const handleReturnToLobby = useCallback(() => {
     setSummaryMeta(null);
@@ -965,8 +979,9 @@ export function InitialKGentingGame({
 
   return (
     <div
+      ref={gameRootRef}
       data-testid="initial-k-root"
-      className="relative h-[560px] w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-white select-none sm:h-auto sm:aspect-[16/10] sm:min-h-[540px] lg:min-h-[600px]"
+      className="relative h-[620px] max-h-[82dvh] w-full scroll-mt-20 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-white select-none sm:h-auto sm:max-h-none sm:aspect-[16/10] sm:min-h-[540px] lg:min-h-[600px]"
     >
       {/* Live 3D WebGL Canvas Mount */}
       <div
@@ -1032,6 +1047,22 @@ export function InitialKGentingGame({
             </div>
 
             <div className="pointer-events-auto inline-flex items-center gap-2">
+              {snapshot?.gamepadConnected && (
+                <span
+                  data-testid="initial-k-gamepad-badge"
+                  className="inline-flex items-center gap-1 rounded-full border border-cyan-400/60 bg-slate-950/85 px-2.5 py-1 text-[11px] font-bold text-cyan-200 backdrop-blur-sm"
+                >
+                  <span>{isBm ? 'Gamepad Aktif' : 'Gamepad'}</span>
+                </span>
+              )}
+              {snapshot?.liteMode && (
+                <span
+                  data-testid="initial-k-lite-badge"
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-slate-950/85 px-2.5 py-1 text-[11px] font-bold text-emerald-200 backdrop-blur-sm"
+                >
+                  <span>Lite</span>
+                </span>
+              )}
               {rewardGate.bypassedByUnlockAll && !rewardGate.examsAllPassed && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-slate-950/85 px-2.5 py-1 text-[11px] font-bold text-emerald-300 backdrop-blur-sm">
                   <Unlock aria-hidden="true" className="h-3 w-3" />
@@ -1149,6 +1180,61 @@ export function InitialKGentingGame({
                     {config.trackLength === 'full' ? '8.0 KM' : '3.2 KM'}
                   </span>
                 </button>
+
+                {/* Progressive Asset Loading Bar + Student Phone Lite Start */}
+                {snapshot?.assetLoadState === 'loading' && (
+                  <div
+                    role="progressbar"
+                    aria-label={isBm ? 'Memuatkan model kereta 3D' : 'Loading 3D hero car'}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={snapshot.assetLoadProgress}
+                    className="rounded-xl border border-white/20 bg-slate-950/85 p-2 text-xs text-slate-200 backdrop-blur-sm"
+                  >
+                    <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
+                      <span>{isBm ? 'Memuatkan Hero 3D...' : 'Loading Hero 3D...'}</span>
+                      <span className="tabular-nums text-[#FACC15]">{snapshot.assetLoadProgress}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                      <div
+                        className="h-full rounded-full bg-[#FACC15] transition-[width] duration-150"
+                        style={{ width: `${snapshot.assetLoadProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="initial-k-lite-start"
+                    onClick={() => {
+                      applyConfigPatch({ graphics: 'lite' });
+                      controllerRef.current?.launchLite();
+                    }}
+                    className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-extrabold backdrop-blur-sm transition-colors ${
+                      snapshot?.liteMode
+                        ? 'border-emerald-300 bg-emerald-500/25 text-emerald-100'
+                        : 'border-white/25 bg-slate-950/75 text-slate-200 hover:border-emerald-300 hover:text-emerald-100'
+                    }`}
+                  >
+                    <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>{isBm ? 'Mula Lite' : 'Lite Start'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="initial-k-photo-toggle"
+                    onClick={() => controllerRef.current?.togglePhotoMode()}
+                    className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-extrabold backdrop-blur-sm transition-colors ${
+                      snapshot?.photoMode
+                        ? 'border-[#FACC15] bg-[#FACC15] text-slate-950'
+                        : 'border-white/25 bg-slate-950/75 text-slate-200 hover:border-[#FACC15] hover:text-[#FACC15]'
+                    }`}
+                  >
+                    <Camera aria-hidden="true" className="h-3.5 w-3.5" />
+                    <span>{isBm ? 'Mod Foto' : 'Photo Mode'}</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1642,6 +1728,36 @@ export function InitialKGentingGame({
         </div>
       )}
 
+      {/* ==================== STUDIO PHOTO MODE OVERLAY ==================== */}
+      {!webglError && snapshot?.photoMode && (
+        <div
+          data-testid="initial-k-photo-bar"
+          className="pointer-events-auto absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-[#FACC15]/70 bg-slate-950/90 px-3 py-2 shadow-2xl backdrop-blur-md"
+        >
+          <span className="hidden text-xs font-bold text-slate-200 sm:inline">
+            {isBm ? 'Seret untuk putar 360°' : 'Drag to orbit 360°'}
+          </span>
+          <button
+            type="button"
+            data-testid="initial-k-photo-save"
+            onClick={() => controllerRef.current?.capturePhoto(true)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#FACC15] px-3.5 py-2 text-xs font-black text-slate-950 hover:bg-yellow-300"
+          >
+            <Camera aria-hidden="true" className="h-4 w-4" />
+            <span>{isBm ? 'Simpan PNG' : 'Save PNG'}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="initial-k-photo-exit"
+            onClick={() => controllerRef.current?.togglePhotoMode(false)}
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-white/25 bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:border-[#FACC15]"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+            <span>{isBm ? 'Tutup' : 'Exit'}</span>
+          </button>
+        </div>
+      )}
+
       {/* ==================== COUNTDOWN OVERLAY ==================== */}
       {!webglError && phase === 'countdown' && snapshot && (
         <div
@@ -1663,7 +1779,10 @@ export function InitialKGentingGame({
           className="pointer-events-none absolute inset-0 z-10 border-4 border-cyan-400/45 shadow-[inset_0_0_90px_rgba(34,211,238,0.32)] transition-opacity duration-200 motion-reduce:hidden"
         />
       )}
-      {!webglError && (phase === 'racing' || phase === 'countdown' || phase === 'paused') && physics && (
+      {!webglError &&
+        !snapshot?.photoMode &&
+        (phase === 'racing' || phase === 'countdown' || phase === 'paused') &&
+        physics && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4">
           {/* Top Row: Controls | Pace Note & Mode HUD | Timer & Minimap */}
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
@@ -1685,6 +1804,19 @@ export function InitialKGentingGame({
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-slate-950/80 text-white backdrop-blur-sm transition-colors hover:border-[#FACC15] hover:text-[#FACC15] sm:h-10 sm:w-10"
               >
                 <Camera aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </button>
+              <button
+                type="button"
+                data-testid="initial-k-hud-photo"
+                aria-label={isBm ? 'Mod Foto Studio' : 'Studio Photo Mode'}
+                onClick={() => controllerRef.current?.togglePhotoMode()}
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-sm transition-colors sm:h-10 sm:w-10 ${
+                  snapshot?.photoMode
+                    ? 'border-[#FACC15] bg-[#FACC15] text-slate-950'
+                    : 'border-white/25 bg-slate-950/80 text-white hover:border-[#FACC15] hover:text-[#FACC15]'
+                }`}
+              >
+                <Sparkles aria-hidden="true" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
               <button
                 type="button"
@@ -1869,7 +2001,7 @@ export function InitialKGentingGame({
           {/* Bottom Row: Drift & Nitro | Tachometer, Gear & Speed (lifted on touch controls) */}
           <div
             className={`flex items-end justify-between gap-2 transition-[margin] ${
-              showHandheldControls ? 'mb-[132px] sm:mb-[136px]' : ''
+              showHandheldControls ? 'mb-[148px] sm:mb-[152px]' : ''
             }`}
           >
             {/* Bottom-Left: Live Drift Score & Nitro Bar */}
@@ -1906,7 +2038,7 @@ export function InitialKGentingGame({
             </div>
 
             {/* Bottom-Right: Slanted 12-Bar Tachometer, Gear & Speedometer */}
-            <div className="rounded-xl border border-white/20 bg-slate-950/85 px-3 py-2 text-right backdrop-blur-sm sm:px-4 sm:py-2.5">
+            <div className="rounded-xl border border-white/20 bg-slate-950/85 px-2.5 py-1.5 text-right backdrop-blur-sm sm:px-4 sm:py-2.5">
               {/* 12 Slanted Segmented RPM Bars */}
               <div
                 aria-hidden="true"
@@ -2074,7 +2206,7 @@ export function InitialKGentingGame({
       )}
 
       {/* ==================== PAUSE MODAL ==================== */}
-      {!webglError && phase === 'paused' && (
+      {!webglError && phase === 'paused' && !snapshot?.photoMode && (
         <div
           role="dialog"
           aria-modal="true"

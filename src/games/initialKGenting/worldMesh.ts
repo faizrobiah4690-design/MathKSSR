@@ -1,7 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { enhanceRoadMaterialWithWetness } from './roadShader';
 import type { GameMode, GraphicsQuality, MathGate, SceneWeather, TrackData, TrackSample } from './types';
 import type { TextureLibrary } from './textures';
+
+export interface WorldShadowOptions {
+  shadowsEnabled?: boolean;
+  shadowMapSize?: 0 | 1024 | 2048;
+  roadShaderEnabled?: boolean;
+}
 
 interface MovingGondola {
   mesh: THREE.Group;
@@ -38,6 +45,7 @@ export interface WorldBuildResult {
   gondolas: MovingGondola[];
   gateMarkers: WorldGateMarker[];
   setWeather: (scene: SceneWeather) => number;
+  updateShadowTarget: (carPos: THREE.Vector3) => void;
   update: (dt: number, cameraPos: THREE.Vector3) => void;
   dispose: () => void;
 }
@@ -392,8 +400,12 @@ export function buildWorld(
   textures: TextureLibrary,
   mode: GameMode,
   quality: GraphicsQuality,
-  initialScene: SceneWeather
+  initialScene: SceneWeather,
+  shadowOpts: WorldShadowOptions = {}
 ): WorldBuildResult {
+  const shadowsEnabled = Boolean(shadowOpts.shadowsEnabled && (shadowOpts.shadowMapSize ?? 0) > 0);
+  const shadowMapSize = shadowOpts.shadowMapSize ?? 1024;
+  const roadShaderEnabled = Boolean(shadowOpts.roadShaderEnabled);
   const group = new THREE.Group();
   group.name = 'genting-world';
 
@@ -533,7 +545,21 @@ export function buildWorld(
 
   const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.65);
   sunLight.position.set(160, 220, -140);
+  if (shadowsEnabled) {
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 160;
+    const half = 22;
+    sunLight.shadow.camera.left = -half;
+    sunLight.shadow.camera.right = half;
+    sunLight.shadow.camera.top = half;
+    sunLight.shadow.camera.bottom = -half;
+    sunLight.shadow.bias = -0.0006;
+    sunLight.shadow.normalBias = 0.025;
+  }
   group.add(sunLight);
+  group.add(sunLight.target);
 
   const rimLight = new THREE.DirectionalLight(0xfb923c, 0.45);
   rimLight.position.set(-140, 80, 120);
@@ -552,6 +578,7 @@ export function buildWorld(
   });
   const roadMesh = new THREE.Mesh(roadGeo, roadMat);
   roadMesh.receiveShadow = true;
+  const roadShaderCtrl = roadShaderEnabled ? enhanceRoadMaterialWithWetness(roadMat) : null;
   group.add(roadMesh);
 
   // --- Left & Right Malaysian Yellow-Black Kerb Strips ---
@@ -1162,6 +1189,7 @@ export function buildWorld(
       nightFactor = 0.78;
     }
     sunGroup.position.copy(skyUniforms.uSunDir.value).multiplyScalar(760);
+    roadShaderCtrl?.setWeatherState(scene, roadShaderEnabled);
     roadMat.needsUpdate = true;
     // Propagate fog to parent THREE.Scene if attached
     if (group.parent && group.parent instanceof THREE.Scene) {
@@ -1172,8 +1200,20 @@ export function buildWorld(
 
   setWeather(initialScene);
 
+  const updateShadowTarget = (carPos: THREE.Vector3): void => {
+    if (!shadowsEnabled) return;
+    sunLight.target.position.copy(carPos);
+    sunLight.position.set(
+      carPos.x + skyUniforms.uSunDir.value.x * 48,
+      carPos.y + Math.max(24, skyUniforms.uSunDir.value.y * 56),
+      carPos.z + skyUniforms.uSunDir.value.z * 48
+    );
+    sunLight.target.updateMatrixWorld();
+  };
+
   const update = (dt: number, cameraPos: THREE.Vector3): void => {
     skyElapsed += dt;
+    roadShaderCtrl?.update(dt);
     skyMesh.position.copy(cameraPos);
     sunGroup.position.set(
       cameraPos.x + skyUniforms.uSunDir.value.x * 760,
@@ -1226,6 +1266,7 @@ export function buildWorld(
     gondolas,
     gateMarkers,
     setWeather,
+    updateShadowTarget,
     update,
     dispose,
   };

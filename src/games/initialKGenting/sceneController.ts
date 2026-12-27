@@ -14,6 +14,8 @@ import {
   type CarVisualRig,
 } from './carMesh';
 import { getCarSpec, getPaintPreset } from './cars';
+import { GamepadInputPoller } from './gamepad';
+import { hasHeroGlbForCar, loadHeroGlbCarRig } from './glbCarLoader';
 import {
   computeArcadeScore,
   computeRunStars,
@@ -21,9 +23,18 @@ import {
   resetCarToRoad,
   stepPhysics,
 } from './physics';
+import { PhotoModeController } from './photoMode';
+import {
+  getQualityProfile,
+  resolveQualityTier,
+  toLegacyQuality,
+  type QualityProfile,
+  type QualityTier,
+} from './qualityTier';
 import { TextureLibrary } from './textures';
 import { generateTrack, getNextPaceNote, sampleTrackAtDistance } from './track';
 import type {
+  AssetLoadState,
   CameraMode,
   GamePhase,
   GameRunConfig,
@@ -69,7 +80,8 @@ function detectSoftwareWebGL(renderer: THREE.WebGLRenderer): boolean {
   }
 }
 
-const CAMERA_CYCLE: CameraMode[] = ['chase-close', 'chase-far', 'hood'];
+const CAMERA_CYCLE: CameraMode[] = ['chase-close', 'chase-far', 'hood', 'bumper', 'orbit'];
+const FIXED_DT = 1 / 60;
 const EMPTY_INPUT: InputState = {
   throttle: 0,
   brake: 0,
@@ -78,20 +90,6 @@ const EMPTY_INPUT: InputState = {
   boost: false,
   lookBack: false,
 };
-
-function resolveQuality(requested: GraphicsQuality): 'low' | 'medium' | 'high' {
-  if (requested !== 'auto') return requested;
-  const isSmall = typeof window !== 'undefined' && window.innerWidth < 640;
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  if (isSmall || dpr <= 1) return 'medium';
-  return 'high';
-}
-
-function getPixelRatioCap(quality: 'low' | 'medium' | 'high'): number {
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  const cap = quality === 'low' ? 1.0 : quality === 'medium' ? 1.5 : 2.0;
-  return Math.min(dpr, cap);
-}
 
 export class InitialKSceneController {
   private readonly container: HTMLElement;
@@ -120,6 +118,21 @@ export class InitialKSceneController {
   private policeRig: CarVisualRig | null = null;
   private vfx: VfxSystem | null = null;
   private readonly audio = new InitialKAudioEngine();
+  private readonly gamepad = new GamepadInputPoller();
+  private readonly photoModeCtrl = new PhotoModeController();
+  private gamepadInput: InputState = { ...EMPTY_INPUT };
+  private gamepadConnected = false;
+  private gamepadName: string | null = null;
+  private physicsAccumulator = 0;
+  private trauma = 0;
+  private assetLoadState: AssetLoadState = 'idle';
+  private assetLoadProgress = 0;
+  private usingHeroGlb = false;
+  private carLoadSeq = 0;
+  private gateStreak = 0;
+  private qualityTier: QualityTier = 'high';
+  private qualityProfile: QualityProfile = getQualityProfile('high', false);
+  private prePhotoPhase: GamePhase | null = null;
 
   private track: TrackData;
   private physics: PhysicsState;
@@ -188,7 +201,9 @@ export class InitialKSceneController {
     this.config = { ...initialConfig };
     this.callbacks = callbacks;
 
-    this.activeQuality = resolveQuality(this.config.graphics);
+    this.qualityTier = resolveQualityTier(this.config.graphics);
+    this.qualityProfile = getQualityProfile(this.qualityTier, false);
+    this.activeQuality = toLegacyQuality(this.qualityTier);
     this.track = generateTrack(this.config.trackLength, this.config.difficulty);
     this.physics = createInitialPhysicsState(this.track);
 
@@ -210,19 +225,23 @@ export class InitialKSceneController {
       const height = Math.max(240, this.container.clientHeight || 480);
 
       const renderer = new THREE.WebGLRenderer({
-        antialias: this.activeQuality !== 'low',
+        antialias: this.qualityProfile.antialias,
         powerPreference: 'high-performance',
         alpha: false,
       });
       this.isSoftwareRenderer = detectSoftwareWebGL(renderer);
+      this.qualityProfile = getQualityProfile(this.qualityTier, this.isSoftwareRenderer);
       const initW = this.isSoftwareRenderer ? Math.max(320, Math.round(width * SOFTWARE_RENDER_SCALE)) : width;
       const initH = this.isSoftwareRenderer ? Math.max(200, Math.round(height * SOFTWARE_RENDER_SCALE)) : height;
-      renderer.setPixelRatio(this.isSoftwareRenderer ? 1 : getPixelRatioCap(this.activeQuality));
+      const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+      renderer.setPixelRatio(
+        this.isSoftwareRenderer ? 1 : Math.min(dpr, this.qualityProfile.pixelRatioCap)
+      );
       renderer.setSize(initW, initH, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.94;
-      renderer.shadowMap.enabled = false; // Crisp fast rendering on mobile & SwiftShader
+      renderer.shadowMap.enabled = this.qualityProfile.shadowsEnabled;
       renderer.shadowMap.type = THREE.PCFShadowMap;
 
       const canvas = renderer.domElement;
@@ -234,6 +253,7 @@ export class InitialKSceneController {
       canvas.addEventListener('webglcontextrestored', this.onWebglContextRestored, false);
 
       this.container.appendChild(canvas);
+      this.photoModeCtrl.attach(canvas);
       this.renderer = renderer;
 
       const scene = new THREE.Scene();
@@ -315,7 +335,12 @@ export class InitialKSceneController {
       this.textures,
       this.config.mode,
       this.activeQuality,
-      this.config.scene
+      this.config.scene,
+      {
+        shadowsEnabled: this.qualityProfile.shadowsEnabled,
+        shadowMapSize: this.qualityProfile.shadowMapSize,
+        roadShaderEnabled: this.qualityProfile.roadShaderEnabled,
+      }
     );
     this.scene.add(world.group);
     this.nightFactor = world.setWeather(this.config.scene);
@@ -372,17 +397,18 @@ export class InitialKSceneController {
     this.disposeComposer();
     if (!this.renderer || !this.scene || !this.camera) return;
     // Hardware GPUs get full EffectComposer + quarter-res selective bloom;
-    // software rasterizers (SwiftShader/llvmpipe CI) fall back to crisp direct ACES rendering.
-    if (this.activeQuality === 'low' || this.isSoftwareRenderer || this.adaptiveStepDownApplied) return;
+    // Lite tier or software rasterizers (SwiftShader/llvmpipe CI) fall back to crisp direct ACES rendering.
+    if (!this.qualityProfile.bloomEnabled || this.isSoftwareRenderer || this.adaptiveStepDownApplied) return;
 
     try {
       const rt = new THREE.WebGLRenderTarget(width, height, {
         type: THREE.HalfFloatType,
       });
+      const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
       const pr =
-      this.isSoftwareRenderer || this.adaptiveStepDownApplied
-        ? 1
-        : getPixelRatioCap(this.activeQuality);
+        this.isSoftwareRenderer || this.adaptiveStepDownApplied
+          ? 1
+          : Math.min(dpr, this.qualityProfile.pixelRatioCap);
       const qW = Math.max(1, Math.floor(width / 4));
       const qH = Math.max(1, Math.floor(height / 4));
       const composer = new EffectComposer(this.renderer, rt);
@@ -418,6 +444,7 @@ export class InitialKSceneController {
 
   private rebuildPlayerCar(): void {
     if (!this.scene || !this.textures) return;
+    const seq = ++this.carLoadSeq;
     if (this.playerRig) {
       this.scene.remove(this.playerRig.root);
       disposeCarRig(this.playerRig);
@@ -425,10 +452,55 @@ export class InitialKSceneController {
     }
     const spec = getCarSpec(this.config.carId);
     const paint = getPaintPreset(this.config.paintId);
-    const rig = createCarMesh(spec, paint, this.config.plateText, this.textures);
-    this.scene.add(rig.root);
-    this.playerRig = rig;
+    // Instant procedural hero car first so Lite mode & initial frame appear in <100ms
+    const procRig = createCarMesh(spec, paint, this.config.plateText, this.textures);
+    this.scene.add(procRig.root);
+    this.playerRig = procRig;
+    this.usingHeroGlb = false;
     this.syncVehicleTransforms(0.016);
+
+    if (!this.qualityProfile.useHeroGlb || !hasHeroGlbForCar(spec.id)) {
+      this.assetLoadState = 'idle';
+      this.assetLoadProgress = 100;
+      this.emitSnapshot(true);
+      return;
+    }
+
+    this.assetLoadState = 'loading';
+    this.assetLoadProgress = 10;
+    this.emitSnapshot(true);
+
+    const targetPlate = this.config.plateText;
+    const texLib = this.textures;
+    void loadHeroGlbCarRig(spec, paint, targetPlate, texLib, (pct) => {
+      if (this.disposed || seq !== this.carLoadSeq) return;
+      this.assetLoadProgress = pct;
+      this.emitSnapshot(false);
+    })
+      .then((glbRig) => {
+        if (this.disposed || seq !== this.carLoadSeq || !this.scene || !this.qualityProfile.useHeroGlb) {
+          disposeCarRig(glbRig);
+          return;
+        }
+        if (this.playerRig) {
+          this.scene.remove(this.playerRig.root);
+          disposeCarRig(this.playerRig);
+        }
+        this.scene.add(glbRig.root);
+        this.playerRig = glbRig;
+        this.usingHeroGlb = true;
+        this.assetLoadState = 'ready';
+        this.assetLoadProgress = 100;
+        this.syncVehicleTransforms(0.016);
+        this.emitSnapshot(true);
+      })
+      .catch(() => {
+        if (this.disposed || seq !== this.carLoadSeq) return;
+        this.assetLoadState = 'fallback';
+        this.assetLoadProgress = 100;
+        this.usingHeroGlb = false;
+        this.emitSnapshot(true);
+      });
   }
 
   private rebuildPoliceCar(): void {
@@ -479,10 +551,11 @@ export class InitialKSceneController {
     if (this.disposed || !this.renderer || !this.camera) return;
     const width = Math.max(240, this.container.clientWidth || 800);
     const height = Math.max(200, this.container.clientHeight || 480);
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     const pr =
       this.isSoftwareRenderer || this.adaptiveStepDownApplied
         ? 1
-        : getPixelRatioCap(this.activeQuality);
+        : Math.min(dpr, this.qualityProfile.pixelRatioCap);
     const renderW = this.isSoftwareRenderer ? Math.max(320, Math.round(width * SOFTWARE_RENDER_SCALE)) : width;
     const renderH = this.isSoftwareRenderer ? Math.max(200, Math.round(height * SOFTWARE_RENDER_SCALE)) : height;
     this.camera.aspect = width / height;
@@ -507,6 +580,7 @@ export class InitialKSceneController {
 
   private onKeyDown = (e: KeyboardEvent): void => {
     if (this.disposed) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     this.audio.unlock();
 
     if (this.isInputElementFocused()) return;
@@ -580,6 +654,7 @@ export class InitialKSceneController {
       this.renderer?.setAnimationLoop(null);
     } else {
       this.timer?.reset();
+      this.physicsAccumulator = 0;
       this.lastFpsAt = performance.now();
       this.fpsFrames = 0;
       this.lowFpsWindows = 0;
@@ -608,14 +683,17 @@ export class InitialKSceneController {
   private getMergedInput(): InputState {
     const k = this.keyboardInput;
     const v = this.virtualInput;
-    const steer = Math.abs(v.steer) > Math.abs(k.steer) ? v.steer : k.steer;
+    const g = this.gamepadInput;
+    let steer = k.steer;
+    if (Math.abs(v.steer) > Math.abs(steer)) steer = v.steer;
+    if (Math.abs(g.steer) > Math.abs(steer)) steer = g.steer;
     return {
-      throttle: Math.max(k.throttle, v.throttle),
-      brake: Math.max(k.brake, v.brake),
+      throttle: Math.max(k.throttle, v.throttle, g.throttle),
+      brake: Math.max(k.brake, v.brake, g.brake),
       steer: Math.max(-1, Math.min(1, steer)),
-      drift: k.drift || v.drift,
-      boost: k.boost || v.boost,
-      lookBack: k.lookBack || v.lookBack,
+      drift: k.drift || v.drift || g.drift,
+      boost: k.boost || v.boost || g.boost,
+      lookBack: k.lookBack || v.lookBack || g.lookBack,
     };
   }
 
@@ -625,6 +703,7 @@ export class InitialKSceneController {
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onWindowBlur);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.gamepad.bind();
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.onResize());
@@ -646,6 +725,19 @@ export class InitialKSceneController {
     const rawDt = this.timer.getDelta();
     const dt = Math.min(0.05, Math.max(0.001, rawDt || 0.016));
 
+    // Poll Gamepad API (Triple-Input Parity)
+    const gp = this.gamepad.poll();
+    this.gamepadInput = gp.input;
+    this.gamepadConnected = gp.connected;
+    this.gamepadName = gp.name;
+    if (gp.cycleCameraPressed && (this.phase === 'racing' || this.phase === 'countdown')) {
+      this.cycleCamera();
+    }
+    if (gp.pausePressed) {
+      if (this.phase === 'racing' || this.phase === 'countdown') this.pause();
+      else if (this.phase === 'paused') this.resume();
+    }
+
     // FPS tracking
     this.fpsFrames++;
     const now = performance.now();
@@ -665,6 +757,7 @@ export class InitialKSceneController {
           if (this.lowFpsWindows >= 5) {
             this.adaptiveStepDownApplied = true;
             this.disposeComposer();
+            this.renderer.shadowMap.enabled = false;
             this.renderer.setPixelRatio(1);
             this.onResize();
           }
@@ -694,24 +787,40 @@ export class InitialKSceneController {
     } else if (this.phase === 'racing') {
       const car = getCarSpec(this.config.carId);
       const input = this.getMergedInput();
-      this.physics = stepPhysics(this.physics, this.track, car, this.config, input, dt);
+      this.physicsAccumulator = Math.min(this.physicsAccumulator + dt, FIXED_DT * 4);
+      while (this.physicsAccumulator >= FIXED_DT) {
+        this.physics = stepPhysics(this.physics, this.track, car, this.config, input, FIXED_DT);
+        this.physicsAccumulator -= FIXED_DT;
+      }
 
-      // Guardrail hit audio + camera shake
+      // Subtle kerb rumble trauma
+      if (this.physics.surface === 'kerb' && this.physics.speedKmh > 30 && !this.reducedMotion) {
+        this.trauma = Math.min(1, this.trauma + dt * 0.45);
+      }
+
+      // Guardrail hit audio + trauma^2 camera shake
       if (this.physics.guardrailHits > this.lastGuardrailHits) {
         this.lastGuardrailHits = this.physics.guardrailHits;
-        this.audio.playGuardrailHit(this.config.sfxEnabled);
+        this.audio.playGuardrailHit(this.config.sfxEnabled, this.physics.lastGuardrailSide);
         if (!this.reducedMotion) {
+          this.trauma = Math.min(1, this.trauma + 0.62);
           this.shakeTimer = 0.28;
           this.shakeIntensity = 0.42;
         }
       }
 
-      // Turbo Sifir gate feedback starburst + chime
+      // Turbo Sifir gate feedback starburst + ascending semitone combo chime
       if (this.physics.passedGateIds.length > this.lastPassedGateCount) {
         this.lastPassedGateCount = this.physics.passedGateIds.length;
         const result = this.physics.lastGateResult;
         if (result) {
-          this.audio.playGateResult(result.correct, this.config.sfxEnabled);
+          if (result.correct) {
+            this.gateStreak += 1;
+            if (!this.reducedMotion) this.trauma = Math.min(1, this.trauma + 0.32);
+          } else {
+            this.gateStreak = 0;
+          }
+          this.audio.playGateResult(result.correct, this.config.sfxEnabled, this.gateStreak);
           if (this.vfx && this.world) {
             const gm = this.world.gateMarkers.find((m) => m.gate.id === result.gateId);
             if (gm) {
@@ -737,7 +846,9 @@ export class InitialKSceneController {
     // Update vehicle visual poses & effects
     const simVisualDt = this.phase === 'racing' ? dt * this.physics.gateTimeScale : dt;
     this.syncVehicleTransforms(simVisualDt);
+    this.photoModeCtrl.update(dt, false);
     this.updateCamera(dt, false);
+    this.world?.updateShadowTarget(this.tmpPos);
     this.world?.update(simVisualDt, this.camera.position);
 
     if (this.vfx) {
@@ -773,6 +884,7 @@ export class InitialKSceneController {
         isBoosting: this.physics.isBoosting,
         isPursuit: this.config.mode === 'pursuit',
         policeDistanceM: this.physics.policeDistanceM,
+        policeLateralOffset: this.physics.policeLateral - this.physics.lateral,
         sfxEnabled: this.config.sfxEnabled,
         musicEnabled: this.config.musicEnabled,
         timeScale: this.phase === 'racing' ? this.physics.gateTimeScale : 1,
@@ -895,7 +1007,20 @@ export class InitialKSceneController {
       this.lobbyRimLight.visible = isLobby;
     }
 
-    if (isLobby) {
+    if (this.photoModeCtrl.isEnabled() || this.cameraMode === 'orbit') {
+      const { yaw, pitch, distance } = this.photoModeCtrl.orbit;
+      const horiz = Math.cos(pitch) * distance;
+      const vert = Math.sin(pitch) * distance;
+      const ox = Math.sin(yaw) * horiz;
+      const oz = Math.cos(yaw) * horiz;
+      this.tmpCamPos
+        .copy(this.tmpPos)
+        .addScaledVector(this.tmpRight, ox)
+        .addScaledVector(this.tmpFwd, oz)
+        .addScaledVector(this.tmpUp, Math.max(0.65, vert + 0.72));
+      this.tmpLookAt.copy(this.tmpPos).addScaledVector(this.tmpUp, 0.78);
+      targetFov = 46;
+    } else if (isLobby) {
       // Flattering 3/4 front-left hero showcase framing glossy clearcoat car curves & Genting vista!
       const sweep = this.reducedMotion ? 0 : Math.sin(this.lobbyAngle) * 0.22;
       const heroAzimuth = -0.62 + sweep; // negative sin -> car's left flank, positive cos -> car's front nose
@@ -956,6 +1081,16 @@ export class InitialKSceneController {
         .addScaledVector(this.tmpCarFwd, -24)
         .addScaledVector(this.tmpUp, 1.0);
       targetFov = 68;
+    } else if (this.cameraMode === 'bumper') {
+      this.tmpCamPos
+        .copy(this.tmpPos)
+        .addScaledVector(this.tmpCarFwd, 2.15)
+        .addScaledVector(this.tmpUp, 0.62);
+      this.tmpLookAt
+        .copy(this.tmpPos)
+        .addScaledVector(this.tmpCarFwd, 36)
+        .addScaledVector(this.tmpUp, 0.72);
+      targetFov = this.physics.isBoosting ? 82 : 72;
     } else if (this.cameraMode === 'hood') {
       this.tmpCamPos
         .copy(this.tmpPos)
@@ -1008,7 +1143,12 @@ export class InitialKSceneController {
     }
 
     this.tmpCamTarget.copy(this.smoothCamPos);
-    if (this.shakeTimer > 0 && !this.reducedMotion) {
+    if (this.trauma > 0.001 && !this.reducedMotion) {
+      const shakeAmt = this.trauma * this.trauma * 0.45;
+      this.tmpCamTarget.x += (Math.random() - 0.5) * shakeAmt;
+      this.tmpCamTarget.y += (Math.random() - 0.5) * shakeAmt * 0.8;
+      this.trauma = THREE.MathUtils.damp(this.trauma, 0, 4.2, dt);
+    } else if (this.shakeTimer > 0 && !this.reducedMotion) {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       const mag = this.shakeIntensity * (this.shakeTimer / 0.28);
       this.tmpCamTarget.x += (Math.random() - 0.5) * mag;
@@ -1178,6 +1318,10 @@ export class InitialKSceneController {
       },
       setCameraMode: (mode) => this.setCameraMode(mode),
       setScene: (scene) => this.updateConfig({ scene }),
+      setQuality: (quality) => this.setQuality(quality),
+      launchLite: () => this.launchLite(),
+      togglePhotoMode: (enabled) => this.togglePhotoMode(enabled),
+      capturePhoto: () => this.capturePhoto(false),
       forceFinish: (outcome = 'finished') => {
         this.physics = {
           ...this.physics,
@@ -1218,9 +1362,11 @@ export class InitialKSceneController {
     const prev = this.config;
     this.config = { ...this.config, ...partial };
 
-    const newQuality = resolveQuality(this.config.graphics);
-    const qualityChanged = newQuality !== this.activeQuality;
-    this.activeQuality = newQuality;
+    const newTier = resolveQualityTier(this.config.graphics, this.isSoftwareRenderer);
+    const qualityChanged = newTier !== this.qualityTier;
+    this.qualityTier = newTier;
+    this.qualityProfile = getQualityProfile(newTier, this.isSoftwareRenderer);
+    this.activeQuality = toLegacyQuality(newTier);
 
     const trackChanged =
       prev.trackLength !== this.config.trackLength ||
@@ -1246,7 +1392,7 @@ export class InitialKSceneController {
       this.applyEnvironmentAndBloom(this.config.scene);
     }
 
-    if (carChanged) {
+    if (carChanged || qualityChanged) {
       this.rebuildPlayerCar();
     } else if (plateChanged && this.playerRig && this.textures) {
       updateCarPlate(this.playerRig, this.config.plateText, this.textures);
@@ -1259,7 +1405,11 @@ export class InitialKSceneController {
     if (qualityChanged && this.renderer) {
       const width = Math.max(240, this.container.clientWidth || 800);
       const height = Math.max(200, this.container.clientHeight || 480);
-      this.renderer.setPixelRatio(this.isSoftwareRenderer ? 1 : getPixelRatioCap(this.activeQuality));
+      const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+      this.renderer.shadowMap.enabled = this.qualityProfile.shadowsEnabled;
+      this.renderer.setPixelRatio(
+        this.isSoftwareRenderer ? 1 : Math.min(dpr, this.qualityProfile.pixelRatioCap)
+      );
       this.rebuildComposer(width, height);
       this.applyEnvironmentAndBloom(this.config.scene);
       this.onResize();
@@ -1275,7 +1425,12 @@ export class InitialKSceneController {
     this.physics = createInitialPhysicsState(this.track);
     this.lastPassedGateCount = 0;
     this.lastGuardrailHits = 0;
+    this.gateStreak = 0;
+    this.physicsAccumulator = 0;
+    this.trauma = 0;
     this.shakeTimer = 0;
+    this.photoModeCtrl.setEnabled(false);
+    this.prePhotoPhase = null;
     this.keyState.clear();
     this.keyboardInput = { ...EMPTY_INPUT };
     this.virtualInput = { ...EMPTY_INPUT };
@@ -1301,6 +1456,7 @@ export class InitialKSceneController {
   resume(): void {
     if (this.phase === 'paused') {
       this.timer?.reset();
+      this.physicsAccumulator = 0;
       this.setPhase(this.countdownTimer > 0 ? 'countdown' : 'racing');
     }
   }
@@ -1324,13 +1480,56 @@ export class InitialKSceneController {
   cycleCamera(): CameraMode {
     const idx = CAMERA_CYCLE.indexOf(this.cameraMode);
     this.cameraMode = CAMERA_CYCLE[(idx + 1) % CAMERA_CYCLE.length];
+    this.photoModeCtrl.setEnabled(this.cameraMode === 'orbit');
     this.emitSnapshot(true);
     return this.cameraMode;
   }
 
   setCameraMode(mode: CameraMode): void {
     this.cameraMode = mode;
+    this.photoModeCtrl.setEnabled(mode === 'orbit' || this.photoModeCtrl.isEnabled());
     this.emitSnapshot(true);
+  }
+
+  setQuality(quality: GraphicsQuality): void {
+    this.updateConfig({ graphics: quality });
+  }
+
+  launchLite(): void {
+    this.updateConfig({ graphics: 'lite' });
+  }
+
+  togglePhotoMode(enabled?: boolean): void {
+    const next = typeof enabled === 'boolean' ? enabled : !this.photoModeCtrl.isEnabled();
+    this.photoModeCtrl.setEnabled(next);
+    if (next) {
+      this.photoModeCtrl.resetOrbit();
+      if (this.phase === 'racing') {
+        this.prePhotoPhase = 'racing';
+        this.setPhase('paused');
+        return;
+      }
+    } else if (this.prePhotoPhase === 'racing' && this.phase === 'paused') {
+      this.prePhotoPhase = null;
+      this.timer?.reset();
+      this.physicsAccumulator = 0;
+      this.setPhase('racing');
+      return;
+    }
+    this.emitSnapshot(true);
+  }
+
+  capturePhoto(download = true): string | null {
+    if (!this.renderer || !this.scene || !this.camera) return null;
+    if (download) {
+      return this.photoModeCtrl.downloadPng(
+        this.renderer,
+        this.scene,
+        this.camera,
+        `initial-k-${this.config.carId}-${this.config.scene}.png`
+      );
+    }
+    return this.photoModeCtrl.captureDataUrl(this.renderer, this.scene, this.camera);
   }
 
   resetCar(): void {
@@ -1368,6 +1567,14 @@ export class InitialKSceneController {
       sfxEnabled: this.config.sfxEnabled,
       controlScheme: this.config.controls,
       graphicsQuality: this.config.graphics,
+      qualityTier: this.qualityTier,
+      liteMode: this.qualityTier === 'lite',
+      photoMode: this.photoModeCtrl.isEnabled(),
+      gamepadConnected: this.gamepadConnected,
+      gamepadName: this.gamepadName,
+      assetLoadState: this.assetLoadState,
+      assetLoadProgress: this.assetLoadProgress,
+      usingHeroGlb: this.usingHeroGlb,
       webglError: this.webglError,
     };
   }
@@ -1384,6 +1591,8 @@ export class InitialKSceneController {
     this.mediaMotionQuery?.removeEventListener?.('change', this.onMotionPrefChange);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.gamepad.dispose();
+    this.photoModeCtrl.detach();
 
     if (window.__INITIAL_K__) {
       delete window.__INITIAL_K__;

@@ -147,8 +147,13 @@ async function waitFrames(page, count = 5) {
   await page.evaluate(
     (n) =>
       new Promise((resolve) => {
+        let last = performance.now();
         let i = 0;
-        const step = () => {
+        const step = (now) => {
+          const rawDt = (now - last) / 1000;
+          const dt = Math.min(rawDt, 0.05);
+          last = now;
+          void dt;
           i += 1;
           if (i >= n) resolve();
           else requestAnimationFrame(step);

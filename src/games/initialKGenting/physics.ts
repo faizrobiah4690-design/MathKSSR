@@ -7,6 +7,7 @@ import type {
   MathGate,
   MathGateLane,
   PhysicsState,
+  SurfaceType,
   TrackData,
 } from './types';
 
@@ -108,6 +109,8 @@ export function createInitialPhysicsState(track: TrackData): PhysicsState {
     bodyRoll: 0,
     bodyPitch: 0,
     hitSparkTimer: 0,
+    surface: 'asphalt',
+    hitstopTimer: 0,
   };
 }
 
@@ -127,7 +130,11 @@ export function stepPhysics(
   const brake = clamp(input.brake, 0, 1);
   const steer = clamp(input.steer, -1, 1);
   const isRain = config.scene === 'rain';
-  const gripMultiplier = isRain ? 0.88 : 1.0;
+  const curSample = sampleTrackAtDistance(track, state.s);
+  const kerbThreshold = Math.max(2, curSample.roadHalfWidth - 1.35);
+  const surface: SurfaceType =
+    Math.abs(state.lateral) > kerbThreshold ? 'kerb' : isRain ? 'wet' : 'asphalt';
+  const gripMultiplier = surface === 'wet' ? 0.86 : surface === 'kerb' ? 0.91 : 1.0;
 
   let {
     s,
@@ -161,7 +168,9 @@ export function stepPhysics(
     bodyRoll,
     bodyPitch,
     hitSparkTimer,
+    hitstopTimer: prevHitstopTimer,
   } = state;
+  let hitstopTimer = Math.max(0, (prevHitstopTimer ?? 0) - dt);
   let gateTimeScale = state.gateTimeScale ?? 1;
 
   // Brief Speedbreaker-style slow-motion while approaching an unpassed Turbo Sifir gate
@@ -310,6 +319,7 @@ export function stepPhysics(
     guardrailHits += 1;
     lastGuardrailSide = side;
     hitSparkTimer = 0.35;
+    hitstopTimer = Math.max(hitstopTimer, 0.045);
 
     if (config.mode === 'ranked' && elapsedMs - lastPenaltyAtMs >= GUARDRAIL_PENALTY_COOLDOWN_MS) {
       penaltyMs += 1000;
@@ -344,6 +354,7 @@ export function stepPhysics(
           nitro = Math.min(100, nitro + 60);
           autoBoostTimer = 1.6;
           totalDriftScore += 500;
+          hitstopTimer = Math.max(hitstopTimer, 0.045);
           lastGateResult = {
             gateId: gate.id,
             correct: true,
@@ -481,6 +492,8 @@ export function stepPhysics(
     bodyRoll,
     bodyPitch,
     hitSparkTimer,
+    surface,
+    hitstopTimer,
   };
 }
 

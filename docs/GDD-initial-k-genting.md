@@ -41,9 +41,12 @@ Downhill Malaysian touge drift racer set along Genting Highlands and Karak Highw
 - `sprint` — **3.2 km** (`3200 m`) quick downhill run.
 - `full` — **8.0 km** (`8000 m`) complete Genting-to-Karak descent with pagodas, cable pylons, warning boards, and hairpins.
 
-## 3. Controls & Cameras
-- **Keyboard:** `W`/`↑` throttle, `S`/`↓` brake/reverse, `A`/`D` or `←`/`→` steer, `Space` drift/handbrake, `Shift` nitro boost, `B` look-back, `C` cycle camera (`chase-close`, `chase-far`, `hood`), `P`/`Esc` pause.
-- **Handheld (Touch / On-Screen):** Left/Right steer controls, dedicated Throttle, Brake, Drift, Boost, and Look-Back buttons sized for mobile viewports (`>=44px` tap targets).
+## 3. Controls, Triple-Input Parity & 5-Camera Studio Rig
+- **Keyboard:** `W`/`↑` throttle, `S`/`↓` brake/reverse, `A`/`D` or `←`/`→` steer, `Space` drift/handbrake, `Shift` nitro boost, `B` look-back, `C` cycle camera (`chase-close`, `chase-far`, `hood`, `bumper`, `orbit`), `P`/`Esc` pause. Modifier shortcuts (`ctrl`/`meta`/`alt`) are always guarded.
+- **Handheld (Touch / On-Screen):** Smooth steering slider plus dedicated Gas, Brake, Drift, Boost, and Look-Back pads sized for mobile viewports (`>=48px` tap targets, `390×844` zero overflow).
+- **Gamepad API:** Standard `navigator.getGamepads()` polling with `0.14` deadzone (Left stick / D-pad steer, RT/A gas, LT/B brake, X/LB drift, Y/RB boost, Start pause).
+- **Studio Photo Mode:** Interactive 360° orbit camera with weather/livery preview and client-side PNG snapshot export.
+- **Hybrid 3D Assets & Lite Mode:** Blender 5.3 hero `.glb` (`public/assets/initial-k/kira-v-gt.glb`, `0.126 MB`, `7,132 tris`, semantic nodes `body`, `wheel_FL..RR`, `brakeLight`, `headLight`, `glass`, `spoiler`, `licensePlate`) loaded progressively in `Balanced`/`High` tiers with dynamic car-tracking `PCFShadowMap` shadows and `onBeforeCompile` wet-puddle road shader (`customProgramCacheKey`). Student phones and explicit **Lite Start** run instant `0 MB` procedural cars (`carMesh.ts`), `dpr <= 1`, zero bloom, and zero shadows.
 
 ## 4. RAM / GPU Zero-Leak Disposal Contract
 1. **Timing:** Use `THREE.Timer` (not deprecated `THREE.Clock`); reset delta on pause/visibility resume and clamp `dt`.

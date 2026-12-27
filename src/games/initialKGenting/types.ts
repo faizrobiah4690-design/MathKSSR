@@ -5,9 +5,11 @@ export type { ArcadeDifficulty, BilingualText, Lang };
 export type SceneWeather = 'day' | 'sunset' | 'night' | 'rain';
 export type GameMode = 'ranked' | 'free' | 'pursuit' | 'turbo-sifir';
 export type TrackLengthId = 'sprint' | 'full';
-export type GraphicsQuality = 'auto' | 'low' | 'medium' | 'high';
+export type GraphicsQuality = 'auto' | 'lite' | 'low' | 'medium' | 'high';
 export type ControlScheme = 'keyboard' | 'handheld';
-export type CameraMode = 'chase-close' | 'chase-far' | 'hood';
+export type CameraMode = 'chase-close' | 'chase-far' | 'hood' | 'bumper' | 'orbit';
+export type SurfaceType = 'asphalt' | 'kerb' | 'wet';
+export type AssetLoadState = 'idle' | 'loading' | 'ready' | 'fallback';
 
 export type CarId = 'kira-v-gt' | 'satria-neo' | 'saga-knight' | 'kira-x-hyper';
 export type PaintId =
@@ -220,6 +222,8 @@ export interface PhysicsState {
   bodyRoll: number;
   bodyPitch: number;
   hitSparkTimer: number;
+  surface: SurfaceType;
+  hitstopTimer: number;
 }
 
 export type GamePhase =
@@ -250,6 +254,14 @@ export interface HudSnapshot {
   sfxEnabled: boolean;
   controlScheme: ControlScheme;
   graphicsQuality: GraphicsQuality;
+  qualityTier: 'lite' | 'balanced' | 'high';
+  liteMode: boolean;
+  photoMode: boolean;
+  gamepadConnected: boolean;
+  gamepadName: string | null;
+  assetLoadState: AssetLoadState;
+  assetLoadProgress: number;
+  usingHeroGlb: boolean;
   webglError?: string | null;
 }
 
@@ -361,6 +373,10 @@ export interface InitialKDebugHandle {
   setProgress?: (progress: number) => void;
   setCameraMode?: (mode: CameraMode) => void;
   setScene?: (scene: SceneWeather) => void;
+  setQuality?: (quality: GraphicsQuality) => void;
+  launchLite?: () => void;
+  togglePhotoMode?: (enabled?: boolean) => void;
+  capturePhoto?: () => string | null;
   forceFinish?: (outcome?: 'finished' | 'busted') => void;
   skipCountdown?: () => void;
 }

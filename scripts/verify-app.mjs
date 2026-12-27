@@ -774,8 +774,12 @@ async function main() {
     await navigateAndWait(page, '#/mastery');
     await scrollAndCheckMediaAndOverflow(page, '#/mastery', 'desktop-dark-en');
     const storedRaw = await page.evaluate(() => {
-      const keys = Object.keys(localStorage);
-      return keys.map((k) => ({ k, v: localStorage.getItem(k) }));
+      try {
+        const keys = Object.keys(localStorage);
+        return keys.map((k) => ({ k, v: localStorage.getItem(k) }));
+      } catch {
+        return [];
+      }
     });
     assert(storedRaw.length > 0, 'Expected localStorage progress keys to be populated');
     const masteryText = await page.evaluate(() => document.body.innerText);
