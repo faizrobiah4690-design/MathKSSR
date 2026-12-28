@@ -1,4 +1,5 @@
 import type { ArcadeDifficulty, BilingualText } from '../types/math';
+import { shuffleValueOptions } from '../utils/answerShuffle';
 
 export interface CongkakBoardState {
   p1Holes: number[];
@@ -733,13 +734,12 @@ export function generateBonusSumQuestion(seed: number): BonusSumQuestion {
     if (candidate > 0) optionSet.add(candidate);
   }
 
-  const options = Array.from(optionSet);
-  for (let i = options.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = options[i]!;
-    options[i] = options[j]!;
-    options[j] = tmp;
-  }
+  const options = shuffleValueOptions(
+    Array.from(optionSet),
+    (v) => v === answer,
+    'congkak-bonus',
+    Math.floor(seed / 37),
+  );
 
   return {
     a,

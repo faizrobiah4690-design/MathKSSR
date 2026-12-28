@@ -8,6 +8,7 @@ import type {
   WorldId,
   YearLevel,
 } from '../types/math';
+import { shuffleMcqOptions } from '../utils/answerShuffle';
 
 export interface DiagnosticItem {
   id: string;
@@ -820,5 +821,32 @@ export function evaluateDiagnostic(
     outcomes,
     summaryBm,
     summaryEn,
+  };
+}
+
+/**
+ * Present a diagnostic item with options shuffled for this session.
+ * optionErrorTypes move together with their option so feedback/error
+ * classification stays correct after shuffling.
+ */
+export function shuffleDiagnosticItem(
+  item: DiagnosticItem,
+  seed: string,
+  targetCorrectPosition?: number | null,
+): DiagnosticItem {
+  const paired = item.options.map((option, index) => ({
+    option,
+    errorType: item.optionErrorTypes[index] ?? null,
+  }));
+  const shuffled = shuffleMcqOptions(
+    { id: item.id, options: paired, correctIndex: item.correctIndex },
+    seed,
+    targetCorrectPosition,
+  );
+  return {
+    ...item,
+    options: shuffled.options.map((entry) => entry.option),
+    optionErrorTypes: shuffled.options.map((entry) => entry.errorType),
+    correctIndex: shuffled.correctIndex,
   };
 }

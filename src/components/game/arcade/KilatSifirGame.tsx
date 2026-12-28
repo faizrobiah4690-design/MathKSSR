@@ -19,6 +19,7 @@ import {
 } from '../../../data/logicGamesEngine';
 import type { ArcadeStageFxHandle } from '../../../games/shared/arcadeCanvasEngine';
 import { pickText } from '../../../i18n/ui';
+import { balancedCorrectPositions, shuffleMcqOptions } from '../../../utils/answerShuffle';
 import type {
   ArcadeDifficulty,
   AvatarId,
@@ -298,7 +299,12 @@ export function KilatSifirGame({
       const idx = Math.min(qIndex, bossProfile.questions.length - 1);
       return bossProfile.questions[idx]!;
     }
-    return generateKilatQuestion(difficulty, seed, qIndex);
+    const generated = generateKilatQuestion(difficulty, seed, qIndex);
+    const positions = balancedCorrectPositions(
+      Array(64).fill(generated.options.length),
+      `kilat-blitz:${difficulty}:${seed}`,
+    );
+    return shuffleMcqOptions(generated, `kilat-blitz:${difficulty}:${seed}`, positions[qIndex % positions.length]);
   }, [mode, qIndex, bossProfile.questions, difficulty, seed]);
 
   const finishGame = useCallback(

@@ -1,4 +1,5 @@
 import type { BilingualText, QuestQuestion, QuestVisualSpec, WorldId } from '../types/math';
+import { balanceMcqQuestions } from '../utils/answerShuffle';
 
 function createRng(seed: number): () => number {
   let s = (seed >>> 0) || 1337;
@@ -1179,7 +1180,9 @@ export function generateStageQuestions(stageId: string, seed = 101): QuestQuesti
   const rng = createRng(seed);
   const count = stageId.endsWith('-s4') ? 6 : 5;
   const gen = GENERATORS[stageId] ?? genW0S1;
-  return Array.from({ length: count }, (_, idx) => gen(rng, idx));
+  const generated = Array.from({ length: count }, (_, idx) => gen(rng, idx));
+  // Balance correct-answer letters across the stage so no A/B/C/D rhythm can be guessed.
+  return balanceMcqQuestions(generated, `quest:${stageId}:${seed}`);
 }
 
 export const PLACEMENT_QUESTIONS: QuestQuestion[] = [

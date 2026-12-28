@@ -1,4 +1,5 @@
 import type { ArcadeDifficulty, BilingualText } from '../types/math';
+import { balanceMcqQuestions } from '../utils/answerShuffle';
 
 export interface SudokuPuzzle {
   size: 4 | 6;
@@ -1097,10 +1098,11 @@ export function generateKilatBossWave(
   const chargeSeconds =
     difficulty === 'easy' ? 18 : difficulty === 'medium' ? 14 : 11;
   const totalQuestions = bossHp + 4;
-  const questions: KilatQuestion[] = [];
+  const generated: KilatQuestion[] = [];
   for (let i = 0; i < totalQuestions; i += 1) {
-    questions.push(generateKilatQuestion(difficulty, seed ^ 0x4b494c54, i + 10));
+    generated.push(generateKilatQuestion(difficulty, seed ^ 0x4b494c54, i + 10));
   }
+  const questions = balanceMcqQuestions(generated, `kilat-boss:${difficulty}:${seed}`);
 
   if (difficulty === 'easy') {
     return {
@@ -1671,12 +1673,63 @@ const OX_BOSS_TRAPS: Record<ArcadeDifficulty, Omit<ArenaOxQuestion, 'id'>[]> = {
   ],
 };
 
+const OX_BOSS_TRUE: Record<ArcadeDifficulty, Omit<ArenaOxQuestion, 'id'>[]> = {
+  easy: [
+    {
+      statement: { bm: 'SOALAN BOS: 12 − 5 bersamaan dengan 7.', en: 'BOSS: 12 − 5 equals 7.' },
+      mathExpr: '12 − 5 = 7',
+      isTrue: true,
+      topic: { bm: 'Tolak Asas', en: 'Subtraction' },
+      explanation: { bm: 'Betul! 7 + 5 = 12, jadi 12 − 5 = 7.', en: 'True! 7 + 5 = 12, so 12 − 5 = 7.' },
+    },
+    {
+      statement: { bm: 'SOALAN BOS: Nilai digit 4 dalam 45 ialah 40.', en: 'BOSS: The value of digit 4 in 45 is 40.' },
+      isTrue: true,
+      topic: { bm: 'Nilai Tempat', en: 'Place Value' },
+      explanation: { bm: 'Betul! Digit 4 di tempat puluh bernilai 40.', en: 'True! Digit 4 in the tens place is worth 40.' },
+    },
+  ],
+  medium: [
+    {
+      statement: { bm: 'SOALAN BOS: 1/2 lebih besar daripada 1/3.', en: 'BOSS: 1/2 is greater than 1/3.' },
+      mathExpr: '1/2 > 1/3',
+      isTrue: true,
+      topic: { bm: 'Pecahan', en: 'Fractions' },
+      explanation: { bm: 'Betul! Potongan separuh lebih besar daripada potongan satu pertiga.', en: 'True! A half slice is bigger than a third slice.' },
+    },
+    {
+      statement: { bm: 'SOALAN BOS: 1/4 + 1/4 bersamaan dengan 2/4.', en: 'BOSS: 1/4 + 1/4 equals 2/4.' },
+      mathExpr: '1/4 + 1/4 = 2/4',
+      isTrue: true,
+      topic: { bm: 'Pecahan', en: 'Fractions' },
+      explanation: { bm: 'Betul! Penyebut sama, tambah pengangka sahaja: 2/4.', en: 'True! Same denominator, add numerators only: 2/4.' },
+    },
+  ],
+  hard: [
+    {
+      statement: { bm: 'SOALAN BOS: 2 + 3 × 4 bersamaan dengan 14.', en: 'BOSS: 2 + 3 × 4 equals 14.' },
+      mathExpr: '2 + 3 × 4 = 14',
+      isTrue: true,
+      topic: { bm: 'KUDABATAK', en: 'BODMAS' },
+      explanation: { bm: 'Betul! Darab dahulu (3 × 4 = 12), kemudian tambah 2 = 14.', en: 'True! Multiply first (3 × 4 = 12), then add 2 = 14.' },
+    },
+    {
+      statement: { bm: 'SOALAN BOS: 0.5 bersamaan dengan 50%.', en: 'BOSS: 0.5 equals 50%.' },
+      mathExpr: '0.5 = 50%',
+      isTrue: true,
+      topic: { bm: 'Peratus & Perpuluhan', en: 'Percent & Decimals' },
+      explanation: { bm: 'Betul! 0.5 = 0.50 = 50%.', en: 'True! 0.5 = 0.50 = 50%.' },
+    },
+  ],
+};
+
 export function generateArenaOxBossQuestion(
   difficulty: ArcadeDifficulty,
   seed: number
 ): ArenaOxQuestion {
   const rng = createRng((seed ^ 0x424f5353) >>> 0);
-  const traps = OX_BOSS_TRAPS[difficulty];
+  // Boss must not always be False, otherwise learners guess X every time.
+  const traps = [...OX_BOSS_TRAPS[difficulty], ...OX_BOSS_TRUE[difficulty]];
   const chosen = traps[Math.floor(rng() * traps.length)] ?? traps[0]!;
   return {
     ...chosen,

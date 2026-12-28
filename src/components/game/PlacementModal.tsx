@@ -9,10 +9,12 @@ import {
   getNextDiagnosticItem,
   MAX_DIAGNOSTIC_ADAPTIVE_ITEMS,
   MAX_DIAGNOSTIC_ITEMS,
+  shuffleDiagnosticItem,
 } from '../../data/diagnosticEngine';
 import { getWorldById } from '../../data/questWorlds';
 import { getSkillById } from '../../data/skillGraph';
 import { pickText } from '../../i18n/ui';
+import { balancedCorrectPositions, createSessionSeed } from '../../utils/answerShuffle';
 import type { DiagnosticResult, WorldId, YearLevel } from '../../types/math';
 import { MathExpr } from '../MathExpr';
 import { SpeakButton } from '../SpeakButton';
@@ -51,6 +53,18 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
   const [pendingNextItem, setPendingNextItem] = useState<DiagnosticItem | null>(null);
   const [pendingHistory, setPendingHistory] = useState<DiagnosticAnswerEntry[] | null>(null);
   const questionStartRef = useRef<number>(Date.now());
+  // Per-session answer shuffle: correct letters balanced, no guessable rhythm.
+  const sessionSeedRef = useRef<string>(createSessionSeed('diagnostic'));
+  const positionsRef = useRef<Array<number | null>>(
+    balancedCorrectPositions(Array(MAX_DIAGNOSTIC_ADAPTIVE_ITEMS).fill(4), sessionSeedRef.current),
+  );
+  const presentItem = useCallback(
+    (item: DiagnosticItem | null, index: number): DiagnosticItem | null =>
+      item
+        ? shuffleDiagnosticItem(item, sessionSeedRef.current, positionsRef.current[index] ?? null)
+        : null,
+    [],
+  );
   const feedbackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,6 +81,11 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
 
   const handleBegin = useCallback(() => {
     if (targetYear === null) return;
+    sessionSeedRef.current = createSessionSeed('diagnostic');
+    positionsRef.current = balancedCorrectPositions(
+      Array(MAX_DIAGNOSTIC_ADAPTIVE_ITEMS).fill(4),
+      sessionSeedRef.current,
+    );
     setSelectedYear(targetYear);
     const first = getNextDiagnosticItem(targetYear, []);
     setHistory([]);
@@ -77,10 +96,10 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
     if (!first) {
       return;
     }
-    setCurrentItem(first);
+    setCurrentItem(presentItem(first, 0));
     questionStartRef.current = Date.now();
     setStep('active');
-  }, [targetYear, setSelectedYear]);
+  }, [targetYear, setSelectedYear, presentItem]);
 
   const handleAnswer = useCallback(
     (optIdx: number) => {
@@ -105,14 +124,14 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
         Boolean(nextItem && nextItem.skillId === currentItem.prerequisiteSkillId);
 
       setPendingHistory(nextHistory);
-      setPendingNextItem(nextItem);
+      setPendingNextItem(presentItem(nextItem, nextHistory.length));
       setItemFeedback({
         selectedIndex: optIdx,
         isCorrect: isRight,
         hasPrereqNext,
       });
     },
-    [currentItem, history, itemFeedback, targetYear]
+    [currentItem, history, itemFeedback, targetYear, presentItem]
   );
 
   const handleContinueAfterFeedback = useCallback(() => {

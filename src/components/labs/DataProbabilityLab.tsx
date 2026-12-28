@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { shuffleLabOptions } from '../../utils/answerShuffle';
 import { CheckCircle2, HelpCircle, Sparkles, Trophy, XCircle } from 'lucide-react';
 import type { Lang } from '../../types/math';
 import { MathExpr } from '../MathExpr';
@@ -100,12 +101,12 @@ function buildDataChallenge(seed: number): DataChallenge {
       promptEn: 'Given the data set: 4, 6, 8, 10, 12. What are the MEAN and MEDIAN?',
       hintBm: 'Min = (4 + 6 + 8 + 10 + 12) ÷ 5 = 40 ÷ 5. Median ialah nombor di tengah susunan menaik.',
       hintEn: 'Mean = (4 + 6 + 8 + 10 + 12) ÷ 5 = 40 ÷ 5. Median is the middle number in ascending order.',
-      options: [
+      options: shuffleLabOptions([
         { labelBm: 'Min = 8, Median = 8', labelEn: 'Mean = 8, Median = 8', isCorrect: true },
         { labelBm: 'Min = 10, Median = 8', labelEn: 'Mean = 10, Median = 8', isCorrect: false },
         { labelBm: 'Min = 8, Median = 6', labelEn: 'Mean = 8, Median = 6', isCorrect: false },
         { labelBm: 'Min = 40, Median = 12', labelEn: 'Mean = 40, Median = 12', isCorrect: false },
-      ],
+      ], 'data', seed),
     },
     {
       id: 1,
@@ -114,12 +115,12 @@ function buildDataChallenge(seed: number): DataChallenge {
       promptEn: 'In the data set: 3, 7, 7, 9, 14. What are the MODE and RANGE?',
       hintBm: 'Mod ialah nilai paling kerap (7). Julat = nilai maksimum − nilai minimum (14 − 3).',
       hintEn: 'Mode is the most frequent value (7). Range = maximum − minimum (14 − 3).',
-      options: [
+      options: shuffleLabOptions([
         { labelBm: 'Mod = 7, Julat = 11', labelEn: 'Mode = 7, Range = 11', isCorrect: true },
         { labelBm: 'Mod = 14, Julat = 7', labelEn: 'Mode = 14, Range = 7', isCorrect: false },
         { labelBm: 'Mod = 7, Julat = 14', labelEn: 'Mode = 7, Range = 14', isCorrect: false },
         { labelBm: 'Mod = 8, Julat = 11', labelEn: 'Mode = 8, Range = 11', isCorrect: false },
-      ],
+      ], 'data', seed),
     },
     {
       id: 2,
@@ -128,12 +129,12 @@ function buildDataChallenge(seed: number): DataChallenge {
       promptEn: 'A bag contains 5 red marbles and 5 blue marbles. What is the likelihood of drawing a red marble?',
       hintBm: 'Bilangan merah (5) sama dengan bilangan biru (5), iaitu 5/10 = 1/2.',
       hintEn: 'Number of red (5) equals blue (5), which is 5/10 = 1/2.',
-      options: [
+      options: shuffleLabOptions([
         { labelBm: 'Sama kemungkinan', labelEn: 'Equally likely', isCorrect: true },
         { labelBm: 'Pasti', labelEn: 'Certain', isCorrect: false },
         { labelBm: 'Kecil kemungkinan', labelEn: 'Less likely', isCorrect: false },
         { labelBm: 'Mustahil', labelEn: 'Impossible', isCorrect: false },
-      ],
+      ], 'data', seed),
     },
     {
       id: 3,
@@ -142,12 +143,12 @@ function buildDataChallenge(seed: number): DataChallenge {
       promptEn: 'A bag has only 6 green marbles and zero yellow marbles. What is the likelihood of drawing a yellow marble?',
       hintBm: 'Tiada guli kuning langsung (0 daripada 6).',
       hintEn: 'There are no yellow marbles at all (0 out of 6).',
-      options: [
+      options: shuffleLabOptions([
         { labelBm: 'Mustahil', labelEn: 'Impossible', isCorrect: true },
         { labelBm: 'Kecil kemungkinan', labelEn: 'Less likely', isCorrect: false },
         { labelBm: 'Sama kemungkinan', labelEn: 'Equally likely', isCorrect: false },
         { labelBm: 'Pasti', labelEn: 'Certain', isCorrect: false },
-      ],
+      ], 'data', seed),
     },
   ];
   return list[seed % list.length];

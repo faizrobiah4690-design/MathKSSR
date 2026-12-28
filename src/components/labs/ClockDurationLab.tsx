@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { shuffleValueOptions } from '../../utils/answerShuffle';
 import { CheckCircle2, HelpCircle, Sparkles, Trophy, XCircle } from 'lucide-react';
 import type { Lang } from '../../types/math';
 
@@ -90,12 +91,12 @@ function buildClockChallenge(seed: number): ClockChallenge {
       promptEn: 'A mathematics class starts at 08:30 and ends at 11:15. What is the elapsed duration?',
       hintBm: 'Dari 08:30 ke 11:30 ialah 3 jam, tolak 15 minit menjadi 2 jam 45 minit.',
       hintEn: 'From 08:30 to 11:30 is 3 hours; subtract 15 minutes to get 2 hr 45 min.',
-      options: [
+      options: shuffleValueOptions([
         { labelBm: '2 jam 45 minit', labelEn: '2 hr 45 min', valueMins: 165 },
         { labelBm: '3 jam 15 minit', labelEn: '3 hr 15 min', valueMins: 195 },
         { labelBm: '2 jam 15 minit', labelEn: '2 hr 15 min', valueMins: 135 },
         { labelBm: '3 jam 45 minit', labelEn: '3 hr 45 min', valueMins: 225 },
-      ],
+      ], (o) => o.valueMins === 165, 'clock', seed),
     };
   }
   return {
@@ -106,12 +107,12 @@ function buildClockChallenge(seed: number): ClockChallenge {
     promptEn: 'A bus departs at 10:45 AM and arrives at 1:15 PM. How long is the journey?',
     hintBm: '10:45 → 12:45 ialah 2 jam; 12:45 → 13:15 ialah 30 minit.',
     hintEn: '10:45 → 12:45 is 2 hours; 12:45 → 13:15 is 30 minutes.',
-    options: [
+    options: shuffleValueOptions([
       { labelBm: '2 jam 30 minit', labelEn: '2 hr 30 min', valueMins: 150 },
       { labelBm: '3 jam 30 minit', labelEn: '3 hr 30 min', valueMins: 210 },
       { labelBm: '2 jam 15 minit', labelEn: '2 hr 15 min', valueMins: 135 },
       { labelBm: '1 jam 30 minit', labelEn: '1 hr 30 min', valueMins: 90 },
-    ],
+    ], (o) => o.valueMins === 150, 'clock', seed),
   };
 }
 

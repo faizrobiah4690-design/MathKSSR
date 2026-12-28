@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { shuffleValueOptions } from '../../utils/answerShuffle';
 import { CheckCircle2, Eye, EyeOff, HelpCircle, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
 import { useOptionalApp } from '../../context/AppContext';
 import type { Lang } from '../../types/math';
@@ -90,12 +91,12 @@ function buildRinggitChallenge(seed: number): RinggitChallenge {
       promptEn: 'Aina buys a school bag costing RM 32.40 and pays with a RM50 note. How much is her change?',
       hintBm: 'RM 50.00 − RM 32.40 = RM 17.60.',
       hintEn: 'RM 50.00 − RM 32.40 = RM 17.60.',
-      options: [
+      options: shuffleValueOptions([
         { label: 'RM 17.60', valueCents: 1760 },
         { label: 'RM 18.60', valueCents: 1860 },
         { label: 'RM 17.40', valueCents: 1740 },
         { label: 'RM 22.40', valueCents: 2240 },
-      ],
+      ], (o) => o.valueCents === 1760, 'ringgit', seed),
     };
   }
   // Discount puzzle
@@ -107,12 +108,12 @@ function buildRinggitChallenge(seed: number): RinggitChallenge {
     promptEn: 'The original price of a pair of shoes is RM 80. A 20% discount is given. What is the discounted price?',
     hintBm: '20% daripada RM 80 ialah RM 16. Tolakkan RM 80 − RM 16.',
     hintEn: '20% of RM 80 is RM 16. Subtract RM 80 − RM 16.',
-    options: [
+    options: shuffleValueOptions([
       { label: 'RM 64.00', valueCents: 6400 },
       { label: 'RM 60.00', valueCents: 6000 },
       { label: 'RM 16.00', valueCents: 1600 },
       { label: 'RM 72.00', valueCents: 7200 },
-    ],
+    ], (o) => o.valueCents === 6400, 'ringgit', seed),
   };
 }
 

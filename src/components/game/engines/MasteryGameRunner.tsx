@@ -24,10 +24,12 @@ import {
   type EngineSubmitPayload,
   generateBlueprintQuestion,
   generateRescueMiniLesson,
+  shuffleBlueprintQuestion,
 } from '../../../data/blueprintQuestionGen';
 import { getSkillById } from '../../../data/skillGraph';
 import type { BilingualText, GameLevelId, MasteryStatus } from '../../../types/math';
 import { getSessionNextStep, pickAdaptiveGameLevel } from '../../../utils/adaptiveLearning';
+import { balancedCorrectPositions } from '../../../utils/answerShuffle';
 import { ERROR_TYPE_LABELS, getAccuracyPercent } from '../../../utils/masteryEngine';
 import { MathExpr } from '../../MathExpr';
 import { CikguKiraMascot } from '../CikguKiraMascot';
@@ -175,15 +177,27 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
     return () => window.clearInterval(id);
   }, [speedMode, finished, questionSolved, rescueMode]);
 
+  // Balanced correct-answer letters for the whole session (no guessable rhythm).
+  const answerPositions = useMemo(
+    () => balancedCorrectPositions(Array(totalQuestions).fill(4), `mastery:${gameId}:${seed}`),
+    [gameId, seed, totalQuestions],
+  );
+
   const currentQuestion: BlueprintQuestion | null = useMemo(() => {
     if (!game) return null;
-    return generateBlueprintQuestion(game, questionLevel, seed, qIndex, false);
-  }, [game, questionLevel, seed, qIndex]);
+    const generated = generateBlueprintQuestion(game, questionLevel, seed, qIndex, false);
+    return shuffleBlueprintQuestion(
+      generated,
+      `mastery:${game.gameId}:${seed}`,
+      answerPositions[qIndex] ?? null,
+    );
+  }, [game, questionLevel, seed, qIndex, answerPositions]);
 
   const warmupQuestion: BlueprintQuestion | null = useMemo(() => {
     if (!game || rescueMode !== 'warmup') return null;
     const warmupLevel = Math.max(1, level - 1) as GameLevelId;
-    return generateBlueprintQuestion(game, warmupLevel, seed + 77 + warmupSeedOffset, qIndex, true);
+    const generated = generateBlueprintQuestion(game, warmupLevel, seed + 77 + warmupSeedOffset, qIndex, true);
+    return shuffleBlueprintQuestion(generated, `mastery-warmup:${game.gameId}:${seed + warmupSeedOffset}`);
   }, [game, rescueMode, level, seed, qIndex, warmupSeedOffset]);
 
   const miniLesson = useMemo(() => {

@@ -394,8 +394,8 @@ describe('ChapterPage Anti-Gaming, PlaceValueLab Y6, RinggitLab Change & KilatSi
       const confirmBtn = screen.getByRole('button', { name: /Sahkan Jawapan/i });
       expect(confirmBtn).toBeDisabled();
       const recallQ = ch.quiz[step]!;
-      const letter = String.fromCharCode(65 + recallQ.correctIndex);
-      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${letter}\\b`) }));
+      const correctText = recallQ.options[recallQ.correctIndex]!.bm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^[A-D] ${correctText}\\b`) }));
       fireEvent.click(confirmBtn);
       if (step + 1 < expectedRecallCount) {
         expect(screen.queryByText(/Kefahaman disahkan — Nota Selesai/i)).not.toBeInTheDocument();
@@ -416,10 +416,10 @@ describe('ChapterPage Anti-Gaming, PlaceValueLab Y6, RinggitLab Change & KilatSi
     // 3. Quiz wrong answer gives retry with hint instead of locking immediately
     fireEvent.click(screen.getByRole('tab', { name: /Latihan Topikal/i }));
     const wrongIdx = q0.correctIndex === 0 ? 1 : 0;
-    const wrongLetter = String.fromCharCode(65 + wrongIdx);
+    const wrongText = q0.options[wrongIdx]!.bm;
     const quizSection = screen.getByRole('button', { name: /Semak Jawapan/i }).closest('section')!;
     const wrongOptBtn = Array.from(quizSection.querySelectorAll('button')).find((b) =>
-      b.textContent?.trim().startsWith(wrongLetter)
+      b.textContent?.includes(wrongText)
     )!;
     fireEvent.click(wrongOptBtn);
     fireEvent.click(screen.getByRole('button', { name: /Semak Jawapan/i }));
@@ -456,7 +456,7 @@ describe('ChapterPage Anti-Gaming, PlaceValueLab Y6, RinggitLab Change & KilatSi
       })
     );
 
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${wrongIdx + 1}\\s*${q.options[wrongIdx]}$`) }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`\\s${q.options[wrongIdx]}\\b`) }));
     expect(screen.getByText(/Cuba sekali lagi! Jawapan belum didedahkan/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Soalan Seterusnya/i })).not.toBeInTheDocument();
   });

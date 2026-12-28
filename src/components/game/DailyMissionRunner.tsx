@@ -17,10 +17,12 @@ import {
   type BlueprintQuestion,
   type EngineSubmitPayload,
   generateBlueprintQuestion,
+  shuffleBlueprintQuestion,
 } from '../../data/blueprintQuestionGen';
 import { getSkillById, getSkillsForYear } from '../../data/skillGraph';
 import type { BilingualText, SkillNode } from '../../types/math';
 import { pickAdaptiveGameLevel } from '../../utils/adaptiveLearning';
+import { balancedCorrectPositions, createSessionSeed } from '../../utils/answerShuffle';
 import { getDueReviewSkills, getWeeklyActiveDaysCount } from '../../utils/masteryEngine';
 import { getLocalDateKey } from '../../utils/storage';
 import { MathExpr } from '../MathExpr';
@@ -65,6 +67,11 @@ export const DailyMissionRunner: React.FC = () => {
   } = useApp();
 
   const todayKey = useMemo(() => getLocalDateKey(), []);
+  const sessionSeed = useMemo(() => createSessionSeed('daily-mission'), []);
+  const answerPositions = useMemo(
+    () => balancedCorrectPositions([4, 4, 4], sessionSeed),
+    [sessionSeed],
+  );
   const missionSeed = useMemo(() => makeSeedFromDate(todayKey), [todayKey]);
   const weeklyDays = useMemo(
     () => getWeeklyActiveDaysCount(progress.activeDates),
@@ -110,10 +117,18 @@ export const DailyMissionRunner: React.FC = () => {
   const reviewLevel = pickAdaptiveGameLevel(progress.skillMastery[reviewSkill.id]);
   const reviewQuestions: BlueprintQuestion[] = useMemo(
     () => [
-      generateBlueprintQuestion(reviewGame, reviewLevel, missionSeed, 0, false),
-      generateBlueprintQuestion(reviewGame, reviewLevel, missionSeed, 1, false),
+      shuffleBlueprintQuestion(
+        generateBlueprintQuestion(reviewGame, reviewLevel, missionSeed, 0, false),
+        sessionSeed,
+        answerPositions[0],
+      ),
+      shuffleBlueprintQuestion(
+        generateBlueprintQuestion(reviewGame, reviewLevel, missionSeed, 1, false),
+        sessionSeed,
+        answerPositions[1],
+      ),
     ],
-    [reviewGame, reviewLevel, missionSeed]
+    [reviewGame, reviewLevel, missionSeed, sessionSeed, answerPositions]
   );
   const [reviewIdx, setReviewIdx] = useState(0);
   const [reviewPicked, setReviewPicked] = useState<number | null>(null);
@@ -129,8 +144,13 @@ export const DailyMissionRunner: React.FC = () => {
   const targetRecord = progress.skillMastery[targetSkill.id];
   const wordProblemLevel = Math.min(4, pickAdaptiveGameLevel(targetRecord)) as 1 | 2 | 3 | 4;
   const wordProblemQuestion: BlueprintQuestion = useMemo(
-    () => generateBlueprintQuestion(targetGame, wordProblemLevel, missionSeed + 50, 0, false),
-    [targetGame, wordProblemLevel, missionSeed]
+    () =>
+      shuffleBlueprintQuestion(
+        generateBlueprintQuestion(targetGame, wordProblemLevel, missionSeed + 50, 0, false),
+        sessionSeed,
+        answerPositions[2],
+      ),
+    [targetGame, wordProblemLevel, missionSeed, sessionSeed, answerPositions]
   );
   const [wpSolved, setWpSolved] = useState(false);
   const [wpHintLevel, setWpHintLevel] = useState<0 | 1 | 2 | 3>(0);

@@ -219,7 +219,7 @@ function StageArena({ stage }: { stage: QuestStage }) {
     }
   };
 
-  const [runSeed, setRunSeed] = useState(() => savedSession?.seed ?? 101);
+  const [runSeed, setRunSeed] = useState(() => savedSession?.seed ?? Math.floor(Math.random() * 900_000) + 101);
   const [warmupDone, setWarmupDone] = useState(() => Boolean(savedSession && savedSession.qIndex > 0));
   const questions = useMemo(() => generateStageQuestions(stage.id, runSeed), [stage.id, runSeed]);
   const warmupSample = useMemo(() => generateStageQuestions(stage.id, 777)[0], [stage.id]);
@@ -247,7 +247,8 @@ function StageArena({ stage }: { stage: QuestStage }) {
     if (prevStageRef.current !== stage.id) {
       prevStageRef.current = stage.id;
       const nextSaved = progress.activeSessions[`quest:${stage.id}`];
-      setRunSeed(nextSaved?.seed ?? 101);
+      const nextSeed = nextSaved?.seed ?? Math.floor(Math.random() * 900_000) + 101;
+      setRunSeed(nextSeed);
       setWarmupDone(Boolean(nextSaved && nextSaved.qIndex > 0));
       setQIdx(nextSaved ? Math.min(nextSaved.qIndex, Math.max(0, stage.questionCount - 1)) : 0);
       setHintLevel(0);
@@ -257,7 +258,7 @@ function StageArena({ stage }: { stage: QuestStage }) {
       setTotalHintsUsed(nextSaved?.hintsUsed ?? 0);
       setCombo(0);
       setVictoryResult(null);
-      prevSeedRef.current = nextSaved?.seed ?? 101;
+      prevSeedRef.current = nextSeed;
     } else if (prevSeedRef.current !== runSeed) {
       prevSeedRef.current = runSeed;
       setQIdx(0);

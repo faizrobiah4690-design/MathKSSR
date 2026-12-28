@@ -1,4 +1,5 @@
 import type { ArcadeDifficulty, BilingualText } from '../types/math';
+import { balanceMcqQuestions } from '../utils/answerShuffle';
 
 /**
  * Deterministic Mulberry32 PRNG seeded with a 32-bit integer.
@@ -641,7 +642,7 @@ export function generateBayanganRounds(
     });
   });
 
-  return rounds;
+  return balanceMcqQuestions(rounds, `bayangan:${difficulty}:${seed}`);
 }
 
 export interface BayanganVaultRound {

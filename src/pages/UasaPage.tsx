@@ -29,6 +29,7 @@ import {
   type ProceduralUasaPaper,
 } from '../data/uasaGenerator';
 import { pickText } from '../i18n/ui';
+import { balanceMcqQuestions, createSessionSeed } from '../utils/answerShuffle';
 import type { UasaMode, UasaPaper, UasaQuestion, UasaResultRecord, YearLevel } from '../types/math';
 
 const YEARS: YearLevel[] = [1, 2, 3, 4, 5, 6];
@@ -129,10 +130,27 @@ export function UasaPage() {
   const submittedRef = useRef(false);
   const timerArmedRef = useRef(false);
 
-  const paper: UasaPaper = useMemo(
-    () => UASA_PAPERS.find((p) => p.id === selectedPaperId) ?? UASA_PAPERS[0],
-    [selectedPaperId]
+  const paperSeed = useMemo(
+    () => createSessionSeed(`uasa:${selectedPaperId}`),
+    [selectedPaperId],
   );
+  const paper: UasaPaper = useMemo(() => {
+    const base = UASA_PAPERS.find((p) => p.id === selectedPaperId) ?? UASA_PAPERS[0];
+    // Balanced correct-answer letters across the paper for this session;
+    // optionMaths (when present) move together with their option.
+    const paired = base.questions.map((q) => ({
+      ...q,
+      options: q.options.map((option, index) => ({ option, math: q.optionMaths?.[index] })),
+    }));
+    return {
+      ...base,
+      questions: balanceMcqQuestions(paired, paperSeed).map((q) => ({
+        ...q,
+        options: q.options.map((entry) => entry.option),
+        optionMaths: q.options.map((entry) => entry.math),
+      })),
+    };
+  }, [selectedPaperId, paperSeed]);
 
   useEffect(() => {
     if (phase !== 'active' || paused) return;

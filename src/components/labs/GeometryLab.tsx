@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { shuffleLabOptions } from '../../utils/answerShuffle';
 import { CheckCircle2, HelpCircle, Sparkles, Trophy, XCircle } from 'lucide-react';
 import type { Lang } from '../../types/math';
 
@@ -39,12 +40,12 @@ function buildGeoChallenge(seed: number): GeoChallenge {
       promptEn: 'A rectangle has length 9 cm and width 4 cm. What are its perimeter and area?',
       hintBm: 'Perimeter = 2 × (9 + 4) cm. Luas = 9 × 4 cm².',
       hintEn: 'Perimeter = 2 × (9 + 4) cm. Area = 9 × 4 cm².',
-      options: [
+      options: shuffleLabOptions([
         { label: '26 cm, 36 cm²', isCorrect: true },
         { label: '13 cm, 36 cm²', isCorrect: false },
         { label: '36 cm, 26 cm²', isCorrect: false },
         { label: '22 cm, 32 cm²', isCorrect: false },
-      ],
+      ], 'geometry', seed),
     },
     {
       id: 1,
@@ -53,12 +54,12 @@ function buildGeoChallenge(seed: number): GeoChallenge {
       promptEn: 'What is the size of one interior angle of a regular hexagon (6 sides)?',
       hintBm: 'Jumlah sudut pedalaman = (6 − 2) × 180° = 720°. Bahagikan dengan 6.',
       hintEn: 'Sum of interior angles = (6 − 2) × 180° = 720°. Divide by 6.',
-      options: [
+      options: shuffleLabOptions([
         { label: '120°', isCorrect: true },
         { label: '108°', isCorrect: false },
         { label: '135°', isCorrect: false },
         { label: '90°', isCorrect: false },
-      ],
+      ], 'geometry', seed),
     },
     {
       id: 2,
@@ -67,12 +68,12 @@ function buildGeoChallenge(seed: number): GeoChallenge {
       promptEn: 'A cuboid measures 6 cm × 4 cm × 5 cm. What is its volume?',
       hintBm: 'Isi padu kuboid = panjang × lebar × tinggi.',
       hintEn: 'Volume of cuboid = length × width × height.',
-      options: [
+      options: shuffleLabOptions([
         { label: '120 cm³', isCorrect: true },
         { label: '15 cm³', isCorrect: false },
         { label: '148 cm³', isCorrect: false },
         { label: '60 cm³', isCorrect: false },
-      ],
+      ], 'geometry', seed),
     },
     {
       id: 3,
@@ -81,12 +82,12 @@ function buildGeoChallenge(seed: number): GeoChallenge {
       promptEn: 'A circle has radius 7 cm. Calculate its circumference using π = 22/7.',
       hintBm: 'Lilitan = 2 × π × j = 2 × (22/7) × 7.',
       hintEn: 'Circumference = 2 × π × r = 2 × (22/7) × 7.',
-      options: [
+      options: shuffleLabOptions([
         { label: '44 cm', isCorrect: true },
         { label: '22 cm', isCorrect: false },
         { label: '154 cm', isCorrect: false },
         { label: '14 cm', isCorrect: false },
-      ],
+      ], 'geometry', seed),
     },
   ];
   return list[seed % list.length];

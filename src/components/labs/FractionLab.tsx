@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { shuffleLabOptions } from '../../utils/answerShuffle';
 import { CheckCircle2, HelpCircle, Sparkles, Trophy, XCircle } from 'lucide-react';
 import type { Lang } from '../../types/math';
 import { MathExpr } from '../MathExpr';
@@ -168,7 +169,7 @@ function buildFractionChallenge(seed: number, isYear1 = false): FractionChalleng
       requiredMode: 'multiply',
       checkType: 'mc',
       setup: { n1: 1, d1: 2, n2: 1, d2: 4, ma: m.a, mb: m.b, mc: m.c, md: m.d },
-      mcOptions: options,
+      mcOptions: shuffleLabOptions(options, 'fraction', seed),
       promptBm: `Lihat grid luas di bawah: apakah hasil darab termudah bagi ${m.a}/${m.b} × ${m.c}/${m.d}?`,
       promptEn: `Look at the area grid below: what is the simplest product of ${m.a}/${m.b} × ${m.c}/${m.d}?`,
       hintBm: `Kira petak bertindih (${m.a} × ${m.c} = ${prodN}) daripada jumlah ${m.b} × ${m.d} = ${prodD} petak, kemudian permudahkan.`,
@@ -188,12 +189,12 @@ function buildFractionChallenge(seed: number, isYear1 = false): FractionChalleng
       requiredMode: 'explore',
       checkType: 'mc',
       setup: { n1: c.n, d1: c.d, n2: 1, d2: 4, ma: 2, mb: 3, mc: 3, md: 4 },
-      mcOptions: [
+      mcOptions: shuffleLabOptions([
         { label: c.pct, expr: c.pct, isCorrect: true },
         { label: `${c.n * 10}%`, expr: `${c.n * 10}%`, isCorrect: false },
         { label: `${Math.round((c.n / c.d) * 100) + 15}%`, expr: `${Math.round((c.n / c.d) * 100) + 15}%`, isCorrect: false },
         { label: `${c.d * 10}%`, expr: `${c.d * 10}%`, isCorrect: false },
-      ],
+      ], 'fraction', seed),
       promptBm: `Tukarkan pecahan ${c.n}/${c.d} yang dipaparkan kepada peratus.`,
       promptEn: `Convert the displayed fraction ${c.n}/${c.d} into a percentage.`,
       hintBm: `Darabkan ${c.n}/${c.d} × 100% untuk mendapat jawapan.`,
@@ -207,12 +208,12 @@ function buildFractionChallenge(seed: number, isYear1 = false): FractionChalleng
     requiredMode: 'add',
     checkType: 'mc',
     setup: { n1: 1, d1: 2, n2: 1, d2: 4, ma: 2, mb: 3, mc: 3, md: 4 },
-    mcOptions: [
+    mcOptions: shuffleLabOptions([
       { label: '3/4', expr: 'frac(3,4)', isCorrect: true },
       { label: '2/6', expr: 'frac(2,6)', isCorrect: false },
       { label: '1/6', expr: 'frac(1,6)', isCorrect: false },
       { label: '2/4', expr: 'frac(2,4)', isCorrect: false },
-    ],
+    ], 'fraction', seed),
     promptBm: 'Samakan penyebut untuk mencari hasil tambah 1/2 + 1/4.',
     promptEn: 'Find a common denominator to calculate 1/2 + 1/4.',
     hintBm: '1/2 adalah setara dengan 2/4. Jadi 2/4 + 1/4 = ?',

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { shuffleLabOptions } from '../../utils/answerShuffle';
 import { CheckCircle2, HelpCircle, Sparkles, Trophy, XCircle } from 'lucide-react';
 import type { Lang } from '../../types/math';
 
@@ -64,12 +65,12 @@ function buildCoordChallenge(seed: number): CoordChallenge {
       promptEn: 'What are the horizontal and vertical distances from Point A (2, 3) to Point B (8, 7)?',
       hintBm: 'Mengufuk = 8 − 2 = 6 unit. Mencancang = 7 − 3 = 4 unit.',
       hintEn: 'Horizontal = 8 − 2 = 6 units. Vertical = 7 − 3 = 4 units.',
-      options: [
+      options: shuffleLabOptions([
         { label: '6, 4', isCorrect: true },
         { label: '4, 6', isCorrect: false },
         { label: '10, 10', isCorrect: false },
         { label: '5, 5', isCorrect: false },
-      ],
+      ], 'coord', seed),
     };
   }
   return {
@@ -80,12 +81,12 @@ function buildCoordChallenge(seed: number): CoordChallenge {
     promptEn: 'The ratio of red marbles to blue marbles is 2 : 5. If there are 12 red marbles, how many blue marbles are there?',
     hintBm: 'Pengganda k = 12 ÷ 2 = 6. Maka guli biru = 5 × 6 = 30.',
     hintEn: 'Multiplier k = 12 ÷ 2 = 6. So blue marbles = 5 × 6 = 30.',
-    options: [
+    options: shuffleLabOptions([
       { label: '30', isCorrect: true },
       { label: '15', isCorrect: false },
       { label: '25', isCorrect: false },
       { label: '60', isCorrect: false },
-    ],
+    ], 'coord', seed),
   };
 }
 

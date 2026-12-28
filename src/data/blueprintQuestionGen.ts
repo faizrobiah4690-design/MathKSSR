@@ -7,6 +7,7 @@ import type {
   Lang,
   SkillId,
 } from '../types/math';
+import { balancedCorrectPositions, shuffleMcqOptions } from '../utils/answerShuffle';
 
 export interface EngineSubmitPayload {
   correct: boolean;
@@ -1571,17 +1572,66 @@ export function generateBlueprintQuestion(
   };
 }
 
+
+/**
+ * Re-place correct answers for one blueprint question within a session:
+ * top-level options to the balanced target position, nested checkpoint
+ * steps balanced across the steps, and E10 operation/calc/unit choices
+ * shuffled (their `correct`/`errorType` flags move with each option).
+ */
+export function shuffleBlueprintQuestion(
+  question: BlueprintQuestion,
+  seed: string,
+  targetCorrectPosition?: number | null,
+): BlueprintQuestion {
+  const shuffledTop = shuffleMcqOptions(question, seed, targetCorrectPosition);
+  const data = { ...(question.data as Record<string, unknown>) };
+
+  const checkpoints = data.checkpoints as E6Data['checkpoints'] | undefined;
+  if (Array.isArray(checkpoints) && checkpoints.length > 0) {
+    const positions = balancedCorrectPositions(
+      checkpoints.map((cp) => cp.options.length),
+      `${seed}:${question.id}:checkpoints`,
+    );
+    data.checkpoints = checkpoints.map((cp, index) =>
+      shuffleMcqOptions(
+        { ...cp, id: `${question.id}-cp-${cp.id}` },
+        `${seed}:checkpoints`,
+        positions[index],
+      ),
+    ).map((cp, index) => ({ ...cp, id: checkpoints[index]!.id }));
+  }
+
+  for (const key of ['operationOptions', 'calcOptions', 'unitOptions'] as const) {
+    const opts = data[key] as { label: BilingualText; correct: boolean; errorType: ErrorType | null }[] | undefined;
+    if (Array.isArray(opts) && opts.length >= 2) {
+      const correctIndex = opts.findIndex((o) => o.correct);
+      if (correctIndex >= 0) {
+        data[key] = shuffleMcqOptions(
+          { id: `${question.id}-${key}`, options: opts, correctIndex },
+          seed,
+        ).options;
+      }
+    }
+  }
+
+  return { ...shuffledTop, data };
+}
+
 export function generateRescueMiniLesson(
   q: BlueprintQuestion,
   _lang?: Lang
 ): RescueMiniLesson {
-  const fillOptions = q.options.slice(0, 3).map((o) => ({
-    label: o.label,
-    correct: o.errorType === null,
-  }));
-  if (!fillOptions.some((o) => o.correct)) {
-    fillOptions[0] = { label: q.answerLabel, correct: true };
-  }
+  const correctOption = q.options.find((o) => o.errorType === null);
+  const distractors = q.options.filter((o) => o.errorType !== null).slice(0, 2);
+  const fillBase = [
+    { label: correctOption?.label ?? q.answerLabel, correct: true },
+    ...distractors.map((o) => ({ label: o.label, correct: false })),
+  ];
+  const fillOptions = shuffleMcqOptions(
+    { id: `${q.id}-rescue-fill`, options: fillBase, correctIndex: 0 },
+    `rescue:${q.id}`,
+  ).options;
 
   return {
     title: {

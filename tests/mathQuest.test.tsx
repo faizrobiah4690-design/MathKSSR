@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoundationCoach } from '../src/components/game/FoundationCoach';
 import { GameVisualBoard } from '../src/components/game/GameVisualBoard';
 import { StageWarmupCard } from '../src/components/game/StageWarmupCard';
@@ -126,6 +126,8 @@ describe('GameVisualBoard & QuestPage Interactive Flow', () => {
 
   it('guides wrong answer with Hint 1 visual coach, interactive number line, and unlocks stage 2', () => {
     window.localStorage.clear();
+    // Pin the fresh per-run seed to 101 so generated questions are known.
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
     render(
       <AppProvider>
         <QuestPage stageId="w0-s1" />
@@ -157,6 +159,7 @@ describe('GameVisualBoard & QuestPage Interactive Flow', () => {
     }
 
     expect(screen.getByText(/Tahap Berjaya Ditawan/i)).toBeInTheDocument();
+    randomSpy.mockRestore();
     const saved = JSON.parse(window.localStorage.getItem('kiracerdas_state_v1') || '{}');
     expect(saved.quest?.stageStars?.['w0-s1']).toBeGreaterThanOrEqual(1);
   });

@@ -18,7 +18,7 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrollPlayer } from '../components/BrollPlayer';
 import { ChapterVisualGuide, TipVisualBadge } from '../components/ChapterVisualGuide';
 import { GameVisualBoard } from '../components/game/GameVisualBoard';
@@ -39,6 +39,7 @@ import { getCachedYearNoteVisuals, loadChapterNoteVisuals } from '../data/noteVi
 import { getSkillForChapterId, getSkillForStrand } from '../data/skillGraph';
 import { getCachedChapterVideos, loadChapterVideos } from '../data/videos';
 import { pickText } from '../i18n/ui';
+import { balanceMcqQuestions, createSessionSeed } from '../utils/answerShuffle';
 import type {
   ChapterData,
   ChapterVideoBundle,
@@ -329,6 +330,21 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
   const [reloadToken, setReloadToken] = useState(0);
   const chapter =
     loadedChapter?.id === chapterId ? loadedChapter : getCachedChapterById(chapterId);
+  // Per-session balanced answer shuffle for the chapter quiz (optionMaths
+  // move together with their option so rendering stays correct).
+  const quizSeed = useMemo(() => createSessionSeed(`chapter:${chapterId}`), [chapterId]);
+  const shuffledQuiz = useMemo(() => {
+    if (!chapter) return [];
+    const paired = chapter.quiz.map((q) => ({
+      ...q,
+      options: q.options.map((option, index) => ({ option, math: q.optionMaths?.[index] })),
+    }));
+    return balanceMcqQuestions(paired, quizSeed).map((q) => ({
+      ...q,
+      options: q.options.map((entry) => entry.option),
+      optionMaths: q.options.map((entry) => entry.math),
+    }));
+  }, [chapter, quizSeed]);
   const [activeTab, setActiveTab] = useState<ChapterTab>('notes');
   const tabBarRef = useRef<HTMLDivElement | null>(null);
 
@@ -566,10 +582,10 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
   const noteCompleted = progress.completedNotes.includes(chapter.id);
   const mediaBundle = STRAND_MEDIA[chapter.strandId];
-  const currentQuestion = chapter.quiz[qIdx];
-  const recallQuestions = chapter.quiz.slice(
+  const currentQuestion = shuffledQuiz[qIdx];
+  const recallQuestions = shuffledQuiz.slice(
     0,
-    Math.min(3, Math.max(2, chapter.quiz.length))
+    Math.min(3, Math.max(2, shuffledQuiz.length))
   );
   const recallQuestion = recallQuestions[recallStep];
   const chapterSkill = getSkillForChapterId(chapter.id) ?? getSkillForStrand(chapter.strandId, chapter.year);
@@ -652,7 +668,7 @@ export function ChapterPage({ chapterId }: { chapterId: string }) {
 
   const handleNextOrFinish = () => {
     if (quizFinished) return;
-    if (qIdx + 1 < chapter.quiz.length) {
+    if (qIdx + 1 < shuffledQuiz.length) {
       setQIdx((i) => i + 1);
       setSelectedOpt(null);
       setWrongTriedOnCurrent([]);

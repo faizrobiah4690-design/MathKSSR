@@ -473,7 +473,7 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
 
     // Answer Q1 only
     const q0 = ch.quiz[0]!;
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${String.fromCharCode(65 + q0.correctIndex)}\\b`) }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^[A-D] ${q0.options[q0.correctIndex]!.bm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`) }));
     fireEvent.click(screen.getByRole('button', { name: /Sahkan Jawapan/i }));
     expect(readProgress().completedNotes).not.toContain('y1-c3');
 
@@ -481,7 +481,7 @@ describe('P2 #9–#13 — Speech, Multi-Child Profiles, PIN, Feedback, BrollPlay
     for (let i = 1; i < totalRecall; i += 1) {
       fireEvent.click(screen.getByRole('button', { name: /Soalan Seterusnya/i }));
       const qi = ch.quiz[i]!;
-      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${String.fromCharCode(65 + qi.correctIndex)}\\b`) }));
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^[A-D] ${qi.options[qi.correctIndex]!.bm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`) }));
       fireEvent.click(screen.getByRole('button', { name: /Sahkan Jawapan/i }));
     }
     expect(readProgress().completedNotes).toContain('y1-c3');

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { shuffleValueOptions } from '../../utils/answerShuffle';
 import { CheckCircle2, HelpCircle, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
 import { useOptionalApp } from '../../context/AppContext';
 import type { Lang } from '../../types/math';
@@ -269,7 +270,7 @@ function generateChallenge(seed: number, maxCols: RangeMode): ChallengeItem {
     .filter((v) => v !== correct && v > 0)
     .sort((a, b) => Math.abs(a - correct) - Math.abs(b - correct))
     .slice(0, 3);
-  const options = [correct, ...distractors].sort((a, b) => a - b);
+  const options = shuffleValueOptions([correct, ...distractors], (v) => v === correct, 'place-value', seed);
 
   return {
     id: seed,

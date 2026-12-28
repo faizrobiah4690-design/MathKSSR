@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { shuffleLabOptions } from '../../utils/answerShuffle';
 import { ArrowDownRight, ArrowUpLeft, CheckCircle2, HelpCircle, Sparkles, Trophy, XCircle } from 'lucide-react';
 import type { Lang } from '../../types/math';
 
@@ -58,12 +59,12 @@ function buildMeasureChallenge(seed: number): MeasureChallenge {
       promptEn: 'Convert 3.5 km to metres (m).',
       hintBm: '1 km = 1 000 m. Gerakkan titik perpuluhan 3 langkah ke kanan: 3.5 × 1 000.',
       hintEn: '1 km = 1,000 m. Shift the decimal point 3 places right: 3.5 × 1,000.',
-      options: [
+      options: shuffleLabOptions([
         { label: '3 500 m', isCorrect: true },
         { label: '350 m', isCorrect: false },
         { label: '35 000 m', isCorrect: false },
         { label: '35 m', isCorrect: false },
-      ],
+      ], 'measurement', seed),
     },
     {
       id: 1,
@@ -72,12 +73,12 @@ function buildMeasureChallenge(seed: number): MeasureChallenge {
       promptEn: 'Convert 1,250 g to kilograms (kg).',
       hintBm: '1 000 g = 1 kg. Bahagikan 1 250 ÷ 1 000 (gerak titik 3 langkah ke kiri).',
       hintEn: '1,000 g = 1 kg. Divide 1,250 ÷ 1,000 (shift decimal 3 places left).',
-      options: [
+      options: shuffleLabOptions([
         { label: '1.25 kg', isCorrect: true },
         { label: '12.5 kg', isCorrect: false },
         { label: '0.125 kg', isCorrect: false },
         { label: '125 kg', isCorrect: false },
-      ],
+      ], 'measurement', seed),
     },
     {
       id: 2,
@@ -86,12 +87,12 @@ function buildMeasureChallenge(seed: number): MeasureChallenge {
       promptEn: 'A jug contains 2 ℓ 400 mℓ of water. State the volume in millilitres (mℓ).',
       hintBm: '2 ℓ = 2 000 mℓ, kemudian tambah 400 mℓ.',
       hintEn: '2 ℓ = 2,000 mℓ, then add 400 mℓ.',
-      options: [
+      options: shuffleLabOptions([
         { label: '2 400 mℓ', isCorrect: true },
         { label: '240 mℓ', isCorrect: false },
         { label: '24 000 mℓ', isCorrect: false },
         { label: '2.4 mℓ', isCorrect: false },
-      ],
+      ], 'measurement', seed),
     },
     {
       id: 3,
@@ -100,12 +101,12 @@ function buildMeasureChallenge(seed: number): MeasureChallenge {
       promptEn: 'A pencil is 14.5 cm long. What is its length in millimetres (mm)?',
       hintBm: '1 cm = 10 mm. Darabkan 14.5 × 10 (gerak titik 1 langkah ke kanan).',
       hintEn: '1 cm = 10 mm. Multiply 14.5 × 10 (shift decimal 1 place right).',
-      options: [
+      options: shuffleLabOptions([
         { label: '145 mm', isCorrect: true },
         { label: '1 450 mm', isCorrect: false },
         { label: '1.45 mm', isCorrect: false },
         { label: '14.5 mm', isCorrect: false },
-      ],
+      ], 'measurement', seed),
     },
   ];
   return puzzles[seed % puzzles.length];

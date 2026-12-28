@@ -30,6 +30,7 @@ import { getTuitionLesson, isValidTuitionSkillId } from '../data/tuitionCatalog'
 import { pickText } from '../i18n/ui';
 import type { SkillId, YearLevel } from '../types/math';
 import { ERROR_TYPE_LABELS } from '../utils/masteryEngine';
+import { balancedCorrectPositions, createSessionSeed, shuffleMcqOptions } from '../utils/answerShuffle';
 import { prefetchRoute } from '../utils/routePrefetch';
 import {
   buildRoadToAPlan,
@@ -341,7 +342,25 @@ function ActiveTuitionClass({ skillId }: { skillId: SkillId }) {
   } = useApp();
   const isBm = lang === 'bm';
   const skill = getSkillById(skillId);
-  const lesson = useMemo(() => getTuitionLesson(skillId), [skillId]);
+  const sessionSeed = useMemo(() => createSessionSeed(`tuition:${skillId}`), [skillId]);
+  const lesson = useMemo(() => {
+    const base = getTuitionLesson(skillId);
+    // Balance correct-answer letters across guided + exam questions as one
+    // sequence so the static bank's B-heavy pattern cannot be guessed.
+    const positions = balancedCorrectPositions(
+      [...base.weDo, ...base.examCheck].map((q) => q.options.length),
+      sessionSeed,
+    );
+    return {
+      ...base,
+      weDo: base.weDo.map((q, index) =>
+        shuffleMcqOptions({ ...q, id: `tuition-wedo-${index}` }, sessionSeed, positions[index]),
+      ).map(({ id: _id, ...q }) => q),
+      examCheck: base.examCheck.map((q, index) =>
+        shuffleMcqOptions(q, sessionSeed, positions[base.weDo.length + index]),
+      ),
+    };
+  }, [skillId, sessionSeed]);
   const plan = useMemo(() => buildRoadToAPlan(progress, selectedYear), [progress, selectedYear]);
   const thisNode = useMemo(
     () => plan.allNodes.find((n) => n.skillId === skillId),
