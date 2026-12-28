@@ -1377,6 +1377,12 @@ export function QuestPage({
         )}
       </section>
 
+      <section aria-label={isBm ? 'Panduan pilih permainan' : 'How to choose a game'} className="grid gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs font-semibold text-[var(--text-secondary)] sm:grid-cols-3">
+        <p><strong className="text-[var(--text-primary)]">{isBm ? 'Kembara: ' : 'Adventure: '}</strong>{isBm ? 'ikut laluan dunia dan tahap untuk bina keyakinan.' : 'follow the world path to build confidence.'}</p>
+        <p><strong className="text-[var(--text-primary)]">{isBm ? 'Penguasaan: ' : 'Mastery: '}</strong>{isBm ? 'pilih kemahiran lemah, guna visual dan petunjuk sampai faham.' : 'choose a weak skill and use visuals and hints until it clicks.'}</p>
+        <p><strong className="text-[var(--text-primary)]">{isBm ? 'Arkade: ' : 'Arcade: '}</strong>{isBm ? 'latihan pantas dan ganjaran minat selepas belajar.' : 'quick practice and fun rewards after learning.'}</p>
+      </section>
+
       {/* Hub Mode Switcher: Quest Worlds vs Mastery Games vs Mini Arcade */}
       <div
         role="tablist"

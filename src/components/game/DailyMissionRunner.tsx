@@ -20,6 +20,7 @@ import {
 } from '../../data/blueprintQuestionGen';
 import { getSkillById, getSkillsForYear } from '../../data/skillGraph';
 import type { BilingualText, SkillNode } from '../../types/math';
+import { pickAdaptiveGameLevel } from '../../utils/adaptiveLearning';
 import { getDueReviewSkills, getWeeklyActiveDaysCount } from '../../utils/masteryEngine';
 import { getLocalDateKey } from '../../utils/storage';
 import { MathExpr } from '../MathExpr';
@@ -106,12 +107,13 @@ export const DailyMissionRunner: React.FC = () => {
   const [missionDone, setMissionDone] = useState<boolean>(alreadyCompletedToday);
 
   // Step 1: 2 quick review items
+  const reviewLevel = pickAdaptiveGameLevel(progress.skillMastery[reviewSkill.id]);
   const reviewQuestions: BlueprintQuestion[] = useMemo(
     () => [
-      generateBlueprintQuestion(reviewGame, 2, missionSeed, 0, false),
-      generateBlueprintQuestion(reviewGame, 2, missionSeed, 1, false),
+      generateBlueprintQuestion(reviewGame, reviewLevel, missionSeed, 0, false),
+      generateBlueprintQuestion(reviewGame, reviewLevel, missionSeed, 1, false),
     ],
-    [reviewGame, missionSeed]
+    [reviewGame, reviewLevel, missionSeed]
   );
   const [reviewIdx, setReviewIdx] = useState(0);
   const [reviewPicked, setReviewPicked] = useState<number | null>(null);
@@ -123,10 +125,12 @@ export const DailyMissionRunner: React.FC = () => {
     null
   );
 
-  // Step 3: 1 transfer word problem (level 4)
+  // Step 3: one word problem at the learner's evidenced level, capped below boss level.
+  const targetRecord = progress.skillMastery[targetSkill.id];
+  const wordProblemLevel = Math.min(4, pickAdaptiveGameLevel(targetRecord)) as 1 | 2 | 3 | 4;
   const wordProblemQuestion: BlueprintQuestion = useMemo(
-    () => generateBlueprintQuestion(targetGame, 4, missionSeed + 50, 0, false),
-    [targetGame, missionSeed]
+    () => generateBlueprintQuestion(targetGame, wordProblemLevel, missionSeed + 50, 0, false),
+    [targetGame, wordProblemLevel, missionSeed]
   );
   const [wpSolved, setWpSolved] = useState(false);
   const [wpHintLevel, setWpHintLevel] = useState<0 | 1 | 2 | 3>(0);

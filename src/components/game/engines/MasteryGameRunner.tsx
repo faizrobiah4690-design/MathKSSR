@@ -27,6 +27,7 @@ import {
 } from '../../../data/blueprintQuestionGen';
 import { getSkillById } from '../../../data/skillGraph';
 import type { BilingualText, GameLevelId, MasteryStatus } from '../../../types/math';
+import { getSessionNextStep, pickAdaptiveGameLevel } from '../../../utils/adaptiveLearning';
 import { ERROR_TYPE_LABELS, getAccuracyPercent } from '../../../utils/masteryEngine';
 import { MathExpr } from '../../MathExpr';
 
@@ -67,12 +68,6 @@ const STATUS_META: Record<MasteryStatus, { dot: string; label: BilingualText }> 
 
 const ENGINE_A_IDS = new Set(['E1', 'E2', 'E3', 'E4', 'E5']);
 
-function pickInitialLevel(status: MasteryStatus, attempts: number): GameLevelId {
-  if (status === 'green') return 4;
-  if (status === 'yellow') return 3;
-  if (attempts > 0) return 2;
-  return 1;
-}
 
 function makeFreshSeed(): number {
   return Math.floor(Math.random() * 900_000) + 1000;
@@ -111,8 +106,9 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
     savedSession ? Math.min(savedSession.qIndex, totalQuestions - 1) : 0
   );
   const [level, setLevel] = useState<GameLevelId>(() =>
-    savedSession?.level ?? pickInitialLevel(skillStatus, skillRec?.attempts ?? 0)
+    savedSession?.level ?? pickAdaptiveGameLevel(skillRec, skillStatus)
   );
+  const [questionLevel, setQuestionLevel] = useState<GameLevelId>(() => savedSession?.level ?? pickAdaptiveGameLevel(skillRec, skillStatus));
   const [correctCount, setCorrectCount] = useState<number>(() => savedSession?.correctCount ?? 0);
   const [hintsUsedTotal, setHintsUsedTotal] = useState<number>(() => savedSession?.hintsUsed ?? 0);
   const [score, setScore] = useState<number>(() => savedSession?.score ?? 0);
@@ -141,6 +137,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
   const [rescueFillPicked, setRescueFillPicked] = useState<number | null>(null);
   const [rescueFillCorrect, setRescueFillCorrect] = useState(false);
   const [warmupSeedOffset, setWarmupSeedOffset] = useState(0);
+  const [warmupFeedback, setWarmupFeedback] = useState<BilingualText | null>(null);
 
   const qStartRef = useRef<number>(Date.now());
   const sessionLoggedRef = useRef<string | null>(null);
@@ -175,8 +172,8 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
 
   const currentQuestion: BlueprintQuestion | null = useMemo(() => {
     if (!game) return null;
-    return generateBlueprintQuestion(game, level, seed, qIndex, false);
-  }, [game, level, seed, qIndex]);
+    return generateBlueprintQuestion(game, questionLevel, seed, qIndex, false);
+  }, [game, questionLevel, seed, qIndex]);
 
   const warmupQuestion: BlueprintQuestion | null = useMemo(() => {
     if (!game || rescueMode !== 'warmup') return null;
@@ -410,7 +407,16 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
   };
 
   const handleWarmupAnswer = (payload: EngineSubmitPayload) => {
-    if (!payload.correct) return;
+    if (!payload.correct) {
+      setWarmupFeedback(
+        payload.wrongExplanation ?? {
+          bm: 'Hampir tepat. Lihat petunjuk langkahnya, kemudian cuba sekali lagi.',
+          en: 'Almost there. Look at the step hint, then try once more.',
+        }
+      );
+      return;
+    }
+    setWarmupFeedback(null);
     setRescueMode('none');
     setWrongFeedback(null);
     setRetryToken((t) => t + 1);
@@ -428,6 +434,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
       }
       return;
     }
+    setQuestionLevel(level);
     setQIndex((prev) => prev + 1);
     setHintLevel(0);
     setHadWrongThisQ(false);
@@ -448,6 +455,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
       clearActiveSession(sessionKey);
     }
     setSeed(makeFreshSeed());
+    setQuestionLevel(level);
     setQIndex(0);
     setCorrectCount(0);
     setHintsUsedTotal(0);
@@ -496,6 +504,13 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
   const prereqSkillId = game.prerequisiteSkills[0];
   const prereqSkill = prereqSkillId ? getSkillById(prereqSkillId) : undefined;
   const accuracyPct = Math.round((correctCount / Math.max(1, totalQuestions)) * 100);
+  const sessionNextStep = getSessionNextStep({
+    correct: correctCount,
+    total: totalQuestions,
+    hintsUsed: hintsUsedTotal,
+    skillTitle: skillNode?.title ?? game.title,
+    prerequisiteTitle: prereqSkill?.title,
+  });
   const currentStatusMeta = STATUS_META[skillStatus];
 
   const renderEngine = (q: BlueprintQuestion, onAns: (p: EngineSubmitPayload) => void, keySuffix: string) => {
@@ -592,6 +607,18 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               ? `Bintang Betulkan: ${progress.correctionStars}`
               : `Correction Stars: ${progress.correctionStars}`}
           </span>
+        </div>
+
+        <div className="rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 text-left">
+          <div className="font-display text-base font-extrabold text-[var(--brand-strong)]">
+            {sessionNextStep.title[lang]}
+          </div>
+          <p className="mt-1 text-sm text-[var(--text-primary)]">{sessionNextStep.reason[lang]}</p>
+          {sessionNextStep.action === 'review-prerequisite' && prereqSkill && (
+            <a href={`#/quest/mastery-games/${prereqSkill.primaryGameId}`} className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-sm font-bold text-[var(--bg-canvas)]">
+              {lang === 'bm' ? 'Ulang Asas Sekarang' : 'Review Basics Now'}
+            </a>
+          )}
         </div>
 
         {!embedded && (
@@ -762,6 +789,13 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               <MathExpr expr={miniLesson.fillPrompt[lang]} />
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {rescueFillPicked !== null && !rescueFillCorrect && (
+                <p role="status" className="rounded-xl bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--text-primary)]">
+                  {lang === 'bm'
+                    ? 'Hampir tepat. Baca langkah di atas sekali lagi, kemudian pilih jawapan yang sepadan.'
+                    : 'Almost there. Read the steps above once more, then choose the matching answer.'}
+                </p>
+              )}
               {miniLesson.fillOptions.map((opt, idx) => (
                 <button
                   key={idx}
@@ -845,6 +879,11 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               <MathExpr expr={warmupQuestion.promptMath} />
             </div>
           )}
+          {warmupFeedback && (
+            <div role="status" className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2.5 text-sm font-bold text-[var(--text-primary)]">
+              <MathExpr expr={warmupFeedback[lang]} />
+            </div>
+          )}
           {renderEngine(warmupQuestion, handleWarmupAnswer, 'warmup')}
         </div>
       )}
@@ -852,6 +891,11 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
       {/* Main Question Card */}
       {rescueMode === 'none' && (
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-sm">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-secondary)]">
+            {lang === 'bm'
+              ? `Cara belajar: lihat visual dahulu, cuba satu langkah, guna petunjuk bila perlu. Laluan: ${game.progressionSummary.bm}.`
+              : `How to learn: look at the visual first, try one step, use a hint when needed. Path: ${game.progressionSummary.en}.`}
+          </div>
           {/* Prompt */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
