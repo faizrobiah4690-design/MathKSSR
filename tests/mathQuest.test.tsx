@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { FoundationCoach } from '../src/components/game/FoundationCoach';
 import { GameVisualBoard } from '../src/components/game/GameVisualBoard';
 import { StageWarmupCard } from '../src/components/game/StageWarmupCard';
 import { VisualHintCoach } from '../src/components/game/VisualHintCoach';
@@ -207,6 +208,70 @@ describe('GameVisualBoard & QuestPage Interactive Flow', () => {
     expect(screen.getByText(/Jumlah Dikira: RM10/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /RM5/i }));
     expect(screen.getByText(/Jumlah Dikira: RM15/i)).toBeInTheDocument();
+  });
+});
+
+describe('Confusing visual guards', () => {
+  it('does not pre-group division or label remainder before learner groups objects', () => {
+    const { container } = render(
+      <AppProvider>
+        <GameVisualBoard spec={{ kind: 'array-groups', rows: 4, cols: 5, mode: 'divide', remainder: 3 }} lang="bm" hintLevel={0} />
+      </AppProvider>
+    );
+    expect(container.textContent).toContain('Objek belum berkumpulan');
+    expect(container.textContent).not.toContain('Baki: 3');
+    expect(container.textContent).not.toContain('5 → 10');
+    fireEvent.click(screen.getByRole('button', { name: /Buat 1 kumpulan \(5\)/i }));
+    expect(container.textContent).toContain('5');
+    expect(container.textContent).not.toContain('Baki: 3');
+  });
+
+  it('keeps clock numerals stable while minute count is shown separately', () => {
+    const { container } = render(
+      <AppProvider>
+        <GameVisualBoard spec={{ kind: 'money-clock', mode: 'clock', hour: 3, minute: 15 }} lang="bm" hintLevel={0} />
+      </AppProvider>
+    );
+    const button = screen.getByRole('button', { name: /Kira Minit \(\+5\)/i });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(container.textContent).toContain('Kiraan minit: 5 → 10 → 15 minit');
+    const svgText = Array.from(container.querySelectorAll('svg text')).map((node) => node.textContent);
+    expect(svgText).toEqual(expect.arrayContaining(['1', '2', '3', '12']));
+    expect(svgText).not.toContain('15');
+  });
+
+  it('teaches foundations with CRA steps and misconception checks for weak learners', () => {
+    const cases = [
+      ['add_sub_20', '8 + 5 = ?', 'Asas Tambah'],
+      ['sub_borrow', '13 - 5 = ?', 'Asas Tolak'],
+      ['mul_concept', '3 × 4 = ?', 'Asas Darab'],
+      ['div_remainder', '23 ÷ 5 = ?', 'Asas Bahagi'],
+      ['money_change', 'RM20 - RM7 = ?', 'Asas Wang'],
+      ['clock_elapsed', undefined, 'Asas Masa'],
+    ] as const;
+    for (const [skillId, promptMath, title] of cases) {
+      const { container } = render(<FoundationCoach lang="bm" skillId={skillId} promptMath={promptMath} />);
+      expect(container.textContent).toContain(title);
+      expect(container.textContent).toContain('1 Sentuh objek');
+      expect(container.textContent).toContain('2 Lihat gambar');
+      expect(container.textContent).toContain('3 Tulis simbol');
+      cleanup();
+    }
+    render(<FoundationCoach lang="bm" skillId="clock_elapsed" />);
+    fireEvent.click(screen.getByRole('button', { name: '3 minit' }));
+    expect(screen.getByRole('status').textContent).toContain('3 × 5 = 15 minit');
+  });
+
+  it('stages division hint coach so hint 1 does not reveal groups and remainder', () => {
+    const spec: QuestVisualSpec = { kind: 'array-groups', rows: 4, cols: 5, mode: 'divide', remainder: 3 };
+    const { container, rerender } = render(
+      <AppProvider><VisualHintCoach spec={spec} lang="bm" hintLevel={1} /></AppProvider>
+    );
+    expect(container.textContent).not.toContain('+3 baki');
+    rerender(<AppProvider><VisualHintCoach spec={spec} lang="bm" hintLevel={2} /></AppProvider>);
+    expect(container.textContent).toContain('+3 baki');
   });
 });
 

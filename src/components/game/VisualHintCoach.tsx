@@ -224,15 +224,24 @@ function ArrayHintVisual({
   cols,
   mode,
   remainder = 0,
+  hintLevel,
   lang,
 }: {
   rows: number;
   cols: number;
   mode: 'multiply' | 'divide';
   remainder?: number;
+  hintLevel: 1 | 2;
   lang: Lang;
 }) {
   if (mode === 'divide') {
+    if (hintLevel < 2) {
+      return (
+        <div className="mt-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold">
+          {lang === 'bm' ? `Buat satu kumpulan ${cols} dahulu, kemudian ulang sehingga objek tidak cukup untuk kumpulan penuh.` : `Make one group of ${cols} first, then repeat until there are not enough objects for a full group.`}
+        </div>
+      );
+    }
     return (
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs font-bold tabular-nums">
         {Array.from({ length: Math.min(6, rows) }).map((_, i) => (
@@ -312,6 +321,7 @@ export function VisualHintCoach({ spec, lang, hintLevel, hideNumberLineHands }: 
         cols={spec.cols}
         mode={spec.mode}
         remainder={spec.remainder}
+        hintLevel={hintLevel}
         lang={lang}
       />
     );

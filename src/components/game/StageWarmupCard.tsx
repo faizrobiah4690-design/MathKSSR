@@ -4,6 +4,7 @@ import { pickText, type UiStrings } from '../../i18n/ui';
 import type { QuestQuestion, QuestStage, QuestVisualSpec } from '../../types/math';
 import { MathExpr } from '../MathExpr';
 import { CikguKiraMascot } from './CikguKiraMascot';
+import { FoundationCoach } from './FoundationCoach';
 import { GameVisualBoard } from './GameVisualBoard';
 import { VisualHintCoach } from './VisualHintCoach';
 
@@ -87,6 +88,8 @@ export function StageWarmupCard({ stage, sampleQuestion, onStart }: StageWarmupC
           questionKey={`warmup-${stage.id}`}
           showHelperHands={true}
         />
+
+        <FoundationCoach lang={lang} visual={sampleQuestion.visual} promptMath={sampleQuestion.promptMath} />
 
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">

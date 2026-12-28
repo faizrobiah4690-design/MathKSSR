@@ -31,6 +31,7 @@ import { getSessionNextStep, pickAdaptiveGameLevel } from '../../../utils/adapti
 import { ERROR_TYPE_LABELS, getAccuracyPercent } from '../../../utils/masteryEngine';
 import { MathExpr } from '../../MathExpr';
 import { CikguKiraMascot } from '../CikguKiraMascot';
+import { FoundationCoach } from '../FoundationCoach';
 import { playGameHaptic } from '../../../utils/gameFeel';
 import { playCompleteSparkle, playCorrectChime, playGentleNudge, playPopSound, playStageVictory } from '../../../utils/sound';
 
@@ -795,6 +796,8 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               </p>
             </div>
           </div>
+
+          <FoundationCoach lang={lang} skillId={currentQuestion.skillId} promptMath={currentQuestion.promptMath} />
 
           <ol className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm text-[var(--text-primary)]">
             {miniLesson.workedSteps.map((st, idx) => (

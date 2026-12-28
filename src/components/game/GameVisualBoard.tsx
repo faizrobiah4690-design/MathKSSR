@@ -944,6 +944,7 @@ function ArrayGroupsBoard({
   mode,
   remainder = 0,
   hintLevel,
+  revealed,
   lang,
   questionKey,
   soundEnabled,
@@ -953,6 +954,7 @@ function ArrayGroupsBoard({
   mode: 'multiply' | 'divide';
   remainder?: number;
   hintLevel: 0 | 1 | 2;
+  revealed?: boolean;
   lang: Lang;
   questionKey?: string;
   soundEnabled: boolean;
@@ -983,6 +985,63 @@ function ArrayGroupsBoard({
     }
   };
 
+  if (mode === 'divide') {
+    const totalObjects = safeRows * safeCols + remainder;
+    const hintedGroups = revealed || hintLevel >= 2 ? safeRows : hintLevel >= 1 ? 1 : 0;
+    const groupsFormed = Math.min(safeRows, Math.max(selectedRows, hintedGroups));
+    const groupedObjects = groupsFormed * safeCols;
+    const looseObjects = Math.max(0, totalObjects - groupedObjects);
+    const looseCols = Math.min(8, Math.max(4, safeCols + 1));
+    const looseRows = Math.ceil(looseObjects / looseCols);
+    const divideW = Math.max(safeCols, looseCols) * (cell + gap) + 48;
+    const divideH = 34 + groupsFormed * (cell + gap) + (looseObjects > 0 ? 28 + looseRows * (cell + gap) : 12);
+    const allGrouped = groupsFormed >= safeRows;
+    return (
+      <div className="space-y-2">
+        <svg viewBox={`0 0 ${divideW} ${divideH}`} className="mx-auto w-full max-w-md max-h-60" role="img" aria-label={lang === 'bm' ? `${totalObjects} objek untuk dibuat kumpulan ${safeCols}` : `${totalObjects} objects to group by ${safeCols}`}>
+          {Array.from({ length: groupsFormed }).map((_, r) => (
+            <g key={`group-${r}`}>
+              <text x="14" y={24 + r * (cell + gap) + cell * 0.68} fontSize="10" fontWeight="700" fill="var(--accent-amber)">{r + 1}</text>
+              {Array.from({ length: safeCols }).map((__, c) => (
+                <rect key={c} x={26 + c * (cell + gap)} y={20 + r * (cell + gap)} width={cell} height={cell} rx="5.5" fill="var(--accent-amber)" opacity="0.94" />
+              ))}
+            </g>
+          ))}
+          {looseObjects > 0 && (
+            <g transform={`translate(26, ${28 + groupsFormed * (cell + gap)})`}>
+              <text x="0" y="10" fontSize="11" fontWeight="700" fill="var(--text-secondary)">
+                {allGrouped ? (lang === 'bm' ? `Baki: ${remainder}` : `Remainder: ${remainder}`) : lang === 'bm' ? 'Objek belum berkumpulan' : 'Ungrouped objects'}
+              </text>
+              {Array.from({ length: looseObjects }).map((_, i) => (
+                <circle key={i} cx={10 + (i % looseCols) * (cell + gap)} cy={28 + Math.floor(i / looseCols) * (cell + gap)} r="8" fill="var(--brand-primary)" opacity="0.9" />
+              ))}
+            </g>
+          )}
+          {allGrouped && remainder === 0 && (
+            <text x="26" y={34 + groupsFormed * (cell + gap)} fontSize="11" fontWeight="700" fill="var(--accent-amber)">{lang === 'bm' ? 'Baki: 0' : 'Remainder: 0'}</text>
+          )}
+        </svg>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+          {groupsFormed > 0 && (
+            <span className="quest-pop rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 font-extrabold text-[var(--accent-amber)] tabular-nums">
+              {Array.from({ length: groupsFormed }, (_, i) => (i + 1) * safeCols).join(' → ')}
+            </span>
+          )}
+          {!allGrouped && (
+            <button type="button" onClick={() => handleRowClick(groupsFormed)} className="quest-btn-3d min-h-[44px] rounded-lg border border-[var(--brand-strong)] bg-[var(--brand-primary)] px-3 py-1.5 font-bold text-[var(--bg-surface)]">
+              {lang === 'bm' ? `Buat 1 kumpulan (${safeCols})` : `Make 1 group (${safeCols})`}
+            </button>
+          )}
+          {selectedRows > 0 && !revealed && hintLevel < 2 && (
+            <button type="button" onClick={() => { playPopSound(soundEnabled); setSelectedRows(0); }} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-bold text-[var(--text-secondary)]">
+              <RotateCcw className="h-3 w-3" />{t.quest.resetBoardBtn}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-2">
       <svg
@@ -993,7 +1052,6 @@ function ArrayGroupsBoard({
       >
         {Array.from({ length: safeRows }).map((_, r) => {
           const isSelected = selectedRows > 0 && r < selectedRows;
-          const isNextRow = r === selectedRows && selectedRows < safeRows;
           const isFirstFive = hintLevel >= 1 && safeRows >= 6 && r < 5;
           return (
             <g
@@ -1001,7 +1059,7 @@ function ArrayGroupsBoard({
               onClick={() => handleRowClick(r)}
               style={{ cursor: 'pointer' }}
             >
-              {(hintLevel >= 1 || selectedRows > 0 || isNextRow) && (
+              {(hintLevel >= 1 || selectedRows > 0) && (
                 <text
                   x="14"
                   y={24 + r * (cell + gap) + cell * 0.68}
@@ -1023,11 +1081,7 @@ function ArrayGroupsBoard({
                   fill={
                     isSelected
                       ? 'var(--accent-amber)'
-                      : mode === 'divide'
-                        ? r % 2 === 0
-                          ? 'var(--brand-primary)'
-                          : 'var(--accent-amber)'
-                        : isFirstFive
+                      : isFirstFive
                           ? 'var(--brand-primary)'
                           : safeRows >= 6 && hintLevel >= 1
                             ? 'var(--accent-amber)'
@@ -1494,7 +1548,7 @@ function MoneyClockBoard({
                 fontWeight="700"
                 fill={highlighted ? 'var(--accent-amber)' : 'var(--text-primary)'}
               >
-                {highlighted ? n * 5 : n}
+                {n}
               </text>
             </g>
           );
@@ -1520,8 +1574,13 @@ function MoneyClockBoard({
             }}
             className="quest-btn-3d rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
           >
-            {t.quest.countMinuteStepBtn} ({minuteMarks * 5}m)
+            {t.quest.countMinuteStepBtn}
           </button>
+          {minuteMarks > 0 && (
+            <span className="rounded-md bg-[var(--accent-amber-soft)] px-2.5 py-1 font-extrabold text-[var(--accent-amber)] tabular-nums" aria-live="polite">
+              {lang === 'bm' ? 'Kiraan minit' : 'Minute count'}: {Array.from({ length: minuteMarks }, (_, i) => (i + 1) * 5).join(' → ')} {lang === 'bm' ? 'minit' : 'minutes'}
+            </span>
+          )}
         </div>
       )}
     </div>
@@ -1582,7 +1641,7 @@ function GeometryGridBoard({
   const ox = 110 - (width * cw) / 2;
   const oy = 18;
   const maxSteps = highlight === 'perimeter' ? 4 : height;
-  const activeStep = hintLevel >= 1 ? Math.max(stepCount, maxSteps) : stepCount;
+  const activeStep = Math.max(stepCount, hintLevel >= 2 ? maxSteps : hintLevel >= 1 ? 1 : 0);
 
   const handleStep = () => {
     const next = activeStep >= maxSteps ? 0 : activeStep + 1;
@@ -1870,6 +1929,7 @@ export function GameVisualBoard({ spec, lang, hintLevel, revealed, questionKey, 
           mode={spec.mode}
           remainder={spec.remainder}
           hintLevel={hintLevel}
+          revealed={revealed}
           lang={lang}
           questionKey={questionKey}
           soundEnabled={soundEnabled}
