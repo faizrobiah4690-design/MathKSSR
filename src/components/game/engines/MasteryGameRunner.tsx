@@ -30,6 +30,9 @@ import type { BilingualText, GameLevelId, MasteryStatus } from '../../../types/m
 import { getSessionNextStep, pickAdaptiveGameLevel } from '../../../utils/adaptiveLearning';
 import { ERROR_TYPE_LABELS, getAccuracyPercent } from '../../../utils/masteryEngine';
 import { MathExpr } from '../../MathExpr';
+import { CikguKiraMascot } from '../CikguKiraMascot';
+import { playGameHaptic } from '../../../utils/gameFeel';
+import { playCompleteSparkle, playCorrectChime, playGentleNudge, playPopSound, playStageVictory } from '../../../utils/sound';
 
 const EnginesAView = lazy(() =>
   import('./EnginesA').then((m) => ({ default: m.EnginesAView }))
@@ -96,6 +99,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
   const skillAccuracy = skillRec ? getAccuracyPercent(skillRec) : 0;
   const skillStatus: MasteryStatus = skillRec?.status ?? 'unassessed';
   const skillNode = game ? getSkillById(game.skillId) : undefined;
+  const soundEnabled = progress.quest.soundEnabled;
   const speedModeUnlocked = skillAccuracy >= 80 && (skillRec?.attempts ?? 0) > 0;
 
   // Initialize session state (restore saved session when not embedded)
@@ -227,6 +231,8 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
     if (!game || !currentQuestion || questionSolved || hintLevel >= 3) return;
     const nextHint = (hintLevel + 1) as 1 | 2 | 3;
     setHintLevel(nextHint);
+    playPopSound(soundEnabled);
+    playGameHaptic('hint', soundEnabled);
     setHintsUsedTotal((prev) => prev + 1);
     recordLearningEvent({
       type: 'hint_used',
@@ -249,6 +255,8 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
     const durationMs = Math.max(0, Date.now() - qStartRef.current);
 
     if (payload.correct) {
+      playCorrectChime(soundEnabled);
+      playGameHaptic('correct', soundEnabled);
       const isCorrection = hadWrongThisQ;
       const isFirstTryNoFullHint = !hadWrongThisQ && hintLevel < 2;
       const res = recordSkillAttempt({
@@ -336,7 +344,9 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
       return;
     }
 
-    // Wrong answer path
+    // Wrong answer path: gentle cue, never a harsh buzzer.
+    playGentleNudge(soundEnabled);
+    playGameHaptic('retry', soundEnabled);
     const isTooFast = durationMs < 1800;
     const nextRapid = isTooFast ? rapidWrongCount + 1 : 0;
     const effectiveErrorType = nextRapid >= 2 ? 'guessing' : payload.errorType ?? 'careless_calc';
@@ -408,6 +418,8 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
 
   const handleWarmupAnswer = (payload: EngineSubmitPayload) => {
     if (!payload.correct) {
+      playGentleNudge(soundEnabled);
+      playGameHaptic('retry', soundEnabled);
       setWarmupFeedback(
         payload.wrongExplanation ?? {
           bm: 'Hampir tepat. Lihat petunjuk langkahnya, kemudian cuba sekali lagi.',
@@ -416,6 +428,8 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
       );
       return;
     }
+    playCompleteSparkle(soundEnabled);
+    playGameHaptic('correct', soundEnabled);
     setWarmupFeedback(null);
     setRescueMode('none');
     setWrongFeedback(null);
@@ -425,6 +439,8 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
   const handleAdvanceNext = () => {
     if (!game) return;
     if (qIndex + 1 >= totalQuestions) {
+      playStageVictory(soundEnabled);
+      playGameHaptic('complete', soundEnabled);
       setFinished(true);
       if (!embedded) {
         clearActiveSession(sessionKey);
@@ -651,7 +667,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="game-mobile-safe mx-auto max-w-3xl space-y-4">
       {/* Header bar */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -665,6 +681,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
                 <ArrowLeft className="h-4 w-4" />
               </a>
             )}
+            <CikguKiraMascot mood={questionSolved ? 'cheer' : wrongFeedback || rescueMode !== 'none' ? 'coach' : 'think'} size={46} />
             <div className="min-w-0">
               <h2 className="truncate font-display text-lg sm:text-xl font-extrabold text-[var(--text-primary)]">
                 {game.title[lang]}
@@ -708,9 +725,9 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
 
         {/* Progress bar */}
         <div className="space-y-1">
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+          <div className="game-progress-track h-3 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]" role="progressbar" aria-label={lang === 'bm' ? 'Kemajuan soalan' : 'Question progress'} aria-valuemin={0} aria-valuemax={totalQuestions} aria-valuenow={Math.min(totalQuestions, qIndex + (questionSolved ? 1 : 0))}>
             <div
-              className="h-full rounded-full bg-[var(--brand-primary)] transition-[width] duration-300"
+              className="game-progress-fill h-full rounded-full bg-[var(--brand-primary)]"
               style={{
                 width: `${Math.round(((qIndex + (questionSolved ? 1 : 0)) / totalQuestions) * 100)}%`,
               }}
@@ -726,6 +743,14 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               {lang === 'bm' ? `Skor ${score}` : `Score ${score}`}
             </span>
           </div>
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            {Array.from({ length: totalQuestions }).map((_, i) => (
+              <span key={i} className={`h-2 flex-1 rounded-full ${i < qIndex || (i === qIndex && questionSolved) ? 'bg-[var(--brand-primary)]' : i === qIndex ? 'bg-[var(--accent-amber)]' : 'bg-[var(--border-subtle)]'}`} />
+            ))}
+          </div>
+          <p className="sr-only" role="status" aria-live="polite">
+            {questionSolved ? (lang === 'bm' ? 'Jawapan betul. Baca penerangan, kemudian teruskan.' : 'Correct answer. Read the explanation, then continue.') : wrongFeedback ? (lang === 'bm' ? 'Belum tepat. Baca petunjuk dan cuba lagi.' : 'Not quite yet. Read the hint and try again.') : (lang === 'bm' ? `Soalan ${qIndex + 1} daripada ${totalQuestions}.` : `Question ${qIndex + 1} of ${totalQuestions}.`)}
+          </p>
         </div>
       </div>
 
@@ -965,7 +990,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               {currentQuestion.hints.slice(0, hintLevel).map((h, i) => (
                 <div
                   key={i}
-                  className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2.5 text-xs sm:text-sm text-[var(--text-primary)]"
+                  className="feedback-rise rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2.5 text-xs sm:text-sm text-[var(--text-primary)]"
                 >
                   <span className="mr-1.5 font-extrabold text-[var(--accent-amber)]">
                     {HINT_TIER_LABELS[i][lang]}:
@@ -981,7 +1006,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
 
           {/* Wrong-Answer Warm Feedback */}
           {wrongFeedback && !questionSolved && (
-            <div className="rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-3.5 text-sm text-[var(--text-primary)] space-y-1.5">
+            <div role="status" aria-live="polite" className="feedback-rise rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] p-3.5 text-sm text-[var(--text-primary)] space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 font-extrabold text-[var(--accent-amber)]">
                 <span>
                   {lang === 'bm'
@@ -1015,7 +1040,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
 
           {/* Solved Explanation & Next */}
           {questionSolved && (
-            <div className="rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 space-y-3">
+            <div role="status" aria-live="polite" className="feedback-rise quest-pop rounded-2xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 space-y-3">
               <div className="flex items-start gap-2 text-sm font-extrabold text-[var(--brand-strong)]">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
                 <span>
@@ -1024,7 +1049,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               </div>
               {rewardToast && (
                 <div className="rounded-lg bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-bold text-[var(--accent-amber)]">
-                  <Star className="mr-1 inline h-3.5 w-3.5" />
+                  <Star className="reward-star-pop mr-1 inline h-4 w-4 fill-current" aria-hidden="true" />
                   {rewardToast[lang]}
                 </div>
               )}
@@ -1034,7 +1059,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               <button
                 type="button"
                 onClick={handleAdvanceNext}
-                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)]"
+                className="game-pressable quest-btn-3d w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-[var(--bg-canvas)] hover:bg-[var(--brand-strong)]"
               >
                 {qIndex + 1 >= totalQuestions
                   ? lang === 'bm'
@@ -1055,7 +1080,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
                 type="button"
                 disabled={hintLevel >= 3}
                 onClick={handleRequestHint}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--accent-amber-soft)] disabled:opacity-50"
+                className="game-pressable inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--accent-amber-soft)] disabled:opacity-50"
               >
                 <Lightbulb className="h-4 w-4 text-[var(--accent-amber)]" />
                 {hintLevel >= 3
@@ -1070,7 +1095,7 @@ export const MasteryGameRunner: React.FC<MasteryGameRunnerProps> = ({
               <button
                 type="button"
                 onClick={openRescueMode}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2 text-xs font-bold text-[var(--accent-amber)]"
+                className="game-pressable inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] px-3.5 py-2 text-xs font-bold text-[var(--accent-amber)]"
               >
                 <HelpCircle className="h-4 w-4" />
                 {lang === 'bm' ? 'Saya Stuck / Bantu Saya' : 'I am Stuck / Help Me'}

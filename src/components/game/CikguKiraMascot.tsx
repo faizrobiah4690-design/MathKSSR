@@ -6,9 +6,10 @@ interface CikguKiraMascotProps {
   mood?: MascotMood;
   size?: number;
   className?: string;
+  animated?: boolean;
 }
 
-export function CikguKiraMascot({ mood = 'think', size = 44, className = '' }: CikguKiraMascotProps) {
+export function CikguKiraMascot({ mood = 'think', size = 44, className = '', animated = true }: CikguKiraMascotProps) {
   const accent = mood === 'boss' || mood === 'coach' ? 'var(--accent-amber)' : 'var(--brand-primary)';
 
   return (
@@ -18,7 +19,7 @@ export function CikguKiraMascot({ mood = 'think', size = 44, className = '' }: C
       viewBox="0 0 64 64"
       fill="none"
       aria-hidden="true"
-      className={`shrink-0 ${className}`}
+      className={`shrink-0 ${animated ? (mood === 'cheer' ? 'mascot-cheer' : 'mascot-alive') : ''} ${className}`}
     >
       {/* Antenna */}
       <line x1="32" y1="8" x2="32" y2="16" stroke={accent} strokeWidth="3" strokeLinecap="round" />
