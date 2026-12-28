@@ -206,7 +206,7 @@ describe('P1 #4 — Dynamic Arcade Counts, Optional Timer Badge, Progressive Unl
     expect(getArcadeGameById('kilat-sifir')?.isTimedOptional).toBe(true);
 
     render(wrapApp(createElement(HomePage)));
-    expect(screen.getByText(/13 Arkade Mini/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/13 Arkade Mini/i).length).toBeGreaterThan(0);
     cleanup();
 
     render(wrapApp(createElement(QuestPage, { initialTab: 'arcade' })));

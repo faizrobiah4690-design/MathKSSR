@@ -142,6 +142,10 @@ describe('HTML Critical Path, Theme Init & CSP Headers', () => {
     for (const match of scriptMatches) {
       const attrs = match[1] ?? '';
       const body = (match[2] ?? '').trim();
+      if (/type=["']application\/ld\+json["']/i.test(attrs)) {
+        expect(() => JSON.parse(body)).not.toThrow();
+        continue;
+      }
       expect(body, `Inline <script> body found in index.html (${attrs})`).toBe('');
       expect(attrs, `External <script> tag must declare src`).toMatch(/\bsrc\s*=/i);
     }

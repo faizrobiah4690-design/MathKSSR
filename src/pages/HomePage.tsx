@@ -33,6 +33,7 @@ import { useApp } from '../context/AppContext';
 import { ARCADE_GAMES } from '../data/arcadeCatalog';
 import { CHAPTER_SUMMARIES_BY_YEAR, KSSR_STRANDS, prefetchYearChapters } from '../data/curriculumMeta';
 import { HERO_MEDIA, STRAND_MEDIA } from '../data/mediaAssets';
+import { FAQ_ITEMS } from '../data/seo';
 import { getSkillById } from '../data/skillGraph';
 import { evaluateRewardGate } from '../games/initialKGenting/rewardGate';
 import { pickText } from '../i18n/ui';
@@ -1069,6 +1070,21 @@ export function HomePage() {
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {KSSR_STRANDS.map((strand) => (
             <StrandGalleryCard key={strand.id} strandId={strand.id} />
+          ))}
+        </div>
+      </section>
+
+      {/* Visible FAQ matching FAQPage structured data (SEO/AEO) */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6" aria-labelledby="kiracerdas-faq">
+        <h2 id="kiracerdas-faq" className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+          {isBm ? 'Soalan Lazim Ibu Bapa' : 'Frequently Asked Questions for Parents'}
+        </h2>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          {FAQ_ITEMS[lang].map((item) => (
+            <article key={item.q} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+              <h3 className="font-display text-base font-extrabold text-[var(--text-primary)]">{item.q}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{item.a}</p>
+            </article>
           ))}
         </div>
       </section>

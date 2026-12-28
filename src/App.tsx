@@ -5,6 +5,7 @@ import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { Navbar } from './components/layout/Navbar';
 import { AppProvider, useApp } from './context/AppContext';
 import { HomePage } from './pages/HomePage';
+import { applySeo } from './utils/seo';
 import {
   loadAboutPage,
   loadChapterPage,
@@ -104,7 +105,7 @@ function RouteLoadingFallback({ lang }: { lang: 'bm' | 'en' }) {
 }
 
 function AppShell() {
-  const { lang, t } = useApp();
+  const { lang } = useApp();
   const [hash, setHash] = useState<string>(getNormalizedHash);
 
   useEffect(() => {
@@ -120,12 +121,11 @@ function AppShell() {
     scheduleIdlePrefetch();
   }, []);
 
-  useEffect(() => {
-    document.documentElement.lang = lang === 'bm' ? 'ms' : 'en';
-    document.title = `${t.brand.name} — ${t.brand.tagline}`;
-  }, [lang, t]);
-
   const routePath = hash.replace(/^#/, '') || '/';
+
+  useEffect(() => {
+    applySeo(routePath, lang);
+  }, [lang, routePath]);
 
   const renderPage = () => {
     if (routePath === '/' || routePath === '') {

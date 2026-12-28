@@ -1,0 +1,23 @@
+{
+  "name": "KiraCerdas KSSR",
+  "short_name": "KiraCerdas",
+  "description": "55 Game Matematik (42 penguasaan + 13 arkade), 48 bab KSSR Tahun 1–6, 145 Nota Infografik, 8 Makmal dan 6 Set UASA. Percuma tanpa akaun.",
+  "lang": "ms-MY",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F3",
+  "theme_color": "#087246",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

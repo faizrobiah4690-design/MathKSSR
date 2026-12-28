@@ -1,0 +1,23 @@
+# KiraCerdas KSSR
+
+> Free Malaysian KSSR Mathematics web app for Years 1-6, in Bahasa Melayu and English. No account or payment is required; progress is stored locally in the browser. It is an independent learning aid structured around DSKP KSSR Semakan and is not officially endorsed by KPM. It does not guarantee an A grade.
+
+## Key facts
+- 48 chapters for Years 1-6
+- Diagnostic and foundation-first guided practice for weak learners
+- 8 interactive manipulative labs
+- Kembara: 7 worlds and 28 stages
+- 42 mastery games and 13 mini arcade games
+- UASA and KBAT practice, PBD mastery review, 29 formulas and 64 glossary terms
+- Recommended order: profile/year, diagnostic, chapters/labs, games, PBD review, UASA/KBAT last
+
+## Main pages
+- Home: https://kiracerdas.pages.dev/
+- Curriculum: https://kiracerdas.pages.dev/curriculum/
+- Games: https://kiracerdas.pages.dev/quest/
+- Labs: https://kiracerdas.pages.dev/labs/
+- UASA: https://kiracerdas.pages.dev/uasa/
+- PBD mastery: https://kiracerdas.pages.dev/mastery/
+- Parent guide: https://kiracerdas.pages.dev/guide/
+- Formulas and glossary: https://kiracerdas.pages.dev/vault/
+- About, privacy and FAQ: https://kiracerdas.pages.dev/about/

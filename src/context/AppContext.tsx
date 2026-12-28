@@ -194,6 +194,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProgress((prev) => ({ ...prev, lang }));
   }, []);
 
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('lang');
+    if (q === 'bm' || q === 'en') setLang(q);
+    // Run once for hreflang landing URLs (?lang=bm / ?lang=en).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const toggleLang = useCallback(() => {
     setProgress((prev) => ({ ...prev, lang: prev.lang === 'bm' ? 'en' : 'bm' }));
   }, []);
