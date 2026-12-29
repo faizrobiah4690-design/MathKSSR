@@ -1,3 +1,4 @@
+import { CheckCircle2, Lightbulb } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Lang, QuestVisualSpec } from '../../types/math';
 
@@ -85,6 +86,17 @@ const COPY: Record<Topic, {
   },
 };
 
+
+const TOUCH_TASK: Record<Topic, { prompt: [string, string]; math: string; answer: number; labels: string[] }> = {
+  add: { prompt: ['Sentuh titik satu demi satu untuk gabungkan 6 dan 4. Bina jumlahnya.', 'Touch dots one by one to join 6 and 4. Build the total.'], math: '6 + 4 = ?', answer: 10, labels: ['1','2','3','4','5','6','7','8','9','10'] },
+  subtract: { prompt: ['Ada 13 bintang. Sentuh 5 untuk alih keluar, kemudian bina bilangan yang tinggal.', 'There are 13 stars. Touch 5 to move away, then build how many remain.'], math: '13 - 5 = ?', answer: 8, labels: ['1','2','3','4','5','6','7','8','9','10','11','12','13'] },
+  multiply: { prompt: ['Sentuh setiap kumpulan 4. Ada 3 kumpulan sama besar. Bina jumlahnya.', 'Touch each group of 4. There are 3 equal groups. Build the total.'], math: '3 × 4 = ?', answer: 12, labels: ['4','4','4'] },
+  divide: { prompt: ['Sentuh objek untuk buat kumpulan 3. 12 objek jadi berapa kumpulan penuh?', 'Touch objects to make groups of 3. How many full groups from 12?'], math: '12 ÷ 3 = ?', answer: 4, labels: ['1','2','3','4','5','6','7','8','9','10','11','12'] },
+  money: { prompt: ['Sentuh wang kertas RM20 kamu. Harga RM7. Bina baki dalam RM.', 'Touch your RM20 notes. The price is RM7. Build the change in RM.'], math: 'RM20 - RM7 = RM?', answer: 13, labels: ['RM10','RM5','RM5'] },
+  time: { prompt: ['Sentuh nombor jam 1, 2, 3. Jarum panjang di 3 bermaksud berapa minit? Bina jawapannya.', 'Touch clock numerals 1, 2, 3. The long hand on 3 means how many minutes? Build the answer.'], math: '3 × 5 minit = ?', answer: 15, labels: ['1','2','3'] },
+  generic: { prompt: ['Sentuh dan kira 5 objek. Bina bilangannya.', 'Touch and count 5 objects. Build the number.'], math: '5 = ?', answer: 5, labels: ['1','2','3','4','5'] },
+};
+
 function detectTopic(skillId?: string, visual?: QuestVisualSpec, promptMath?: string): Topic {
   const skill = skillId ?? '';
   if (visual?.kind === 'money-clock') return visual.mode === 'clock' ? 'time' : 'money';
@@ -107,9 +119,25 @@ export function FoundationCoach({ lang, skillId, visual, promptMath }: { lang: L
   const copy = COPY[topic];
   const idx = lang === 'bm' ? 0 : 1;
   const [step, setStep] = useState(0);
-  const [picked, setPicked] = useState<boolean | null>(null);
+  const [touched, setTouched] = useState<Set<number>>(new Set());
+  const [entry, setEntry] = useState('');
+  const [attempts, setAttempts] = useState(0);
+  const [feedback, setFeedback] = useState<'hint' | 'explain' | 'correct' | null>(null);
+  const task = TOUCH_TASK[topic];
   const steps = [copy.concrete, copy.represent, copy.abstract];
   const labels = lang === 'bm' ? ['1 Sentuh objek', '2 Lihat gambar', '3 Tulis simbol'] : ['1 Touch objects', '2 See picture', '3 Write symbols'];
+
+  const checkAnswer = () => {
+    if (!entry || feedback === 'correct') return;
+    const nextAttempts = attempts + 1;
+    setAttempts(nextAttempts);
+    if (Number(entry) === task.answer) {
+      setFeedback('correct');
+    } else {
+      setFeedback(nextAttempts === 1 ? 'hint' : 'explain');
+      setEntry('');
+    }
+  };
 
   return (
     <section aria-label={copy.title[idx]} className="rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-surface)] p-4 space-y-3">
@@ -126,25 +154,67 @@ export function FoundationCoach({ lang, skillId, visual, promptMath }: { lang: L
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-2" aria-hidden="true">
-        {Array.from({ length: topic === 'divide' || topic === 'multiply' ? 10 : 8 }).map((_, i) => (
-          <span key={i} className={`h-4 w-4 rounded-full ${i < 5 ? 'bg-[var(--brand-primary)]' : 'bg-[var(--accent-amber)]'}`} />
-        ))}
-      </div>
       <p className="text-sm font-semibold text-[var(--text-primary)]">{steps[step]![idx]}</p>
-      <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-        <p className="text-sm font-bold text-[var(--text-primary)]">{copy.check[idx]}</p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {[true, false].map((isCorrect) => (
-            <button key={String(isCorrect)} type="button" aria-pressed={picked === isCorrect} onClick={() => setPicked(isCorrect)} className={`min-h-[46px] rounded-xl border px-3 py-2 text-left text-sm font-bold ${picked === isCorrect ? isCorrect ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-strong)]' : 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]' : 'border-[var(--border-subtle)] text-[var(--text-primary)]'}`}>
-              {isCorrect ? copy.correct[idx] : copy.wrong[idx]}
-            </button>
-          ))}
+      <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
+        <p className="text-sm font-bold text-[var(--text-primary)]">{task.prompt[idx]}</p>
+        <div className="font-display text-xl font-black text-[var(--brand-strong)] tabular-nums">{task.math}</div>
+        <div role="group" aria-label={lang === 'bm' ? 'Objek untuk disentuh' : 'Objects to touch'} className="flex flex-wrap gap-2">
+          {task.labels.map((label, i) => {
+            const active = touched.has(i);
+            return (
+              <button
+                key={`${topic}-${i}`}
+                type="button"
+                aria-pressed={active}
+                aria-label={lang === 'bm' ? `Sentuh objek ${label}` : `Touch object ${label}`}
+                onClick={() => setTouched((prev) => { const next = new Set(prev); if (next.has(i)) next.delete(i); else next.add(i); return next; })}
+                className={`flex min-h-[48px] min-w-[48px] items-center justify-center border-2 px-2 font-extrabold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] ${label.startsWith('RM') || topic === 'multiply' ? 'rounded-xl' : 'rounded-full'} ${active ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--bg-surface)]' : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'}`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
-        {picked !== null && (
-          <p role="status" aria-live="polite" className="rounded-lg bg-[var(--accent-amber-soft)] px-3 py-2 text-xs font-bold text-[var(--text-primary)]">
-            {picked ? (lang === 'bm' ? 'Betul. ' : 'Correct. ') : (lang === 'bm' ? 'Belum tepat. ' : 'Not quite. ')}{copy.feedback[idx]}
-          </p>
+        <p className="text-xs font-semibold text-[var(--text-secondary)]" aria-live="polite">
+          {touched.size} {lang === 'bm' ? 'objek disentuh' : 'objects touched'}
+        </p>
+        <div className="flex flex-wrap items-end gap-2.5">
+          <div className="min-w-[140px] flex-1">
+            <label htmlFor={`foundation-answer-${topic}`} className="text-xs font-extrabold text-[var(--text-primary)]">
+              {lang === 'bm' ? 'Bina jawapan kamu' : 'Build your answer'}
+            </label>
+            <input
+              id={`foundation-answer-${topic}`}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              value={entry}
+              onChange={(event) => setEntry(event.target.value.replace(/\D/g, '').slice(0, 3))}
+              onKeyDown={(event) => { if (event.key === 'Enter') checkAnswer(); }}
+              placeholder="?"
+              className="mt-1 min-h-[52px] w-full rounded-xl border-2 border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-center font-display text-2xl font-black text-[var(--text-primary)] tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={!entry || feedback === 'correct'}
+            onClick={checkAnswer}
+            className="min-h-[52px] rounded-xl bg-[var(--brand-primary)] px-5 text-sm font-black text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {lang === 'bm' ? 'Semak' : 'Check'}
+          </button>
+        </div>
+        {feedback && (
+          <div role="status" aria-live="polite" className={`flex items-start gap-2 rounded-xl border p-3 text-sm font-semibold text-[var(--text-primary)] ${feedback === 'correct' ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)]' : 'border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'}`}>
+            {feedback === 'correct' ? <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--brand-strong)]" /> : <Lightbulb aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-amber)]" />}
+            <p>
+              {feedback === 'correct' && (lang === 'bm' ? 'Betul! Kamu sentuh objek dan bina jawapan sendiri. ' : 'Correct! You touched the objects and built the answer yourself. ')}
+              {feedback === 'hint' && (lang === 'bm' ? 'Belum tepat, tak apa. Cuba sekali lagi: ' : 'Not quite, that is okay. Try once more: ')}
+              {feedback === 'explain' && (lang === 'bm' ? 'Mari lihat caranya, kemudian bina jawapan yang betul: ' : 'See the method, then build the correct answer: ')}
+              {feedback === 'hint' ? steps[1]![idx] : copy.feedback[idx]}
+              {feedback === 'explain' && ` ${task.math.replace('?', String(task.answer))}`}
+            </p>
+          </div>
         )}
       </div>
     </section>

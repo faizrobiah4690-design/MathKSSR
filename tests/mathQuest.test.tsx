@@ -263,8 +263,11 @@ describe('Confusing visual guards', () => {
       cleanup();
     }
     render(<FoundationCoach lang="bm" skillId="clock_elapsed" />);
-    fireEvent.click(screen.getByRole('button', { name: '3 minit' }));
-    expect(screen.getByRole('status').textContent).toContain('3 × 5 = 15 minit');
+    fireEvent.change(screen.getByLabelText(/Bina jawapan kamu/), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Semak' }));
+    fireEvent.change(screen.getByLabelText(/Bina jawapan kamu/), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Semak' }));
+    expect(screen.getByRole('status').textContent).toContain('3 × 5 = 15');
   });
 
   it('stages division hint coach so hint 1 does not reveal groups and remainder', () => {

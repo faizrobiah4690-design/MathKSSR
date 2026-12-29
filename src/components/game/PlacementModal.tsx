@@ -9,6 +9,8 @@ import {
   getNextDiagnosticItem,
   MAX_DIAGNOSTIC_ADAPTIVE_ITEMS,
   MAX_DIAGNOSTIC_ITEMS,
+  diagnosticOptionNumber,
+  matchBuiltDiagnosticAnswer,
   shuffleDiagnosticItem,
 } from '../../data/diagnosticEngine';
 import { getWorldById } from '../../data/questWorlds';
@@ -66,12 +68,15 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
     [],
   );
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const [buildEntry, setBuildEntry] = useState('');
 
   useEffect(() => {
     if (step === 'active' && currentItem && !itemFeedback) {
       questionStartRef.current = Date.now();
     }
   }, [step, currentItem, itemFeedback]);
+
+  useEffect(() => { setBuildEntry(''); }, [currentItem?.id]);
 
   useEffect(() => {
     if (itemFeedback) {
@@ -106,7 +111,7 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
       if (!currentItem || targetYear === null || itemFeedback) return;
       const durationMs = Math.max(0, Date.now() - questionStartRef.current);
       const isRight = optIdx === currentItem.correctIndex;
-      const errType = isRight ? null : currentItem.optionErrorTypes[optIdx] ?? 'careless_calc';
+      const errType = isRight ? null : (optIdx >= 0 ? currentItem.optionErrorTypes[optIdx] : null) ?? 'careless_calc';
 
       const entry: DiagnosticAnswerEntry = {
         itemId: currentItem.id,
@@ -393,6 +398,38 @@ export function PlacementModal({ onClose, onStartWorld }: PlacementModalProps) {
                   </span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
+              </div>
+            )}
+
+            {currentItem.options.every((opt) => diagnosticOptionNumber(opt) !== null) && !itemFeedback && (
+              <div className="rounded-2xl border-2 border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 space-y-3">
+                <label htmlFor="diagnostic-build-answer" className="text-sm font-extrabold text-[var(--text-primary)]">
+                  {isBm ? 'Bina jawapan kamu sendiri (bukan teka pilihan)' : 'Build your own answer (no guessing from options)'}
+                </label>
+                <div className="flex gap-2.5">
+                  <input
+                    id="diagnostic-build-answer"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
+                    value={buildEntry}
+                    onChange={(event) => setBuildEntry(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onKeyDown={(event) => { if (event.key === 'Enter' && buildEntry) handleAnswer(matchBuiltDiagnosticAnswer(currentItem, buildEntry)); }}
+                    placeholder="?"
+                    className="min-h-[52px] min-w-0 flex-1 rounded-xl border-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-center font-display text-2xl font-black text-[var(--text-primary)] tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+                  />
+                  <button
+                    type="button"
+                    disabled={!buildEntry}
+                    onClick={() => handleAnswer(matchBuiltDiagnosticAnswer(currentItem, buildEntry))}
+                    className="min-h-[52px] shrink-0 rounded-xl bg-[var(--brand-primary)] px-5 text-sm font-black text-[var(--bg-surface)] hover:bg-[var(--brand-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isBm ? 'Semak' : 'Check'}
+                  </button>
+                </div>
+                <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                  {isBm ? 'Atau pilih jawapan di bawah jika kamu perlukan sokongan.' : 'Or choose an answer below if you need support.'}
+                </p>
               </div>
             )}
 

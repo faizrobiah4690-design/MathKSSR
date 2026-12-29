@@ -548,11 +548,11 @@ export function MasteryPage() {
 
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)]">
-              <span>{t.mastery.streakLabel}</span>
+              <span>{isBm ? 'Hari Kamu Hadir Belajar' : 'Days You Showed Up to Learn'}</span>
               <Flame className="h-4 w-4 text-[var(--accent-amber)]" />
             </div>
             <div className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] tabular-nums">
-              {progress.streakDays} {t.mastery.daysUnit}
+              {progress.activeDates.length} {t.mastery.daysUnit}
             </div>
           </div>
 
@@ -584,8 +584,8 @@ export function MasteryPage() {
             <p>
               <strong className="text-[var(--text-primary)]">XP:</strong>{' '}
               {isBm
-                ? 'Mata usaha untuk setiap nota, latihan, kuiz dan misi harian yang disiapkan.'
-                : 'Effort points earned from reading notes, games, quizzes, and daily missions.'}
+                ? 'Mata usaha untuk penguasaan dan membetulkan kesilapan. Tiada tekanan streak — hari hadir dikira kumulatif dan tidak reset.'
+                : 'Effort points for mastery and correcting mistakes. No streak pressure — learning days are cumulative and never reset.'}
             </p>
             <p>
               <strong className="text-[var(--text-primary)]">

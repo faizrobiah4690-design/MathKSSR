@@ -10,7 +10,6 @@ import {
   Coffee,
   Coins,
   Compass,
-  Flame,
   Gamepad2,
   GraduationCap,
   Info,
@@ -26,6 +25,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { GuideToStartSection } from '../components/GuideToStartSection';
+import { RescueMissionCard } from '../components/game/RescueMissionCard';
 import { MathExpr } from '../components/MathExpr';
 import { LAB_LIST } from '../components/labs/labMeta';
 import { prefetchLab } from '../components/labs/LabRegistry';
@@ -232,35 +232,33 @@ export function HomePage() {
                 <GraduationCap aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
                 <span>
                   {isBm
-                    ? 'Tuisyen-Game Percuma · Sasaran Gred A UASA'
-                    : 'Free Tuition-Game · Aim for UASA Grade A'}
+                    ? 'Main & Belajar · Asas Kukuh, Sasaran A'
+                    : 'Play & Learn · Strong Foundations, Aim for A'}
                 </span>
               </div>
 
               <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
                 {isBm
-                  ? 'Bantu Pelajar Lemah Faham & Skor A Matematik'
-                  : 'Guide Struggling Students Step-by-Step to Grade A'}
+                  ? 'Matematik Jadi Game. Asas Dulu, Baru Skor A.'
+                  : 'Maths as a Game. Foundations First, Then Grade A.'}
               </h1>
 
               <p className="max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
                 {isBm
-                  ? 'Setiap topik dibimbing 4 langkah: Cikgu Tunjuk → Buat Sama-Sama → Latihan Game → Semakan UASA. Kumpul Token Arkade untuk main ganjaran 3D!'
-                  : 'Every topic runs 4 calm steps: Teacher Shows → Try Together → Game Practice → UASA Check. Earn Arcade Tokens to unlock 3D rewards!'}
+                  ? 'Sentuh objek, bina jawapan dan menang misi 3 minit. Salah tak apa — ada petunjuk dan cubaan kedua, tanpa pemasa.'
+                  : 'Touch objects, build answers and win a 3-minute mission. Mistakes are okay — hints and a second attempt, with no timer.'}
               </p>
 
               <div className="flex flex-wrap items-center gap-3">
                 <a
-                  href={`#/tuition/${recommendedSkillId}`}
-                  onPointerEnter={() => prefetchRoute(`#/tuition/${recommendedSkillId}`)}
-                  onFocus={() => prefetchRoute(`#/tuition/${recommendedSkillId}`)}
+                  href="#misi-penyelamat"
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-6 py-3 text-sm font-extrabold text-[var(--bg-surface)] shadow-md hover:bg-[var(--brand-strong)] transition-colors"
                 >
                   <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" />
                   <span>
                     {isBm
-                      ? `Mula Kelas Tuisyen: ${pickText(recommendedSkill.title, lang)}`
-                      : `Start Tuition Class: ${pickText(recommendedSkill.title, lang)}`}
+                      ? 'Main & Belajar — Misi 3 Minit'
+                      : 'Play & Learn — 3-Minute Mission'}
                   </span>
                   <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                 </a>
@@ -271,7 +269,7 @@ export function HomePage() {
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
                 >
                   <Compass aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  <span>{isBm ? 'Ujian Diagnostik 5 Minit' : '5-Min Diagnostic'}</span>
+                  <span>{isBm ? 'Untuk Ibu Bapa: Diagnostik 5 Minit' : 'For Parents: 5-Min Diagnostic'}</span>
                 </button>
               </div>
 
@@ -386,6 +384,28 @@ export function HomePage() {
         </div>
       </section>
 
+      <RescueMissionCard />
+
+      {/* Misi Hari Ini: one guided path, free choice stays behind it */}
+      <section aria-labelledby="misi-hari-ini-heading" className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="misi-hari-ini-heading" className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              {isBm ? 'Misi Hari Ini' : "Today's Mission"}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {isBm
+                ? `Satu laluan yang app pilih ikut kelemahan kamu. Fokus seterusnya: ${pickText(recommendedSkill.title, lang)}. Tak perlu pening pilih antara 55 game dan 48 bab.`
+                : `One path the app picks from your weak spots. Next focus: ${pickText(recommendedSkill.title, lang)}. No need to choose among 55 games and 48 chapters.`}
+            </p>
+          </div>
+          <a href="#/misi-harian" onPointerEnter={() => prefetchRoute('#/quest/mission')} className="inline-flex min-h-[52px] shrink-0 items-center justify-center gap-2 rounded-2xl border-2 border-[var(--brand-primary)] px-6 py-3 text-sm font-black text-[var(--brand-strong)] hover:bg-[var(--brand-soft)]">
+            {isBm ? 'Mula Misi Hari Ini' : "Start Today's Mission"}
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </a>
+        </div>
+      </section>
+
       {/* Legacy Browser Ghost-Data Notice Banner */}
       {progress.legacyNoticePending && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -482,8 +502,9 @@ export function HomePage() {
                   {progress.xp} XP
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--accent-amber)] tabular-nums">
-                  <Flame aria-hidden="true" className="h-3.5 w-3.5" />
-                  {progress.streakDays} {t.mastery.daysUnit}
+                  <Star aria-hidden="true" className="h-3.5 w-3.5" />
+                  {progress.strategyStars + progress.correctionStars}{' '}
+                  {isBm ? 'bintang penguasaan & usaha' : 'mastery & effort stars'}
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--accent-amber)] tabular-nums">
                   <Coins aria-hidden="true" className="h-3.5 w-3.5" />

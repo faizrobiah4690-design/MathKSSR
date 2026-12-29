@@ -850,3 +850,20 @@ export function shuffleDiagnosticItem(
     correctIndex: shuffled.correctIndex,
   };
 }
+
+/** Numeric value of a diagnostic option, or null for word/fraction options. */
+export function diagnosticOptionNumber(option: BilingualText): number | null {
+  const raw = option.bm.replace(/RM|,/g, '').trim();
+  return /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : null;
+}
+
+/**
+ * Match a learner-built numeric answer to an option index.
+ * Returns -1 when the built value is not among the options (a real
+ * misconception signal, recorded as a wrong attempt, never a guess).
+ */
+export function matchBuiltDiagnosticAnswer(item: DiagnosticItem, built: string): number {
+  const value = Number(built);
+  if (!built || !Number.isFinite(value)) return -1;
+  return item.options.findIndex((option) => diagnosticOptionNumber(option) === value);
+}
