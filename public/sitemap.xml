@@ -1,69 +1,399 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url><loc>https://kiracerdas.pages.dev/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/curriculum/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/curriculum/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/curriculum/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/curriculum/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/quest/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/quest/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/quest/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/quest/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/uasa/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/uasa/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/uasa/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/uasa/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/mastery/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/mastery/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/mastery/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/mastery/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/tuition/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/tuition/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/tuition/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/tuition/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/guide/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/guide/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/guide/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/guide/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/vault/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/vault/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/vault/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/vault/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/about/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/about/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/about/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/about/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y1-c1/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c1/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c1/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c1/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y1-c2/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c2/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c2/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c2/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y1-c3/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c3/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c3/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c3/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y1-c4/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c4/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c4/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c4/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y1-c5/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c5/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c5/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c5/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y1-c6/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c6/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c6/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c6/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y1-c7/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c7/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c7/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c7/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y1-c8/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c8/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c8/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c8/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y2-c1/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c1/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c1/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c1/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y2-c2/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c2/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c2/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c2/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y2-c3/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c3/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c3/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c3/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y2-c4/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c4/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c4/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c4/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y2-c5/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c5/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c5/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c5/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y2-c6/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c6/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c6/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c6/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y2-c7/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c7/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c7/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c7/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y2-c8/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c8/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c8/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c8/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y3-c1/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c1/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c1/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c1/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y3-c2/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c2/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c2/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c2/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y3-c3/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c3/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c3/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c3/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y3-c4/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c4/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c4/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c4/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y3-c5/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c5/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c5/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c5/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y3-c6/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c6/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c6/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c6/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y3-c7/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c7/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c7/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c7/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y3-c8/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c8/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c8/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c8/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y4-c1/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c1/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c1/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c1/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y4-c2/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c2/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c2/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c2/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y4-c3/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c3/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c3/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c3/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y4-c4/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c4/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c4/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c4/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y4-c5/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c5/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c5/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c5/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y4-c6/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c6/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c6/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c6/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y4-c7/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c7/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c7/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c7/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y4-c8/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c8/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c8/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c8/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y5-c1/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c1/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c1/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c1/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y5-c2/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c2/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c2/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c2/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y5-c3/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c3/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c3/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c3/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y5-c4/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c4/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c4/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c4/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y5-c5/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c5/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c5/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c5/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y5-c6/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c6/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c6/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c6/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y5-c7/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c7/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c7/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c7/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y5-c8/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c8/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c8/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c8/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y6-c1/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c1/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c1/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c1/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y6-c2/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c2/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c2/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c2/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y6-c3/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c3/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c3/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c3/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y6-c4/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c4/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c4/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c4/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y6-c5/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c5/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c5/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c5/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y6-c6/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c6/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c6/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c6/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y6-c7/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c7/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c7/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c7/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/chapter/y6-c8/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c8/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c8/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c8/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/place-value/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/place-value/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/place-value/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/place-value/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/fractions/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/fractions/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/fractions/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/fractions/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/ringgit/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/ringgit/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/ringgit/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/ringgit/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/clock/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/clock/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/clock/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/clock/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/measurement/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/measurement/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/measurement/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/measurement/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/geometry/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/geometry/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/geometry/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/geometry/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/coordinates-ratio/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/coordinates-ratio/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/coordinates-ratio/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/coordinates-ratio/"/></url>
-  <url><loc>https://kiracerdas.pages.dev/labs/data-probability/</loc><xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/data-probability/?lang=bm"/><xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/data-probability/?lang=en"/><xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/data-probability/"/></url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/curriculum/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/curriculum/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/curriculum/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/curriculum/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/quest/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/quest/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/quest/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/quest/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/uasa/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/uasa/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/uasa/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/uasa/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/mastery/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/mastery/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/mastery/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/mastery/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/tuition/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/tuition/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/tuition/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/tuition/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/guide/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/guide/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/guide/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/vault/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/vault/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/vault/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/vault/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/about/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/about/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/about/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/about/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y1-c1/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c1/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c1/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c1/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y1-c2/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c2/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c2/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c2/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y1-c3/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c3/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c3/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c3/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y1-c4/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c4/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c4/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c4/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y1-c5/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c5/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c5/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c5/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y1-c6/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c6/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c6/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c6/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y1-c7/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c7/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c7/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c7/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y1-c8/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y1-c8/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y1-c8/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y1-c8/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y2-c1/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c1/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c1/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c1/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y2-c2/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c2/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c2/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c2/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y2-c3/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c3/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c3/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c3/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y2-c4/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c4/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c4/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c4/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y2-c5/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c5/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c5/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c5/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y2-c6/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c6/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c6/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c6/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y2-c7/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c7/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c7/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c7/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y2-c8/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y2-c8/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y2-c8/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y2-c8/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y3-c1/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c1/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c1/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c1/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y3-c2/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c2/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c2/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c2/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y3-c3/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c3/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c3/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c3/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y3-c4/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c4/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c4/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c4/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y3-c5/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c5/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c5/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c5/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y3-c6/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c6/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c6/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c6/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y3-c7/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c7/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c7/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c7/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y3-c8/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y3-c8/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y3-c8/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y3-c8/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y4-c1/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c1/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c1/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c1/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y4-c2/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c2/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c2/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c2/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y4-c3/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c3/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c3/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c3/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y4-c4/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c4/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c4/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c4/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y4-c5/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c5/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c5/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c5/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y4-c6/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c6/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c6/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c6/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y4-c7/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c7/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c7/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c7/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y4-c8/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y4-c8/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y4-c8/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y4-c8/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y5-c1/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c1/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c1/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c1/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y5-c2/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c2/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c2/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c2/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y5-c3/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c3/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c3/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c3/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y5-c4/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c4/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c4/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c4/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y5-c5/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c5/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c5/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c5/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y5-c6/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c6/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c6/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c6/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y5-c7/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c7/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c7/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c7/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y5-c8/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y5-c8/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y5-c8/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y5-c8/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y6-c1/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c1/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c1/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c1/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y6-c2/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c2/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c2/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c2/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y6-c3/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c3/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c3/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c3/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y6-c4/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c4/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c4/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c4/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y6-c5/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c5/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c5/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c5/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y6-c6/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c6/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c6/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c6/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y6-c7/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c7/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c7/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c7/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/chapter/y6-c8/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/chapter/y6-c8/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/chapter/y6-c8/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/chapter/y6-c8/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/place-value/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/place-value/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/place-value/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/place-value/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/fractions/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/fractions/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/fractions/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/fractions/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/ringgit/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/ringgit/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/ringgit/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/ringgit/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/clock/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/clock/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/clock/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/clock/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/measurement/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/measurement/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/measurement/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/measurement/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/geometry/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/geometry/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/geometry/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/geometry/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/coordinates-ratio/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/coordinates-ratio/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/coordinates-ratio/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/coordinates-ratio/" />
+  </url>
+  <url>
+    <loc>https://kiracerdas.pages.dev/labs/data-probability/</loc>
+    <xhtml:link rel="alternate" hreflang="ms-MY" href="https://kiracerdas.pages.dev/labs/data-probability/?lang=bm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kiracerdas.pages.dev/labs/data-probability/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kiracerdas.pages.dev/labs/data-probability/" />
+  </url>
 </urlset>
